@@ -1,6 +1,6 @@
 window.__VAGAS__ = {
-  "atualizadoEm": "2026-11-28T18:14:23.213Z",
-  "totalAnalisado": 5112,
+  "atualizadoEm": "2026-11-29T18:41:50.441Z",
+  "totalAnalisado": 5116,
   "vagas": [
     {
       "id": "remotar:174165",
@@ -4293,19 +4293,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:168686",
-      "titulo": "Executivo(a) de Novos Negócios",
-      "empresa": "Alpha Produtora",
-      "area": "Vendas e comercial",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-29",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://remotar.com.br/job/168686",
-      "fonteUrl": "https://remotar.com.br/job/168686",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:168683",
       "titulo": "Operador de Telemarketing Jr (ativo)/ LDR",
       "empresa": "Prospect2B",
@@ -4381,19 +4368,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://grupoadrianocobuccio.vagas.solides.com.br/vaga/833542?origem=remotar",
       "fonteUrl": "https://remotar.com.br/job/168629",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:168610",
-      "titulo": "Designer Gráfico",
-      "empresa": "Digital ws",
-      "area": "Marketing e criação",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-28",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de marketing e criação. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://remotar.com.br/job/168610",
-      "fonteUrl": "https://remotar.com.br/job/168610",
       "fonte": "Remotar"
     },
     {
