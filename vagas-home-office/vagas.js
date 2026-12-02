@@ -1,7 +1,319 @@
 window.__VAGAS__ = {
-  "atualizadoEm": "2026-11-30T23:23:51.680Z",
-  "totalAnalisado": 5173,
+  "atualizadoEm": "2026-12-02T07:59:22.749Z",
+  "totalAnalisado": 5122,
   "vagas": [
+    {
+      "id": "remotar:174574",
+      "titulo": "Analista Financeiro - Tesouraria",
+      "empresa": "Vistra",
+      "area": "Financeiro e contábil",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-02",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de financeiro e contábil. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://vistrabrazil.gupy.io/job/eyJqb2JJZCI6MTI5NzA1NTcsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/174574",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174565",
+      "titulo": "Consultor(a) de Vendas - Turismo - Rio de Janeiro",
+      "empresa": "Grupo Bancobrás",
+      "area": "Vendas e comercial",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-02",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://bancorbras.gupy.io/job/eyJqb2JJZCI6MTI5NjkxMDgsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/174565",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174561",
+      "titulo": "Analista de Segurança (SOC) Júnior",
+      "empresa": "CTC",
+      "area": "Outras áreas",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://ctctech.inhire.app/vagas/fa85edc4-e9f0-41c6-b2ca-b75db3ca635f/analista-de-seguranca-soc-junior-100percent-remoto",
+      "fonteUrl": "https://remotar.com.br/job/174561",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174545",
+      "titulo": "Pessoa Quality Assurance Pleno",
+      "empresa": "Zallpy Digital",
+      "area": "Outras áreas",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://zallpy.inhire.app/vagas/1ec41eae-7f42-4fdf-bd57-5400eb78989d/pessoa-quality-assurance-pl",
+      "fonteUrl": "https://remotar.com.br/job/174545",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174540",
+      "titulo": "Analista Financeiro Pleno (Cobrança, Crédito e Contas a Receber)",
+      "empresa": "Zenvia Jobs",
+      "area": "Vendas e comercial",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://zenvia.gupy.io/job/eyJqb2JJZCI6MTI5MzgwNTksInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/174540",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174539",
+      "titulo": "Analista de Negócios Sênior - RevOps",
+      "empresa": "Zenvia Jobs",
+      "area": "Vendas e comercial",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://zenvia.gupy.io/job/eyJqb2JJZCI6MTI5MDU1NTQsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/174539",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174535",
+      "titulo": "Analista Fiscal Global",
+      "empresa": "Atlas Governance",
+      "area": "Financeiro e contábil",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de financeiro e contábil. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://atlas-governance.gupy.io/job/eyJqb2JJZCI6MTI1MzU3MjcsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/174535",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174534",
+      "titulo": "Pessoa Supervisora de Vendas",
+      "empresa": "Contajá Contabilidade Online",
+      "area": "Vendas e comercial",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://trabalhenacontaja.gupy.io/job/eyJqb2JJZCI6MTI5NjU4MDUsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/174534",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174532",
+      "titulo": "Analista Redes Sr",
+      "empresa": "Vivo Vita",
+      "area": "Outras áreas",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://vivovita.gupy.io/job/eyJqb2JJZCI6MTI3Njc4MTgsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/174532",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174531",
+      "titulo": "Analista de Receitas",
+      "empresa": "Atlantica Hospitality International",
+      "area": "Outras áreas",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://vagasahi.gupy.io/job/eyJqb2JJZCI6MTI5NjY1MjQsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/174531",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174530",
+      "titulo": "Auxiliar Administrativo (Faturamento)",
+      "empresa": "Atlantica Hospitality International",
+      "area": "Administrativo e operações",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de administrativo e operações. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://vagasahi.gupy.io/job/eyJqb2JJZCI6MTI4NzQxMDcsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/174530",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174519",
+      "titulo": "Pessoa Consultora de Recrutamento e Seleção Júnior/Pleno",
+      "empresa": "Share People Hub",
+      "area": "Recursos humanos",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de recursos humanos. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://sharepeoplehub.inhire.app/vagas/cfac48b1-a85d-4399-93dc-022c054518b8/pessoa-consultora-de-recrutamento-e-selecao-juniorpleno",
+      "fonteUrl": "https://remotar.com.br/job/174519",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174514",
+      "titulo": "Analista de Orçamento e Planejamento",
+      "empresa": "Makasí",
+      "area": "Outras áreas",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://makasi.inhire.app/vagas/b205a8d7-5e1b-4212-92fe-1dd1a512330e/analista-de-orcamento-e-planejamento",
+      "fonteUrl": "https://remotar.com.br/job/174514",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174505",
+      "titulo": "3775: Consultor MM PLENO S/4 Hana",
+      "empresa": "mazzatech",
+      "area": "Outras áreas",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://mazzatech.inhire.app/vagas/2f8a0fff-3eb9-4ee9-9c60-cf8372168bb3/3775-consultor-mm-pleno-s4-hana",
+      "fonteUrl": "https://remotar.com.br/job/174505",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174504",
+      "titulo": "Executivo de Vendas (Closer) - Júnior | V4 Torque & Co.",
+      "empresa": "V4 Company",
+      "area": "Vendas e comercial",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://v4company.inhire.app/vagas/2a6653dd-d413-46c2-a084-3429906773bb/executivo-de-vendas-closer-junior-or-v4-torque-and-co",
+      "fonteUrl": "https://remotar.com.br/job/174504",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174481",
+      "titulo": "Designer Gráfico",
+      "empresa": "Nest Comunicação",
+      "area": "Marketing e criação",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de marketing e criação. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://remotar.com.br/job/174481",
+      "fonteUrl": "https://remotar.com.br/job/174481",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174480",
+      "titulo": "Analista de Infraestrutura de TI Pleno",
+      "empresa": "BIOMM S.A.",
+      "area": "Outras áreas",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://biomm.vagas.solides.com.br/vaga/960336?origem=remotar",
+      "fonteUrl": "https://remotar.com.br/job/174480",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174478",
+      "titulo": "Gerente de Projetos",
+      "empresa": "MSB Tecnologia",
+      "area": "Outras áreas",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://msbtecnologia.inhire.app/vagas/cd616142-e95e-4df8-a850-e06a2ebdb329/gerente-de-projetos",
+      "fonteUrl": "https://remotar.com.br/job/174478",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174449",
+      "titulo": "Consultor Salesforce Marketing Cloud Personalization SR",
+      "empresa": "BRQ",
+      "area": "Marketing e criação",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de marketing e criação. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://brq.inhire.app/vagas/6348cd5b-173f-4d27-a8d4-df60e7871fd7/consultor-salesforce-marketing-cloud-personalization-sr",
+      "fonteUrl": "https://remotar.com.br/job/174449",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174440",
+      "titulo": "Analista de Customer Success e Performance Pleno",
+      "empresa": "BM VAGAS",
+      "area": "Atendimento e suporte",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de atendimento e suporte. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://jobs.recrutei.com.br/bm-vagas/vacancy/167802-analista-de-customer-success-e-performance-pleno?utm_source=remotar",
+      "fonteUrl": "https://remotar.com.br/job/174440",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174436",
+      "titulo": "Especialista em Arquitetura e Plataforma de Dados (Staff Data Engineer) — GCP & AI",
+      "empresa": "Stefanini Group",
+      "area": "Outras áreas",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://stefanini.gupy.io/job/eyJqb2JJZCI6MTI5NjMyNTMsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/174436",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:174435",
+      "titulo": "Analista de Segurança da Informação III",
+      "empresa": "Central Ailos",
+      "area": "Outras áreas",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://centralailos.gupy.io/job/eyJqb2JJZCI6MTI5Mzc5MTYsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/174435",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "solides:960832",
+      "titulo": "AUXILIAR DE DEPARTAMENTO CONTÁBIL",
+      "empresa": "A6 CONTABILIDADE LTDA",
+      "area": "Contabilidade, Relacionamento com o Cliente, Administrativo",
+      "local": "Cabo Frio - RJ",
+      "publicadoEm": "2026-12-01",
+      "expiraEm": "2026-12-24",
+      "resumo": "Vaga remota em português na área de contabilidade, relacionamento com o cliente, administrativo. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://vagas.solides.com.br/vaga/960832",
+      "fonteUrl": "https://vagas.solides.com.br/",
+      "fonte": "Sólides Vagas"
+    },
+    {
+      "id": "remotar:174427",
+      "titulo": "Gerente de Marketing Regional",
+      "empresa": "Nacional Inn",
+      "area": "Marketing e criação",
+      "local": "Brasil",
+      "publicadoEm": "2026-11-30",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de marketing e criação. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://trabalhenacionalinn.vagas.solides.com.br/vaga/960138?origem=remotar",
+      "fonteUrl": "https://remotar.com.br/job/174427",
+      "fonte": "Remotar"
+    },
     {
       "id": "remotar:174423",
       "titulo": "Analista de Mídia",
@@ -328,19 +640,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "solides:960417",
-      "titulo": "Técnico de Radiologia",
-      "empresa": "Empresa confidencial",
-      "area": "Saúde",
-      "local": "Barueri - SP",
-      "publicadoEm": "2026-11-30",
-      "expiraEm": "2026-12-28",
-      "resumo": "Vaga remota em português na área de saúde. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://vagas.solides.com.br/vaga/960417",
-      "fonteUrl": "https://vagas.solides.com.br/",
-      "fonte": "Sólides Vagas"
-    },
-    {
       "id": "solides:959977",
       "titulo": "Coordenador Comercial",
       "empresa": "Mlearn Educação Móvel Ltda",
@@ -350,6 +649,32 @@ window.__VAGAS__ = {
       "expiraEm": "2026-12-28",
       "resumo": "Vaga remota em português na área de educação, tecnologia. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://vagas.solides.com.br/vaga/959977",
+      "fonteUrl": "https://vagas.solides.com.br/",
+      "fonte": "Sólides Vagas"
+    },
+    {
+      "id": "solides:960417",
+      "titulo": "Técnico de Radiologia",
+      "empresa": "Empresa confidencial",
+      "area": "Saúde",
+      "local": "Barueri - SP",
+      "publicadoEm": "2026-11-29",
+      "expiraEm": "2026-12-28",
+      "resumo": "Vaga remota em português na área de saúde. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://vagas.solides.com.br/vaga/960417",
+      "fonteUrl": "https://vagas.solides.com.br/",
+      "fonte": "Sólides Vagas"
+    },
+    {
+      "id": "solides:960413",
+      "titulo": "Auxiliar de Atendimento ao Cliente via Chat - 12x36",
+      "empresa": "Empresa confidencial",
+      "area": "Comercial, Atendimento, Administrativo",
+      "local": "Barueri - SP",
+      "publicadoEm": "2026-11-29",
+      "expiraEm": "2026-12-21",
+      "resumo": "Vaga remota em português na área de comercial, atendimento, administrativo. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://vagas.solides.com.br/vaga/960413",
       "fonteUrl": "https://vagas.solides.com.br/",
       "fonte": "Sólides Vagas"
     },
@@ -484,6 +809,19 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
+      "id": "greenhouse:6270048004",
+      "titulo": "Especialista de Avaliações I",
+      "empresa": "Arco Educação",
+      "area": "Produtos Pedagógicos & Conteúdo",
+      "local": "Remoto",
+      "publicadoEm": "2026-11-27",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de produtos pedagógicos & conteúdo. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://job-boards.greenhouse.io/arcoeducacao/jobs/6270048004",
+      "fonteUrl": "https://job-boards.greenhouse.io/arcoeducacao",
+      "fonte": "Carreiras da empresa"
+    },
+    {
       "id": "remotar:174089",
       "titulo": "Consultor em Gestão de Custos – Oracle Fusion (AMS) - 215849-1",
       "empresa": "Entrust it",
@@ -588,19 +926,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:174001",
-      "titulo": "Analista de Suporte JR - Validação",
-      "empresa": "Maxtrack",
-      "area": "Atendimento e suporte",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-27",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de atendimento e suporte. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://maxtrack.vagas.solides.com.br/vaga/959071?origem=remotar",
-      "fonteUrl": "https://remotar.com.br/job/174001",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:173999",
       "titulo": "Consultor de Vendas Serviços Previdenciários",
       "empresa": "Causa Certa",
@@ -664,19 +989,6 @@ window.__VAGAS__ = {
       "candidatura": "https://cibra.gupy.io/job/eyJqb2JJZCI6MTI5NTEyMDcsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
       "fonteUrl": "https://remotar.com.br/job/173871",
       "fonte": "Remotar"
-    },
-    {
-      "id": "solides:959071",
-      "titulo": "Analista de Suporte JR - Validação",
-      "empresa": "MAXTRACK TECNOLOGIA E SERVICOS LTDA.",
-      "area": "Tecnologia",
-      "local": "Nova Lima - MG",
-      "publicadoEm": "2026-11-27",
-      "expiraEm": "2027-01-27",
-      "resumo": "Vaga remota em português na área de tecnologia. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://vagas.solides.com.br/vaga/959071",
-      "fonteUrl": "https://vagas.solides.com.br/",
-      "fonte": "Sólides Vagas"
     },
     {
       "id": "remotar:173806",
@@ -806,19 +1118,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de administrativo e operações. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://hubii.inhire.app/vagas/a937c17d-b7f8-4ca9-bfe6-eb2fc620eab9/analista-de-operacoes",
       "fonteUrl": "https://remotar.com.br/job/173740",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:173691",
-      "titulo": "Analista de Suporte JR - Atendimento",
-      "empresa": "Maxtrack",
-      "area": "Atendimento e suporte",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-26",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de atendimento e suporte. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://maxtrack.vagas.solides.com.br/vaga/958537?origem=remotar",
-      "fonteUrl": "https://remotar.com.br/job/173691",
       "fonte": "Remotar"
     },
     {
@@ -1992,32 +2291,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:172482",
-      "titulo": "B2B Regional Accounts - Executivo de Contas Commercial II",
-      "empresa": "TIM Brasil",
-      "area": "Vendas e comercial",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-20",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://vemprotime.gupy.io/job/eyJqb2JJZCI6MTI4OTYyMDUsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/172482",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:172481",
-      "titulo": "Executivo de Contas Commercial II",
-      "empresa": "TIM Brasil",
-      "area": "Vendas e comercial",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-20",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://vemprotime.gupy.io/job/eyJqb2JJZCI6MTI5MjQzMjMsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/172481",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:172468",
       "titulo": "Analista de Suporte TI I (Noturno/Home Office)",
       "empresa": "Orizon",
@@ -2145,19 +2418,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de atendimento e suporte. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://recursoshumanos.gupy.io/job/eyJqb2JJZCI6MTI5MTk2NjUsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
       "fonteUrl": "https://remotar.com.br/job/172355",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:172351",
-      "titulo": "Analista de Retenção Pleno - Renovação",
-      "empresa": "Omie",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-19",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://carreirasomie.gupy.io/job/eyJqb2JJZCI6MTI4OTA2NzgsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/172351",
       "fonte": "Remotar"
     },
     {
@@ -2551,19 +2811,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:171945",
-      "titulo": "[Atendimento] Analista Contábil Pleno (foco em atendimento ao cliente)",
-      "empresa": "Contabilizei",
-      "area": "Atendimento e suporte",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-18",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de atendimento e suporte. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://contabilizei.inhire.app/vagas/1c596c3e-852b-470e-8050-bc21e2a6e988/atendimento-analista-contabil-pleno-foco-em-atendimento-ao-cliente",
-      "fonteUrl": "https://remotar.com.br/job/171945",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:171934",
       "titulo": "Analista de Infraestrutura Pleno",
       "empresa": "Gera Sales Ecosystem",
@@ -2587,19 +2834,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://metodo.gupy.io/job/eyJqb2JJZCI6MTI5MDc0NDksInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
       "fonteUrl": "https://remotar.com.br/job/171929",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:171927",
-      "titulo": "Analista Atendimento Financeiro Pleno",
-      "empresa": "Stefanini Group",
-      "area": "Atendimento e suporte",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-18",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de atendimento e suporte. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://stefanini.gupy.io/job/eyJqb2JJZCI6MTI5MDc3NTgsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/171927",
       "fonte": "Remotar"
     },
     {
@@ -2915,6 +3149,19 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
+      "id": "remotar:171609",
+      "titulo": "Analista de Conciliação Sênior",
+      "empresa": "Asaas",
+      "area": "Outras áreas",
+      "local": "Brasil",
+      "publicadoEm": "2026-11-16",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://asaas.gupy.io/job/eyJqb2JJZCI6MTI3NTMzNzksInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/171609",
+      "fonte": "Remotar"
+    },
+    {
       "id": "remotar:171583",
       "titulo": "Consultor(a) Oracle Fusion Service Cloud Sênior",
       "empresa": "EcomIT",
@@ -3071,32 +3318,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:171400",
-      "titulo": "Analista de Alianças Pleno",
-      "empresa": "Darede",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-13",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://darede.gupy.io/job/eyJqb2JJZCI6MTI4ODgwNzksInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/171400",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:171396",
-      "titulo": "Analista de Governança em Identidades e Acessos Sênior (IGA)",
-      "empresa": "Asaas",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-13",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://asaas.gupy.io/job/eyJqb2JJZCI6MTI4Mzk1NTYsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/171396",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:171383",
       "titulo": "Analista de Growth",
       "empresa": "BRADA",
@@ -3172,19 +3393,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de administrativo e operações. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://vaga-ja.com/vagas/geracao-social/headgerente-de-operacoes-financas-e-performance?jobBoardSource=remotar",
       "fonteUrl": "https://remotar.com.br/job/171248",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:171242",
-      "titulo": "Analista de Sucesso do Cliente PL (Engajamento - Top Account)",
-      "empresa": "Omie",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-13",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://carreirasomie.gupy.io/job/eyJqb2JJZCI6MTI4Nzg3MjcsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/171242",
       "fonte": "Remotar"
     },
     {
@@ -3474,19 +3682,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:170804",
-      "titulo": "Executiva de Vendas Pleno - Vaga para Mulheres",
-      "empresa": "Leme Educação",
-      "area": "Vendas e comercial",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-11",
-      "expiraEm": "2026-12-01",
-      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://leme-apply.lovable.app/vagas/pessoa-executiva-de-vendas-pleno-copia-2?",
-      "fonteUrl": "https://remotar.com.br/job/170804",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:170780",
       "titulo": "Analista Sr. de Processos",
       "empresa": "Grupo OLX",
@@ -3510,19 +3705,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://ccee.gupy.io/job/eyJqb2JJZCI6MTI3MjgxMDUsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
       "fonteUrl": "https://remotar.com.br/job/170777",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:170776",
-      "titulo": "Executivo de Contas Commercial II",
-      "empresa": "TIM Brasil",
-      "area": "Vendas e comercial",
-      "local": "São José do Rio Preto - São Paulo",
-      "publicadoEm": "2026-11-11",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://vemprotime.gupy.io/job/eyJqb2JJZCI6MTI4NTAwMzQsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/170776",
       "fonte": "Remotar"
     },
     {
@@ -3721,19 +3903,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:170491",
-      "titulo": "LWSA - Líder Técnico de Segurança da Informação (Application Security)",
-      "empresa": "Geekhunter",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-09",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://www.geekhunter.com/pt/locaweb/jobs/-lider-tecnico-de-seguranca-da-informacao--application-security--1?utm_source=remotar",
-      "fonteUrl": "https://remotar.com.br/job/170491",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:170473",
       "titulo": "Líder de Projetos",
       "empresa": "CRP Tech",
@@ -3861,19 +4030,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://hwpublishing.vagas.solides.com.br/vaga/949497?origem=remotar",
       "fonteUrl": "https://remotar.com.br/job/170257",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:170236",
-      "titulo": "Analista Zabbix (SNOC)",
-      "empresa": "It4us",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-06",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://it4us-trial.inhire.app/vagas/ca97dcc8-8cec-4105-9f2a-789d79e6c5eb/analista-zabbix-snoc",
-      "fonteUrl": "https://remotar.com.br/job/170236",
       "fonte": "Remotar"
     },
     {
@@ -4007,6 +4163,19 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
+      "id": "remotar:170037",
+      "titulo": "B2B Regional Accounts - Executivo Top Clients II (DDD15)",
+      "empresa": "TIM Brasil",
+      "area": "Outras áreas",
+      "local": "Sorocaba - São Paulo",
+      "publicadoEm": "2026-11-06",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://vemprotime.gupy.io/job/eyJqb2JJZCI6MTI4Mzc5MTcsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/170037",
+      "fonte": "Remotar"
+    },
+    {
       "id": "remotar:169996",
       "titulo": "Analista de Customer Success",
       "empresa": "H&W Publishing",
@@ -4030,19 +4199,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de atendimento e suporte. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://robbu.vagas.solides.com.br/vaga/948895?origem=remotar",
       "fonteUrl": "https://remotar.com.br/job/169994",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:169972",
-      "titulo": "Especialista Designer de E-commerce",
-      "empresa": "La Moda",
-      "area": "Marketing e criação",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-05",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de marketing e criação. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://lamoda.gupy.io/job/eyJqb2JJZCI6MTI4MzA1NDMsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/169972",
       "fonte": "Remotar"
     },
     {
@@ -4267,19 +4423,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:169666",
-      "titulo": "Coordenador(a) de Pré-Vendas Outbound",
-      "empresa": "DATA STONE",
-      "area": "Vendas e comercial",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-03",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://datastone.vagas.solides.com.br/vaga/947018?origem=remotar",
-      "fonteUrl": "https://remotar.com.br/job/169666",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:169662",
       "titulo": "Vendedor",
       "empresa": "BM VAGAS",
@@ -4290,6 +4433,19 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://jobs.recrutei.com.br/bm-vagas/vacancy/164011-vendedor?utm_source=remotar",
       "fonteUrl": "https://remotar.com.br/job/169662",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:169660",
+      "titulo": "Analista de Customer Onboarding Júnior",
+      "empresa": "Neogrid",
+      "area": "Outras áreas",
+      "local": "Joinville",
+      "publicadoEm": "2026-11-03",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://neogridcarreiras.gupy.io/job/eyJqb2JJZCI6MTI3MDY4MjQsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/169660",
       "fonte": "Remotar"
     },
     {
@@ -4449,42 +4605,16 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:169316",
-      "titulo": "ITO Network & Infrastructure – Líder COE",
-      "empresa": "Stefanini Group",
-      "area": "Outras áreas",
-      "local": "Brasil",
+      "id": "remotar:169326",
+      "titulo": "Executivo de Contas",
+      "empresa": "Mercos",
+      "area": "Vendas e comercial",
+      "local": "São Paulo - SP",
       "publicadoEm": "2026-10-30",
       "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://stefanini.gupy.io/job/eyJqb2JJZCI6MTI4MTA2OTEsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/169316",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:169315",
-      "titulo": "Líder COE - ITO Infrastructure & Middleware",
-      "empresa": "Stefanini Group",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-30",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://stefanini.gupy.io/job/eyJqb2JJZCI6MTI4MTA1ODMsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/169315",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:169313",
-      "titulo": "Líder COE - ITO Windows & Infrastructure",
-      "empresa": "Stefanini Group",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-30",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://stefanini.gupy.io/job/eyJqb2JJZCI6MTI4MTA3NjIsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/169313",
+      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://mercos.gupy.io/job/eyJqb2JJZCI6MTI4MTE0NjYsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/169326",
       "fonte": "Remotar"
     },
     {
@@ -4527,6 +4657,19 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
+      "id": "remotar:168789",
+      "titulo": "Executivo de Contas B2B - Operadora - Nordeste",
+      "empresa": "Grupo Bancobrás",
+      "area": "Vendas e comercial",
+      "local": "Brasil",
+      "publicadoEm": "2026-10-29",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://bancorbras.gupy.io/job/eyJqb2JJZCI6MTI4MDUyMzAsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/168789",
+      "fonte": "Remotar"
+    },
+    {
       "id": "remotar:168713",
       "titulo": "Analista de Segurança Cibernética Sênior",
       "empresa": "Flash",
@@ -4537,19 +4680,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://jobs.lever.co/flashapp/a25d2ade-52b7-4213-a82e-394707accf79?utm_source=remotar",
       "fonteUrl": "https://remotar.com.br/job/168713",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:168683",
-      "titulo": "Operador de Telemarketing Jr (ativo)/ LDR",
-      "empresa": "Prospect2B",
-      "area": "Marketing e criação",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-29",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de marketing e criação. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://prospect2b.vagas.solides.com.br/vaga/944914?origem=remotar",
-      "fonteUrl": "https://remotar.com.br/job/168683",
       "fonte": "Remotar"
     },
     {
@@ -4800,19 +4930,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:168314",
-      "titulo": "Jovem Aprendiz | Benefícios Corporativos",
-      "empresa": "Alper Carreiras",
-      "area": "Recursos humanos",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-26",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de recursos humanos. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://alpercarreiras.gupy.io/job/eyJqb2JJZCI6MTI2OTkzNjksInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/168314",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:168216",
       "titulo": "Analista de Recursos Humanos Generalista Sênior",
       "empresa": "EMPREGARE.com",
@@ -4901,19 +5018,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://jump.inhire.app/vagas/66ed5e94-46df-444a-9e28-8abc8e0a7aba/consultor-de-dados",
       "fonteUrl": "https://remotar.com.br/job/168177",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:168166",
-      "titulo": "Analista DBA SR",
-      "empresa": "Pantheon",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-23",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://pantheon.inhire.app/vagas/27322fcc-c344-438a-a0c6-52c2d2dd4dd1/analista-dba-sr",
-      "fonteUrl": "https://remotar.com.br/job/168166",
       "fonte": "Remotar"
     },
     {
@@ -5022,7 +5126,7 @@ window.__VAGAS__ = {
     },
     {
       "id": "remotar:168029",
-      "titulo": "Analista de Credito e Cobrança Sr.",
+      "titulo": "Analista de Crédito e Cobrança Sênior",
       "empresa": "Cibra",
       "area": "Financeiro e contábil",
       "local": "Brasil",
@@ -5031,19 +5135,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de financeiro e contábil. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://cibra.gupy.io/job/eyJqb2JJZCI6MTI0MDg1MDEsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
       "fonteUrl": "https://remotar.com.br/job/168029",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:168028",
-      "titulo": "Analista Tesouraria PL",
-      "empresa": "Cibra",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-23",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://cibra.gupy.io/job/eyJqb2JJZCI6MTI3NzUxMDUsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/168028",
       "fonte": "Remotar"
     },
     {
@@ -5281,19 +5372,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:167403",
-      "titulo": "Consultor de Vendas | Força Especializada de Vendas",
-      "empresa": "Grupo Henry Schein Brasil",
-      "area": "Vendas e comercial",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-21",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://henryschein.gupy.io/job/eyJqb2JJZCI6MTI3NjE4ODUsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/167403",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:167397",
       "titulo": "Pessoa Squad Leader",
       "empresa": "Effecti",
@@ -5331,19 +5409,6 @@ window.__VAGAS__ = {
       "candidatura": "https://vagas.solides.com.br/vaga/941900",
       "fonteUrl": "https://vagas.solides.com.br/",
       "fonte": "Sólides Vagas"
-    },
-    {
-      "id": "remotar:167225",
-      "titulo": "Analista de Suporte Pleno - N2",
-      "empresa": "Simples Dental",
-      "area": "Atendimento e suporte",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-20",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de atendimento e suporte. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://recursoshumanos.gupy.io/job/eyJqb2JJZCI6MTI3NTQ2ODIsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/167225",
-      "fonte": "Remotar"
     },
     {
       "id": "remotar:167187",
@@ -5476,19 +5541,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:166703",
-      "titulo": "Pessoa Analista de SDR Pleno",
-      "empresa": "Simples Dental",
-      "area": "Vendas e comercial",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-16",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://recursoshumanos.gupy.io/job/eyJqb2JJZCI6MTI3MzgxMTIsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/166703",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:166553",
       "titulo": "Analista de Customer Success (CS) Júnior",
       "empresa": "Vatto",
@@ -5499,19 +5551,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de atendimento e suporte. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://vatto.inhire.app/vagas/d31467a6-ab2b-4c1b-b95f-7be9c042eb5e/analista-de-customer-success-cs-or-junior",
       "fonteUrl": "https://remotar.com.br/job/166553",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:166532",
-      "titulo": "Técnico de Faturamento II - Benefícios Corporativos",
-      "empresa": "Alper Carreiras",
-      "area": "Financeiro e contábil",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-16",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de financeiro e contábil. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://alpercarreiras.gupy.io/job/eyJqb2JJZCI6MTI2OTUwOTcsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/166532",
       "fonte": "Remotar"
     },
     {
@@ -5554,32 +5593,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:166446",
-      "titulo": "Executivo de Vendas - Novos Negócios (Remoto)",
-      "empresa": "VExpenses",
-      "area": "Vendas e comercial",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-15",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://vexpenses.gupy.io/job/eyJqb2JJZCI6MTI3MzE5MDIsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/166446",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:166392",
-      "titulo": "Pessoa Consultora de Customer Success | Retenção - Renovação",
-      "empresa": "Simples Dental",
-      "area": "Atendimento e suporte",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-15",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de atendimento e suporte. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://recursoshumanos.gupy.io/job/eyJqb2JJZCI6MTI3Mjg0MTMsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/166392",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:166339",
       "titulo": "Consultor de Implantação - Contábil/Fiscal",
       "empresa": "Npu",
@@ -5603,19 +5616,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://qive.inhire.app/vagas/d326caa7-27fd-4ce8-8fc8-9eec680afde7/coordenadora-de-enablement",
       "fonteUrl": "https://remotar.com.br/job/166325",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:166302",
-      "titulo": "Técnico de Segurança",
-      "empresa": "Yusen Logistics",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-15",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://yusenlogistics.gupy.io/job/eyJqb2JJZCI6MTE1NDU4NDUsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/166302",
       "fonte": "Remotar"
     },
     {
@@ -5840,16 +5840,16 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:165598",
-      "titulo": "Analista de Departamento Pessoal Sênior",
-      "empresa": "Motriz",
+      "id": "remotar:165597",
+      "titulo": "Especialista de Compliance",
+      "empresa": "Cibra",
       "area": "Outras áreas",
       "local": "Brasil",
       "publicadoEm": "2026-10-07",
       "expiraEm": "",
       "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://motriz.gupy.io/job/eyJqb2JJZCI6MTI2ODgzMTksInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/165598",
+      "candidatura": "https://cibra.gupy.io/job/eyJqb2JJZCI6OTk3MTUzNCwic291cmNlIjoicmVtb3RhciJ9?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/165597",
       "fonte": "Remotar"
     },
     {
@@ -5905,19 +5905,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:165443",
-      "titulo": "Analista de Sucesso do Cliente PL (Risco)",
-      "empresa": "Omie",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-06",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://carreirasomie.gupy.io/job/eyJqb2JJZCI6MTI2NzE3MTQsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/165443",
-      "fonte": "Remotar"
-    },
-    {
       "id": "solides:933376",
       "titulo": "Analista de Midia Paga",
       "empresa": "NP Digital Brasil",
@@ -5927,32 +5914,6 @@ window.__VAGAS__ = {
       "expiraEm": "2027-01-09",
       "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://vagas.solides.com.br/vaga/933376",
-      "fonteUrl": "https://vagas.solides.com.br/",
-      "fonte": "Sólides Vagas"
-    },
-    {
-      "id": "solides:932968",
-      "titulo": "Inside Sales | Closer | Executivo de Contas (PMEs)",
-      "empresa": "NP Digital Brasil",
-      "area": "Vendas e comercial",
-      "local": "Belo Horizonte - MG",
-      "publicadoEm": "2026-10-04",
-      "expiraEm": "2026-12-25",
-      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://vagas.solides.com.br/vaga/932968",
-      "fonteUrl": "https://vagas.solides.com.br/",
-      "fonte": "Sólides Vagas"
-    },
-    {
-      "id": "solides:933215",
-      "titulo": "Analista de anúncios - Pleno",
-      "empresa": "AGILE DIGITAL LTDA",
-      "area": "Tecnologia, Marketing",
-      "local": "Barueri - SP",
-      "publicadoEm": "2026-10-04",
-      "expiraEm": "2026-12-01",
-      "resumo": "Vaga remota em português na área de tecnologia, marketing. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://vagas.solides.com.br/vaga/933215",
       "fonteUrl": "https://vagas.solides.com.br/",
       "fonte": "Sólides Vagas"
     },
@@ -5993,19 +5954,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://sanydobrasil.gupy.io/job/eyJqb2JJZCI6MTI2MTkxOTAsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
       "fonteUrl": "https://remotar.com.br/job/165052",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:165046",
-      "titulo": "Especialista em Digital Workplace – Líder COE",
-      "empresa": "Stefanini Group",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-10-01",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://stefanini.gupy.io/job/eyJqb2JJZCI6MTI2NjQ2NDksInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/165046",
       "fonte": "Remotar"
     },
     {
@@ -6230,6 +6178,19 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
+      "id": "remotar:163784",
+      "titulo": "Analista de Arquitetura Jr.",
+      "empresa": "Método Grupo",
+      "area": "Outras áreas",
+      "local": "Brasil",
+      "publicadoEm": "2026-09-22",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://metodo.gupy.io/job/eyJqb2JJZCI6MTI1NTQyNzQsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
+      "fonteUrl": "https://remotar.com.br/job/163784",
+      "fonte": "Remotar"
+    },
+    {
       "id": "remotar:163770",
       "titulo": "Consultor(a) Comercial/ Inside Sales I Recrutamento e Seleção (Tecnologia)",
       "empresa": "Growdev",
@@ -6425,19 +6386,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "solides:916707",
-      "titulo": "SDR / Social Seller (pré-vendedor) - Pleno GRUPO AGILE",
-      "empresa": "AGILE DIGITAL LTDA",
-      "area": "Tecnologia, Marketing",
-      "local": "São José dos Campos - SP",
-      "publicadoEm": "2026-09-04",
-      "expiraEm": "2026-12-01",
-      "resumo": "Vaga remota em português na área de tecnologia, marketing. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://vagas.solides.com.br/vaga/916707",
-      "fonteUrl": "https://vagas.solides.com.br/",
-      "fonte": "Sólides Vagas"
-    },
-    {
       "id": "remotar:161563",
       "titulo": "Executivo de Vendas (Closer) - Júnior | V4 Nazar & Co.",
       "empresa": "V4 Company",
@@ -6618,19 +6566,6 @@ window.__VAGAS__ = {
       "candidatura": "https://vagas.solides.com.br/vaga/905922",
       "fonteUrl": "https://vagas.solides.com.br/",
       "fonte": "Sólides Vagas"
-    },
-    {
-      "id": "remotar:159117",
-      "titulo": "Gerente de Projetos",
-      "empresa": "MSB Tecnologia",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-08-16",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://msbtecnologia.inhire.app/vagas/be70196b-20cf-4d31-8a54-83884ffcf2be/gerente-de-projetos",
-      "fonteUrl": "https://remotar.com.br/job/159117",
-      "fonte": "Remotar"
     },
     {
       "id": "remotar:159109",
@@ -7010,19 +6945,6 @@ window.__VAGAS__ = {
       "fonte": "Sólides Vagas"
     },
     {
-      "id": "remotar:154866",
-      "titulo": "Assistente De Fidelização De Clientes Ativos - Vaga exclusiva PCD",
-      "empresa": "Confidencial",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-07-13",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://confidencial22016.gupy.io/job/eyJqb2JJZCI6MTE0MTcxOTEsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/154866",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:152858",
       "titulo": "Analista de Suporte Técnico | Terça-Feira a Sábado",
       "empresa": "Invenzi",
@@ -7125,19 +7047,6 @@ window.__VAGAS__ = {
       "candidatura": "https://vagas.solides.com.br/vaga/870513",
       "fonteUrl": "https://vagas.solides.com.br/",
       "fonte": "Sólides Vagas"
-    },
-    {
-      "id": "remotar:140492",
-      "titulo": "Especialista de Arquitetura de Soluções",
-      "empresa": "C&A Brasil",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-06-17",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://cea.gupy.io/job/eyJqb2JJZCI6MTE1MDUxMjksInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/140492",
-      "fonte": "Remotar"
     },
     {
       "id": "remotar:140163",
@@ -7513,6 +7422,19 @@ window.__VAGAS__ = {
       "expiraEm": "2027-02-25",
       "resumo": "Vaga remota em português na área de comercial. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://vagas.solides.com.br/vaga/629727",
+      "fonteUrl": "https://vagas.solides.com.br/",
+      "fonte": "Sólides Vagas"
+    },
+    {
+      "id": "solides:577131",
+      "titulo": "Analista de Segurança da Informação",
+      "empresa": "BRASIL CARD INSTITUICAO DE PAGAMENTOS LTDA",
+      "area": "Tecnologia, Financeiro",
+      "local": "Monte Belo - MG",
+      "publicadoEm": "2025-03-06",
+      "expiraEm": "2026-12-31",
+      "resumo": "Vaga remota em português na área de tecnologia, financeiro. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://vagas.solides.com.br/vaga/577131",
       "fonteUrl": "https://vagas.solides.com.br/",
       "fonte": "Sólides Vagas"
     },
