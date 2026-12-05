@@ -713,12 +713,12 @@
       </div>
       <p class="games-note">Making small games is a hobby of mine.</p>
       <button type="button" id="reveal" class="reveal-btn" aria-expanded="false" aria-controls="games-panel">
-        <span class="arrow">▸</span><span class="label">Show my games (6)</span>
+        <span class="arrow">▸</span><span class="label">Show my games (7)</span>
       </button>
 
       <div id="games-panel" hidden>
         <div class="filters" role="group" aria-label="Filter games by category">
-          <span class="flabel"><b id="games-count">6</b> games · filter</span>
+          <span class="flabel"><b id="games-count">7</b> games · filter</span>
           <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
           <button type="button" class="chip" data-filter="adventure" aria-pressed="false">Adventure</button>
           <button type="button" class="chip" data-filter="horror" aria-pressed="false">Horror</button>
@@ -738,6 +738,12 @@
               <a class="card-link" href="https://youtube.com/shorts/m29miag89Js" target="_blank" rel="noopener" aria-label="Watch the Brian's Mansion trailer on YouTube"><svg width="8" height="10" viewBox="0 0 8 10" aria-hidden="true"><path d="M0 0l8 5-8 5z" fill="currentColor"/></svg>Trailer</a>
             </div>
           </div>
+          <a class="card" href="insonia/" data-cat="horror">
+            <img class="card-shot" src="img/previews/insonia.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
+            <div class="card-title">Insônia</div>
+            <div class="card-desc">A pixel-art psychological horror game originally made in RPG Maker VX Ace in 2014, remade for the browser.</div>
+            <span class="card-tag">Horror</span>
+          </a>
           <a class="card" href="https://andredarcie.github.io/zero-hero/" target="_blank" rel="noopener" data-cat="adventure">
             <img class="card-shot" src="img/previews/zero-the-hero.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
             <div class="card-title">Zero The Hero</div>
@@ -1179,7 +1185,7 @@
         var willOpen = panel.hasAttribute('hidden');
         if (willOpen) { panel.removeAttribute('hidden'); } else { panel.setAttribute('hidden', ''); }
         reveal.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-        label.textContent = willOpen ? 'Hide games' : 'Show my games (6)';
+        label.textContent = willOpen ? 'Hide games' : 'Show my games (7)';
       });
 
       var revealP = document.getElementById('reveal-proto');
