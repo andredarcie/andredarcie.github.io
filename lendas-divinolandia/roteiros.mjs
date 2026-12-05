@@ -12,6 +12,7 @@ const EPS = [
   {pasta: 'leobaldo', titulo: 'Episódio 1: Leobaldo, o de olhos azuis'},
   {pasta: 'sapecado', titulo: 'Episódio 2: A maldição do Sapecado'},
   {pasta: 'adriano', titulo: 'Episódio 3: Adriano Lobo'},
+  {pasta: 'ovni', titulo: 'Episódio 4: O OVNI de 1994'},
 ];
 // who speaks a line that is not the narrator
 const QUEM = {bruxa: 'A bruxa', mulher: 'A vítima'};
@@ -31,7 +32,7 @@ for (const ep of EPS) {
   html += `
       <details class="roteiro">
         <summary><span class="roteiro__titulo">${ep.titulo}</span><span class="roteiro__acao"><span class="se-fechado">Ver o roteiro (spoiler)</span><span class="se-aberto">Esconder o roteiro</span></span></summary>
-        <ol class="falas">
+        <ol class="falas" id="roteiro-${ep.pasta}">
 ${linhas}
         </ol>
       </details>`;

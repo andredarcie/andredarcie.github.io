@@ -45,16 +45,17 @@ a:active { color: var(--color-ink-2); }
 .wordmark { font-weight: 300; font-stretch: 125%; font-size: var(--text-lg); text-decoration: none; letter-spacing: var(--tracking-display); }
 .nav a:not(.wordmark) { font-weight: 500; }
 
-/* ---------- hero: Stage, text on five columns, the frame on seven ---------- */
-.hero .container { display: grid; grid-template-columns: 5fr 7fr; gap: var(--space-3xl); align-items: center; min-height: calc(100dvh - var(--nav-h)); padding-block: var(--space-2xl); }
+/* ---------- hero ---------- */
+.hero .container { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3xl); align-items: center; min-height: calc(100dvh - var(--nav-h)); padding-block: var(--space-2xl); }
 .hero__text { display: grid; gap: var(--space-lg); }
+.hero h1 { font-size: clamp(2.5rem, 5vw, 5.25rem); }
 .hero__text .lead { color: var(--color-ink-2); }
 .hero__text .actions { margin-top: var(--space-sm); }
 .settle { animation: settle var(--dur-long) var(--ease-out) both; }
 @keyframes settle { from { opacity: 0.6; } }
 .hero figure { margin: 0; display: grid; gap: var(--space-sm); justify-items: end; }
-.frame { width: min(100%, calc(var(--hero-visual-h) * 0.745)); aspect-ratio: 1080 / 1450; }
-.hero figcaption { width: min(100%, calc(var(--hero-visual-h) * 0.745)); }
+.frame { width: min(100%, calc(var(--hero-visual-h) * 0.87)); aspect-ratio: 1080 / 1240; }
+.hero figcaption { width: min(100%, calc(var(--hero-visual-h) * 0.87)); }
 
 /* ---------- episodes: the index ---------- */
 .section { padding-block: var(--section-gap-s) var(--section-gap); }
@@ -74,11 +75,13 @@ a:active { color: var(--color-ink-2); }
 .statement p { font-weight: 300; font-stretch: 125%; font-size: var(--text-display); line-height: 1.05; letter-spacing: var(--tracking-display); max-width: none; overflow-wrap: break-word; min-width: 0; }
 
 /* ---------- episode 1: split, text on five, the frame on seven ---------- */
-.split .container { align-items: center; }
+.split .container { align-items: center; row-gap: var(--space-xl); }
 .split__text { grid-column: 1 / span 5; display: grid; gap: var(--space-lg); }
 .split__text p { color: var(--color-ink-2); }
 .split figure { grid-column: 7 / span 6; margin: 0; display: grid; gap: var(--space-sm); }
-.split .frame-ep1 { aspect-ratio: 1080 / 1240; max-height: 760px; }
+.split .frame-ep1, .split .frame-ep4 { aspect-ratio: 1080 / 1240; max-height: 760px; }
+.frame--cor > img { filter: none; mix-blend-mode: normal; }
+.frame--cor[data-slot]::before { content: none; }
 
 /* ---------- episode 2: the timeline, rows on a paper-2 band ---------- */
 .band { background: var(--color-paper-2); padding-block: var(--section-gap-s); }
@@ -223,7 +226,7 @@ tbody td:last-child { color: var(--color-ink); }
   .cols > * { grid-column: 1 / -1 !important; }
   .index li { row-gap: var(--space-xs); }
   .index li::before { font-size: var(--text-2xl); }
-  .index .links { flex-direction: row; gap: var(--space-lg); }
+  .index .links { flex-direction: row; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); }
   .statement p { font-size: var(--text-display-s); }
   .ep2 .timeline h3, .ep2 .timeline p { grid-column: 1 / -1 !important; }
   .mapa__svg .pin__nome { display: none; }

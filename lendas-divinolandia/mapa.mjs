@@ -68,6 +68,7 @@ const PINS = [
   {n: 4, x: 455, z: 176, nome: 'Lagoa dos Populares', dx: 1},
   {n: 5, x: rioPin[0], z: rioPin[1], nome: 'Rio do Peixe', dx: 1},
   {n: 6, x: 940, z: -477, nome: 'Cristo Redentor', dx: -1},
+  {n: 7, x: 195, z: 1, nome: 'Rua XV de Novembro', dx: 1},
 ];
 const pins = PINS.map((p) => {
   const tx = p.dx > 0 ? 34 : -34, anchor = p.dx > 0 ? 'start' : 'end';
@@ -82,7 +83,7 @@ const extras = `<g class="escala" transform="translate(${bx} ${by})"><path d="M0
 const svg = `
       <svg class="mapa__svg" viewBox="${X0} ${Z0} ${W} ${H}" role="img" aria-labelledby="mapa-titulo mapa-desc" preserveAspectRatio="xMidYMid meet">
       <title id="mapa-titulo">Mapa de Divinolândia com os lugares das lendas</title>
-      <desc id="mapa-desc">As ruas, as casas e o Rio do Peixe de Divinolândia, com seis pontos marcados: Igreja Matriz, Escola Euclides da Cunha, Hospital Regional, Lagoa dos Populares, Rio do Peixe e Cristo Redentor.</desc>
+      <desc id="mapa-desc">Mapa com sete pontos marcados em Divinolândia. Igreja Matriz, Escola Euclides da Cunha, Hospital Regional, Lagoa dos Populares, Rio do Peixe, Cristo Redentor e Rua XV de Novembro.</desc>
       <path class="areas" d="${areas}"/>
       <path class="pracas" d="${pracas}"/>
       <path class="corregos" d="${corregos}"/>
