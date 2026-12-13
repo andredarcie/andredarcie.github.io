@@ -1,7 +1,46 @@
 window.__VAGAS__ = {
-  "atualizadoEm": "2026-12-12T03:22:31.363Z",
-  "totalAnalisado": 5263,
+  "atualizadoEm": "2026-12-13T02:00:04.802Z",
+  "totalAnalisado": 5270,
   "vagas": [
+    {
+      "id": "remotar:176439",
+      "titulo": "Analista de Atendimento e Projetos de Marketing Digital",
+      "empresa": "Avanti Marketing",
+      "area": "Atendimento e suporte",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-12",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de atendimento e suporte. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://avantimarketing.com.br/carreiras/?utm_source=remotar#banco-de-talentos",
+      "fonteUrl": "https://remotar.com.br/job/176439",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:176425",
+      "titulo": "Analista de Licitação Pl",
+      "empresa": "Calriz",
+      "area": "Outras áreas",
+      "local": "Brasil",
+      "publicadoEm": "2026-12-12",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://calriz.vagas.solides.com.br/vaga/966255?origem=remotar",
+      "fonteUrl": "https://remotar.com.br/job/176425",
+      "fonte": "Remotar"
+    },
+    {
+      "id": "remotar:176423",
+      "titulo": "Assistente Financeiro (Conciliação)",
+      "empresa": "Sicoob",
+      "area": "Financeiro e contábil",
+      "local": "Brasília - DF",
+      "publicadoEm": "2026-12-12",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de financeiro e contábil. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://www.empregare.com/pt-br/vaga-assistente-financeiro-conciliacao_191328?source=remotar",
+      "fonteUrl": "https://remotar.com.br/job/176423",
+      "fonte": "Remotar"
+    },
     {
       "id": "remotar:176400",
       "titulo": "Assistente Editorial",
@@ -273,32 +312,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://algar.gupy.io/job/eyJqb2JJZCI6MTMwMTEzMzMsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
       "fonteUrl": "https://remotar.com.br/job/176193",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:176190",
-      "titulo": "Analista de Compras Júnior",
-      "empresa": "Gran",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-12-10",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://vemsergran.gupy.io/job/eyJqb2JJZCI6MTI5NjkwNjMsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/176190",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:176189",
-      "titulo": "Assistente de Compras",
-      "empresa": "Gran",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-12-10",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://vemsergran.gupy.io/job/eyJqb2JJZCI6MTEwMTcyMDEsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/176189",
       "fonte": "Remotar"
     },
     {
@@ -1417,19 +1430,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://barte.inhire.app/vagas/1999b99a-0c13-432d-8118-843149774236/analista-de-prevencao-automacao",
       "fonteUrl": "https://remotar.com.br/job/175212",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:175189",
-      "titulo": "Pessoa Analista Comercial (SDR/BDR) Jr",
-      "empresa": "Softplan + Starian",
-      "area": "Vendas e comercial",
-      "local": "Brasil",
-      "publicadoEm": "2026-12-04",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://softplan.gupy.io/job/eyJqb2JJZCI6MTI5NzIxNDEsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/175189",
       "fonte": "Remotar"
     },
     {
@@ -4215,19 +4215,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:171479",
-      "titulo": "Gerente de Projetos de Implantação Pleno",
-      "empresa": "SoftExpert",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-14",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://softexpert.gupy.io/job/eyJqb2JJZCI6MTI4ODg0ODMsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/171479",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:171477",
       "titulo": "Analista de Customer Success Pleno",
       "empresa": "Clicksign",
@@ -4501,19 +4488,6 @@ window.__VAGAS__ = {
       "fonte": "Sólides Vagas"
     },
     {
-      "id": "remotar:170947",
-      "titulo": "Analista de Mídia Programática",
-      "empresa": "Anfi LabMarketing",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-11",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://remotar.com.br/job/170947",
-      "fonteUrl": "https://remotar.com.br/job/170947",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:170887",
       "titulo": "Líder Comercial - MG",
       "empresa": "Avla",
@@ -4745,19 +4719,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://hmz-solutions.vagas.solides.com.br/vaga/949919?origem=remotar",
       "fonteUrl": "https://remotar.com.br/job/170456",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:170438",
-      "titulo": "Pessoa Analista de Compras Sr",
-      "empresa": "Softplan + Starian",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-09",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://softplan.gupy.io/job/eyJqb2JJZCI6MTI4NDA4NTcsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/170438",
       "fonte": "Remotar"
     },
     {
