@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrega Brutal — Entregue a qualquer custo</title>
+<meta name="description" content="Corra contra o relógio, atravesse a cidade e entregue suas encomendas em um jogo de ação arcade em 3D.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/capa.webp" as="image">
+<link rel="preload" href="assets/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{"three":"./lib/three.module.min.js"}}
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<canvas id="hud"></canvas>
+<main id="title-overlay" class="overlay">
+  <div class="cover"></div>
+  <header>
+    <div class="mode">
+      <svg viewBox="0 0 52 34" fill="currentColor" aria-hidden="true">
+        <path d="M17 9H3l5 4h9zm0 7H7l5 4h5zm0 7h-5l5 4zM34 1l15 7-6 3-15-7zm-9 5 15 7-6 3-15-7zm-6 6 14 7v14l-14-7zm30 0v14l-13 7V19l5-2.7v6l3-1.6v-6z"/>
+      </svg> MODO ARCADE
+    </div>
+    <div class="best">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12v5a6 6 0 1 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 2v6m-5 1h10"/></svg>
+      RECORDE <strong id="best-score">000000</strong>
+    </div>
+    <button id="sound" title="Alternar som (M)" aria-pressed="false" aria-label="Silenciar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/>
+        <path class="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/>
+        <path class="mute" d="m16 9 6 6m0-6-6 6"/>
+      </svg>
+    </button>
+  </header>
+  <section class="hero">
+    <h1 aria-label="Entrega Brutal">
+      <svg viewBox="0 0 550 324" role="img" aria-hidden="true">
+        <defs>
+          <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffdf33"/><stop offset="1" stop-color="#ff9100"/></linearGradient>
+          <filter id="wear"><feTurbulence type="fractalNoise" baseFrequency=".24 .44" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -7 0 0 0 5.18"/></filter>
+          <mask id="ink"><rect width="100%" height="100%" fill="white" filter="url(#wear)"/></mask>
+        </defs>
+        <g mask="url(#ink)">
+          <g transform="translate(64 0) skewX(-11)">
+            <text x="0" y="143" font-size="162" fill="#fffdf1" textLength="477" lengthAdjust="spacingAndGlyphs">ENTREGA</text>
+            <text x="0" y="312" font-size="184" fill="url(#gold)" textLength="477" lengthAdjust="spacingAndGlyphs">BRUTAL</text>
+          </g>
+        </g>
+      </svg>
+    </h1>
+    <div class="tagline">ENTREGUE A QUALQUER CUSTO</div>
+    <button id="btn-start" class="cta">INICIAR TURNO <i></i></button>
+  </section>
+  <footer>
+    <span><kbd>WASD</kbd> Dirigir</span>
+    <span><kbd>ESPAÇO</kbd> Nitro</span>
+    <span><kbd>SHIFT</kbd> Drift</span>
+    <span><kbd>E / F</kbd> Arremessar</span>
+    <span><kbd>R</kbd> Reiniciar</span>
+    <span><kbd>M</kbd> Som</span>
+  </footer>
+</main>
+<section id="gameover-overlay" class="overlay hidden">
+  <div class="results">
+    <h2>FIM DO TURNO</h2>
+    <div id="over-reason"></div>
+    <div id="over-stats"></div>
+    <button id="btn-restart" class="cta">JOGAR DE NOVO <i></i></button>
+  </div>
+</section>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
