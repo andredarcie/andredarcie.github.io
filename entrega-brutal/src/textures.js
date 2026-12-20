@@ -8,7 +8,7 @@ function makeCanvas(w, h) {
   return c;
 }
 
-export function createTextures() {
+export function createTextures(mobile) {
   const facadeSpecs = [
     { wall: '#c97b49', trim: '#522c17', lit: '#ffe394', dark: '#232b3a', awning: '#d62828', accent: '#e09662' },
     { wall: '#b84945', trim: '#4b1b1c', lit: '#ffd285', dark: '#212633', awning: '#f4a261', accent: '#cf615c' },
@@ -21,7 +21,7 @@ export function createTextures() {
   const facades = facadeSpecs.map((spec) => createFacadeBundle(spec));
 
   return {
-    ground: createGroundTexture(),
+    ground: createGroundTexture(mobile),
     facades,
     hospitalFacade: createHospitalFacadeBundle(),
     policeFacade: createPoliceFacadeBundle(),
@@ -42,8 +42,8 @@ export function createTextures() {
   };
 }
 
-function createGroundTexture() {
-  const size = Math.min(4096,Math.max(2048,2**Math.ceil(Math.log2(window.innerWidth*2))));
+function createGroundTexture(mobile) {
+  const size = mobile ? 2048 : Math.min(4096,Math.max(2048,2**Math.ceil(Math.log2(window.innerWidth*2))));
   const c = makeCanvas(size, size);
   const ctx = c.getContext('2d');
   const worldSpan = CITY_HALF * 2;

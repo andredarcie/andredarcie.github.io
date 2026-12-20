@@ -23,7 +23,7 @@ export class SoundEngine {
 
   unlock() {
     if (this.started) {
-      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx && ['suspended','interrupted'].includes(this.ctx.state)) this.ctx.resume().catch(() => {});
       return;
     }
     const AC = window.AudioContext || window.webkitAudioContext;

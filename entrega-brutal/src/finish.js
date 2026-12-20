@@ -63,12 +63,12 @@ const composite = `
 // A cena fica linear até a composição. As luzes são filtradas a 1/4 da resolução.
 // GPUs sem suporte ao alvo HDR usam a saída direta do Three.
 export class Finish {
-  constructor(renderer) {
+  constructor(renderer, mobile) {
     this.enabled = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float');
     if (!this.enabled) return;
     const gl = renderer.getContext();
     const samples = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES);
-    this.frame = new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:samples?.length ? 2 : 0});
+    this.frame = new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:!mobile && samples?.length ? 2 : 0});
     this.a = new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:false});
     this.b = this.a.clone();
     const frame = {value:this.frame.texture};

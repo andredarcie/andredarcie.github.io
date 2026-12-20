@@ -10,6 +10,7 @@ import { PlayerCar } from './car.js';
 import { EntityManager } from './entities.js';
 import { SoundEngine } from './audio.js';
 import { HudRenderer } from './hud.js';
+import { Controls, touchDevice } from './controls.js';
 import { Finish } from './finish.js';
 import { WetRoad, cityEnvironment } from './lighting.js';
 
@@ -28,7 +29,7 @@ class Game {
     // Renderer 3D cinematográfico com ACES Tone Mapping + alto FPS
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: true,
+      antialias: !touchDevice,
       powerPreference: 'high-performance',
     });
 
@@ -56,8 +57,7 @@ class Game {
 
     this.sun = new THREE.DirectionalLight(0xffb56c, 4.25);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.width = 1536;
-    this.sun.shadow.mapSize.height = 1536;
+    this.sun.shadow.mapSize.setScalar(touchDevice ? 1024 : 1536);
     this.sun.shadow.camera.near = 10;
     this.sun.shadow.camera.far = 175;
     const d = 56;
@@ -76,7 +76,7 @@ class Game {
     this.scene.add(this.rimLight);
 
     // Módulos do jogo
-    this.textures = createTextures();
+    this.textures = createTextures(touchDevice);
     this.city = new City(this.scene, this.textures);
     this.effects = new EffectsManager(this.scene, this.textures);
     this.car = new PlayerCar(this.scene, this.textures);
@@ -86,14 +86,22 @@ class Game {
 
     this._buildDeliveryVisuals();
     this.scene.environment = cityEnvironment();
-    this.finish = new Finish(this.renderer);
+    this.finish = new Finish(this.renderer,touchDevice);
+    this.slowFrames = 0;
+    this.lowPower = touchDevice && navigator.deviceMemory <= 2;
     this.road = new WetRoad(this.scene, this.city, this.car, this.beaconGroup);
 
-    this.input = { up: false, down: false, left: false, right: false, nitro: false, drift: false };
+    this.controls = new Controls(() => this._throwPackage());
+    this.input = this.controls.input;
 
     this.mode = 'title';
     this.score = 0;
-    this.bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+    this.bestScore = 0;
+    try {
+      this.bestScore = Number(localStorage.getItem(BEST_KEY)) || 0;
+    } catch {
+      // Navegadores com armazenamento restrito mantêm o recorde só na sessão.
+    }
     this.deliveries = 0;
     this.kills = 0;
     this.explosions = 0;
@@ -126,6 +134,8 @@ class Game {
       car: { x: this.car.x, y: this.car.y, z: this.car.z, heading: this.car.heading,
         kmh: Math.round(this.car.speed * 3.6), hp: this.car.hp, nitro: this.car.nitro,
         boosting: this.car.isNitro, thrown: this.car.thrown.active },
+      controls: this.controls.touch ? 'touch' : 'keyboard', input: this.input,
+      throwCooldown: Math.max(0,this.car.throwCooldown),
       delivery: this.delivery, reason: this.mode === 'gameover' ? this.gameOverReason : undefined,
     });
     window.advanceTime = ms => {
@@ -209,96 +219,139 @@ class Game {
     this.scene.add(this.beaconGroup);
   }
 
-  _bindEvents() {
-    window.addEventListener('resize', () => this._onResize());
+  _throwPackage() {
+    if (this.mode !== 'playing' || !this.car.launchPackage(false, this.effects)) return;
+    this.audio.playThrow();
+    this.hud.addPopup('PACOTE LANÇADO!', '#ffdd00');
+  }
 
-    const sound = document.getElementById('sound');
+  _pause() {
+    if (this.mode !== 'playing' && this.mode !== 'dying') return;
+    this.beforePause = this.mode;
+    this.mode = 'paused';
+    this.controls.reset();
+    this.controls.root.hidden = true;
+    this.pauseEl.classList.remove('hidden');
+    this.audio.updateContinuous(0, false);
+  }
+
+  _resume() {
+    if (this.mode !== 'paused') return;
+    this.audio.unlock();
+    this.mode = this.beforePause;
+    this.prevTime = performance.now();
+    this.pauseEl.classList.add('hidden');
+    this._layout();
+  }
+
+  _bindEvents() {
+    const byId = id => document.getElementById(id);
+    this.pauseEl = byId('pause-overlay');
+    const sound = byId('sound');
+    const pauseSound = byId('pause-sound');
+    const fullscreen = byId('pause-fullscreen');
+    fullscreen.hidden = !document.fullscreenEnabled;
     const toggleSound = () => {
       this.audio.unlock();
       const muted = this.audio.toggleMute();
       sound.setAttribute('aria-pressed', String(muted));
+      pauseSound.textContent = muted ? 'SOM DESLIGADO' : 'SOM LIGADO';
       if (this.mode === 'playing') this.hud.addPopup(muted ? 'SOM DESLIGADO' : 'SOM LIGADO', '#fff');
     };
-    sound.addEventListener('click', toggleSound);
-
-    const setKey = (code, down) => {
-      if (code === 'KeyW' || code === 'ArrowUp') this.input.up = down;
-      if (code === 'KeyS' || code === 'ArrowDown') this.input.down = down;
-      if (code === 'KeyA' || code === 'ArrowLeft') this.input.left = down;
-      if (code === 'KeyD' || code === 'ArrowRight') this.input.right = down;
-      if (code === 'Space') this.input.nitro = down;
-      if (code === 'ShiftLeft' || code === 'ShiftRight') this.input.drift = down;
+    const toggleFullscreen = () => {
+      const change = document.fullscreenElement ?
+        document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+      change?.catch(() => { fullscreen.hidden = true; });
     };
+    document.addEventListener('fullscreenchange', () => {
+      fullscreen.textContent = document.fullscreenElement ? 'SAIR DA TELA CHEIA' : 'TELA CHEIA';
+    });
+    sound.addEventListener('click', toggleSound);
+    pauseSound.addEventListener('click', toggleSound);
+    fullscreen.addEventListener('click', toggleFullscreen);
+    byId('pause').addEventListener('click', () => this._pause());
+    byId('resume').addEventListener('click', () => this._resume());
+    for (const id of ['btn-start','btn-restart','pause-restart']) {
+      byId(id).addEventListener('click', () => this.startGame());
+    }
 
-    window.addEventListener('keydown', (e) => {
+    window.addEventListener('keydown', e => {
       if (e.altKey && e.code === 'Enter') {
         e.preventDefault();
-        if (!e.repeat) {
-          const action = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
-          action?.catch(() => {});
+        if (!e.repeat) toggleFullscreen();
+        return;
+      }
+      const confirm = e.code === 'Enter' || e.code === 'Space';
+      if (confirm && e.target instanceof HTMLButtonElement) return;
+      if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+      if (e.repeat) return;
+      if (e.code === 'KeyM') return toggleSound();
+      if (e.code === 'KeyR' && this.mode !== 'title') return this.startGame();
+      if (this.mode === 'paused') {
+        if (confirm || e.code === 'Escape' || e.code === 'KeyP') this._resume();
+        return;
+      }
+      if (e.code === 'Escape' || e.code === 'KeyP') return this._pause();
+      if (this.mode === 'title' || this.mode === 'gameover') {
+        if (confirm || e.code === 'KeyW') {
+          this.startGame();
+          if (e.code === 'KeyW') this.controls.key(e.code, true);
         }
         return;
       }
-      if (e.target === sound && (e.code === 'Enter' || e.code === 'Space')) return;
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-        e.preventDefault();
-      }
-      this.audio.unlock();
-
-      if (this.mode === 'title' && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyW')) {
-        this.startGame();
-        if (e.code === 'KeyW') this.input.up = true;
-        return;
-      }
-      if (this.mode === 'gameover' && (e.code === 'KeyR' || e.code === 'Enter' || e.code === 'Space')) {
-        this.startGame();
-        return;
-      }
-      if (e.code === 'KeyR' && (this.mode === 'playing' || this.mode === 'dying')) {
-        this.startGame();
-        return;
-      }
-      if (e.code === 'KeyM') {
-        if (!e.repeat) toggleSound();
-        return;
-      }
-      if ((e.code === 'KeyE' || e.code === 'KeyF') && this.mode === 'playing' && !e.repeat) {
-        if (this.car.launchPackage(false, this.effects)) {
-          this.audio.playThrow();
-          this.hud.addPopup('PACOTE LANÇADO!', '#ffdd00');
-        }
-      }
-
-      setKey(e.code, true);
+      if (e.code === 'KeyE' || e.code === 'KeyF') return this._throwPackage();
+      this.controls.key(e.code,true);
     });
-
-    window.addEventListener('keyup', (e) => setKey(e.code, false));
-    window.addEventListener('blur', () => {
-      this.input.up = this.input.down = this.input.left = this.input.right = false;
-      this.input.nitro = this.input.drift = false;
-    });
-
-    document.getElementById('btn-start').addEventListener('click', () => {
-      this.audio.unlock();
-      this.startGame();
-    });
-    document.getElementById('btn-restart').addEventListener('click', () => {
-      this.audio.unlock();
-      this.startGame();
+    window.addEventListener('keyup', e => this.controls.key(e.code,false));
+    const leave = () => {
+      this.controls.reset();
+      this._pause();
+    };
+    this.canvas.addEventListener('webglcontextlost', leave);
+    window.addEventListener('blur', leave);
+    window.addEventListener('pagehide', leave);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
+    window.addEventListener('resize', () => {
+      cancelAnimationFrame(this.pendingResize);
+      this.pendingResize = requestAnimationFrame(() => this._onResize());
     });
   }
 
-  _onResize() {
+  _layout() {
+    const active = this.mode === 'playing' || this.mode === 'dying';
+    const touch = this.controls.resize(active);
     const w = window.innerWidth;
     const h = window.innerHeight;
-    this.camera.aspect = w / Math.max(1, h);
+    this.camera.aspect = w / Math.max(1,h);
+    this.hud.resize(w,h,touch);
+    if (touch) {
+      // Mantém a traseira do carro acima da faixa reservada aos polegares.
+      const target = touch.y + (touch.gaugesAbove ? touch.padTop-61 : touch.height-56);
+      const lift = Math.min(h*.172, Math.max(0,h*(w<h ? .80 : .88)-target));
+      this.camera.setViewOffset(w,h,0,lift,w,h);
+    } else {
+      this.camera.clearViewOffset();
+    }
     this.camera.updateProjectionMatrix();
-    const pixelRatio = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2600000/(w*h)));
+  }
+
+  _onResize() {
+    const portrait = window.innerHeight > window.innerWidth;
+    if (this.portrait !== portrait) this.controls.reset();
+    this.portrait = portrait;
+    this._layout();
+    this._sizeRenderer();
+  }
+
+  _sizeRenderer() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const pixelBudget = touchDevice ? (this.lowPower ? 470000 : 960000) : 2600000;
+    const pixelRatio = Math.min(devicePixelRatio || 1, this.lowPower ? 1 : 1.5, Math.sqrt(pixelBudget/(w*h)));
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(w, h, false);
     this.finish.resize(this.canvas.width,this.canvas.height);
-    this.hud.resize(w, h);
-    this.road.resize(w, h);
+    this.road.resize(w,h,this.lowPower);
   }
 
   _updateBestLabel() {
@@ -308,7 +361,12 @@ class Game {
   }
 
   startGame() {
+    this.audio.unlock();
+    this.controls.reset();
+    this.pauseEl.classList.add('hidden');
     this.mode = 'playing';
+    this.prevTime = performance.now();
+    this._layout();
     this.titleEl.classList.add('hidden');
     this.overEl.classList.add('hidden');
 
@@ -332,7 +390,7 @@ class Game {
     this.entities.reset(0, 44);
 
     this.camPos.set(0, 3.15, 51.65);
-    this.camera.fov = 55;
+    this.camera.fov = 55 + Math.max(0,1-this.camera.aspect)*39;
     this.camLook.set(0, .75, 36);
 
     this.beaconGroup.visible = true;
@@ -433,10 +491,16 @@ class Game {
 
   _triggerGameOver(reason) {
     this.mode = 'gameover';
+    this.controls.reset();
+    this.controls.root.hidden = true;
     this.gameOverReason = reason;
     if (this.score > this.bestScore) {
       this.bestScore = Math.floor(this.score);
-      localStorage.setItem(BEST_KEY, String(this.bestScore));
+      try {
+        localStorage.setItem(BEST_KEY, String(this.bestScore));
+      } catch {
+        // Uma falha ao salvar não deve impedir o reinício.
+      }
     }
     this._updateBestLabel();
     this.overReasonEl.textContent = reason;
@@ -539,7 +603,6 @@ class Game {
 
     this.fogColor.copy(this.fogDay).lerp(this.fogApoc, t);
     this.scene.fog.color.copy(this.fogColor);
-
     this.sun.color.copy(this.sunDay).lerp(this.sunApoc, t);
     this.hemi.color.copy(this.hemiDay).lerp(this.hemiApoc, t);
 
@@ -547,7 +610,6 @@ class Game {
   }
 
   _updateCameraAndGuides(dt, rawDt, nowSec) {
-
     if (this.delivery) {
       this.beaconUniforms.uTime.value = nowSec;
       const pulse = 1 + Math.sin(nowSec * 8) * 0.14;
@@ -606,11 +668,19 @@ class Game {
     requestAnimationFrame(this._loop);
     const rawDt = Math.min(0.05, Math.max(0.001, (now - this.prevTime) / 1000));
     this.prevTime = now;
+    if (touchDevice && !this.lowPower && this.mode === 'playing') {
+      // Evita reduzir a resolução por uma pausa breve de compilação ou rotação.
+      this.slowFrames = Math.max(0,this.slowFrames + (rawDt > .036 ? 1 : -1));
+      if (this.slowFrames >= 45) {
+        this.lowPower = true;
+        this._sizeRenderer();
+      }
+    }
     this._step(rawDt, now * .001);
   }
 
   _step(rawDt, nowSec, draw = true) {
-    if (this.mode === 'title') return;
+    if (this.mode === 'title' || this.mode === 'paused' || this.mode === 'gameover') return;
 
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= rawDt;
@@ -677,6 +747,7 @@ class Game {
       this.road.reflect(this.renderer, this.scene, this.camera);
       this.finish.render(this.renderer, this.scene, this.camera, this.car);
       this.hud.render(rawDt, this);
+      if (this.controls.touch) this.controls.feedback(this.car);
     }
   }
 }

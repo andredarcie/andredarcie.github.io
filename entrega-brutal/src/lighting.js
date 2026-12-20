@@ -149,8 +149,10 @@ export class WetRoad {
     };
   }
 
-  resize(w,h) {
-    const scale = Math.min(.56, 896/w, 600/h);
+  resize(w,h,lowPower) {
+    this.lowPower = lowPower;
+    this.skip = false;
+    const scale = Math.min(lowPower ? .38 : .56, 896/w, 600/h);
     this.target.setSize(Math.ceil(w*scale),Math.ceil(h*scale));
   }
 
@@ -159,6 +161,12 @@ export class WetRoad {
     const light = car.dead ? 0 : Math.max(0,1-car.y*.22);
     this.vehicle.set(car.x,car.z,Math.sin(car.heading),Math.cos(car.heading));
     this.lights.set(light,light*car.tailGlowMat.opacity,car.isNitro ? light : 0);
+    // Em aparelhos lentos, mantenha a projeção e a textura do reflexo juntas por dois quadros.
+    if (this.skip) {
+      this.skip = false;
+      return;
+    }
+    this.skip = this.lowPower;
     mirror.position.copy(camera.position);
     mirror.position.y *= -1;
     camera.getWorldDirection(this.direction);

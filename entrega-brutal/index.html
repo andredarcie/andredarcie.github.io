@@ -2,13 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Entrega Brutal — Entregue a qualquer custo</title>
 <meta name="description" content="Corra contra o relógio, atravesse a cidade e entregue suas encomendas em um jogo de ação arcade em 3D.">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/capa.webp" as="image">
 <link rel="preload" href="assets/anton.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#04101b">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="mobile.css">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js"}}
 </script>
@@ -16,6 +18,43 @@
 <body>
 <canvas id="game"></canvas>
 <canvas id="hud"></canvas>
+<section id="touch-controls" hidden aria-label="Controles de corrida">
+  <button id="pause" type="button" aria-label="Pausar turno">
+    <svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
+  </button>
+  <div id="pads">
+    <div class="pad steering">
+      <button data-action="drift" aria-label="Derrapar">
+        <svg viewBox="0 0 24 24"><path d="M2 21c0-6 11-6 11-10S6 7 9 3m0 18c0-5 11-6 11-10S12 7 15 3"/></svg>
+        DRIFT
+      </button>
+      <button data-action="left" aria-label="Virar à esquerda">
+        <svg viewBox="0 0 24 24"><path d="M16 4l-8 8 8 8"/></svg>
+      </button>
+      <button data-action="right" aria-label="Virar à direita">
+        <svg viewBox="0 0 24 24"><path d="M8 4l8 8-8 8"/></svg>
+      </button>
+    </div>
+    <div class="pad pedals">
+      <button data-action="throw" aria-label="Arremessar pacote">
+        <svg viewBox="0 0 24 24"><path d="M2 6.6 12 2l10 4.6V17l-10 5-10-5zM2 6.6l10 5 10-5M12 22V11.6M7 4.3l10 5v4"/></svg>
+        LANÇAR
+      </button>
+      <button data-action="nitro">
+        <svg viewBox="0 0 24 24"><path d="M13 1 4 14h7l-1 9L21 9h-8l2-8z"/></svg>
+        NITRO
+      </button>
+      <button data-action="down" aria-label="Frear ou dar ré">
+        <svg viewBox="0 0 28 24"><rect x="2" y="5" width="24" height="15" rx="4"/><path d="M8 10v5m6-5v5m6-5v5"/></svg>
+        FREIO / RÉ
+      </button>
+      <button data-action="up" aria-label="Acelerar">
+        <svg viewBox="0 0 24 24"><path d="M4 19l8-8 8 8M4 11l8-8 8 8"/></svg>
+        ACELERAR
+      </button>
+    </div>
+  </div>
+</section>
 <main id="title-overlay" class="overlay">
   <div class="cover"></div>
   <header>
@@ -55,6 +94,10 @@
     <div class="tagline">ENTREGUE A QUALQUER CUSTO</div>
     <button id="btn-start" class="cta">INICIAR TURNO <i></i></button>
   </section>
+  <div class="touch-guide">
+    <span><b>SEGURE</b> para acelerar e virar</span>
+    <span><b>DESLIZE PARA CIMA</b> para drift ou nitro</span>
+  </div>
   <footer>
     <span><kbd>WASD</kbd> Dirigir</span>
     <span><kbd>ESPAÇO</kbd> Nitro</span>
@@ -70,6 +113,17 @@
     <div id="over-reason"></div>
     <div id="over-stats"></div>
     <button id="btn-restart" class="cta">JOGAR DE NOVO <i></i></button>
+  </div>
+</section>
+<section id="pause-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+  <div class="results">
+    <h2 id="pause-title">TURNO PAUSADO</h2>
+    <button id="resume" class="cta">CONTINUAR <i></i></button>
+    <div class="pause-options">
+      <button id="pause-restart">REINICIAR</button>
+      <button id="pause-sound">SOM LIGADO</button>
+      <button id="pause-fullscreen" hidden>TELA CHEIA</button>
+    </div>
   </div>
 </section>
 <script type="module" src="./src/main.js"></script>

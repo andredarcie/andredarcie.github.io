@@ -49,11 +49,12 @@ export class HudRenderer {
     this.comboPop = 0;
   }
 
-  resize(w, h) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  resize(w, h, touch) {
+    this.touch = touch;
+    const dpr = Math.min(window.devicePixelRatio || 1, touch ? 2 : 1.5, Math.sqrt(3200000/(w*h)));
     this.canvas.width = Math.floor(w * dpr);
     this.canvas.height = Math.floor(h * dpr);
-    const scale = Math.min(w/(w<h ? 644 : 785), h/575, Math.max(.79, Math.min(w/1250,h/700)));
+    const scale = touch ? 1 : Math.min(w/(w<h ? 644 : 785), h/575, Math.max(.79, Math.min(w/1250,h/700)));
     this.w = w/scale;
     this.h = h/scale;
     this.ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);
@@ -116,6 +117,8 @@ export class HudRenderer {
       this.flash.alpha = Math.max(0, this.flash.alpha - dt * 2.2);
     }
 
+    if (this.touch) return this._drawTouch(ctx,dt,state,kmh);
+
     // 5. Cronômetro + Contrato da entrega atual
     this._drawTopCenter(ctx, w, state);
 
@@ -123,7 +126,8 @@ export class HudRenderer {
     this._drawTopLeft(ctx, state);
 
     // 7. Radar Minimapa no canto superior direito
-    this._drawMinimap(ctx, w, state);
+    const diameter = w<750 ? 135 : 157;
+    this._drawMinimap(ctx,state,w-diameter-26,24,diameter);
 
     // Destino e comando de arremesso
     this._drawBottomLeft(ctx, h, state);
@@ -147,6 +151,88 @@ export class HudRenderer {
       else this._drawBanner(ctx, w, h, this.banner);
     }
 
+  }
+
+  _drawTouch(ctx, dt, state, kmh) {
+    const { x, y, width:w, height:h, padTop, gaugesAbove } = this.touch;
+    const { car, delivery } = state;
+    const landscape = w > h;
+    const short = h < 380;
+    const mapSize = Math.min(104, w*.184, h*.235);
+    const center = w*(w>560 ? .5 : .46);
+    ctx.save();
+    ctx.translate(x,y);
+    const shade = ctx.createLinearGradient(0,-y,0,this.h-y);
+    shade.addColorStop(0,'#020c1aea');
+    shade.addColorStop(.26,'#020a1200');
+    shade.addColorStop(.67,'#020a1200');
+    shade.addColorStop(1,'#020a12e0');
+    ctx.fillStyle = shade;
+    ctx.fillRect(-x,-y,this.w,this.h);
+
+    // Mantém os números em pixels CSS para facilitar a leitura em telas menores.
+    const timerHalf = Math.min(55, w*.114);
+    plate(ctx,center-timerHalf-3,0,timerHalf*2,42,'#031120ed',7);
+    plate(ctx,center-timerHalf-3,40,timerHalf*2,3,state.timeLeft < 10 ? '#ff4832' : gold,1);
+    label(ctx,state.timeLeft.toFixed(1),center,33,29,state.timeLeft < 10 ? '#ff6541' : white,'center',true);
+    plate(ctx,10,12,4,22,gold,4);
+    label(ctx,String(Math.floor(state.score)).padStart(6,'0'),19,34,26,white,'left',true,center-timerHalf-31);
+    label(ctx,'CAOS '+state.chaosLevel,11,50,13,gold);
+    if (state.combo>1) label(ctx,'×'+state.combo,64,50,14,cyan,'left',true);
+    ctx.save();
+    ctx.translate(w-60-1.05*mapSize,9+.05*mapSize);
+    ctx.scale(mapSize/135,mapSize/135);
+    this._drawMinimap(ctx,state,0,0,135);
+    ctx.restore();
+
+    if (delivery) {
+      const {landmark,cargo} = delivery;
+      const dx = landmark.x-car.x, dz = landmark.z-car.z;
+      const tone = cargo.volatile ? '#ff9354' : cyan;
+      const max = Math.min(landscape ? w*.34 : w-79-mapSize,233);
+      const top = short ? 53 : 58;
+      plate(ctx,6,top,max,short ? 43 : 49,'#02101fd9',5);
+      ctx.save();
+      ctx.translate(30,top+(short?20:23));
+      ctx.rotate(car.heading-Math.atan2(dx,dz));
+      ctx.fillStyle = gold;
+      ctx.beginPath();
+      ctx.moveTo(0,-15); ctx.lineTo(12,11);
+      ctx.lineTo(0,6); ctx.lineTo(-12,11);
+      ctx.fill();
+      ctx.restore();
+      label(ctx,landmark.name,50,top+19,short ? 15 : 17,white,'left',true,max-91);
+      label(ctx,Math.round(Math.hypot(dx,dz))+' M',max,top+19,14,gold,'right',false,40);
+      const name = '#'+(state.deliveries+1)+'  '+cargo.name+(cargo.volatile ? ' • 2×' : '');
+      label(ctx,name,48,top+(short ? 36 : 39),13,tone,'left',false,max-48);
+    }
+
+    const sy = gaugesAbove ? padTop-10 : h-12;
+    const sx = w/2;
+    plate(ctx,sx-99,sy-37,192,38,'#040e1be0',7);
+    label(ctx,String(Math.round(kmh)).padStart(3,'0'),sx-90,sy-8,26,car.isNitro?cyan:white,'left',true);
+    label(ctx,'KM/H',sx-43,sy-8,11,white);
+    for (const [name,offset,amount,color] of [
+      ['NITRO',-26,car.nitro,cyan],
+      ['CHASSI',-11,car.hp,car.hp<30 ? '#ff4935' : gold],
+    ]) {
+      label(ctx,name,sx-11,sy+offset+5,11,color);
+      plate(ctx,sx+28,sy+offset-2,58,7,'#526270',2);
+      if (amount>0) plate(ctx,sx+28,sy+offset-2,.58*amount,7,color,2);
+    }
+
+    // No celular só o aviso mais recente ocupa espaço na corrida.
+    for (const p of this.popups) p.life -= dt;
+    while (this.popups.length && this.popups[0].life<=0) this.popups.shift();
+    if (this.banner && (this.banner.life -= dt)<=0) this.banner=null;
+    const popup = this.banner || this.popups.at(-1);
+    if (popup) {
+      const py = landscape ? 66 : 135;
+      const max = landscape ? Math.max(100,w-2*Math.min(249,w*.34+15)) : w*.86;
+      ctx.globalAlpha=clamp(popup.life/.25,0,1);
+      label(ctx,popup.text,sx,py,landscape ? 16 : 19,popup.color,'center',true,max);
+    }
+    ctx.restore();
   }
 
   _drawVignette(ctx, w, h, state) {
@@ -283,10 +369,7 @@ export class HudRenderer {
     label(ctx,'CAOS '+chaos+'   '+CHAOS_TITLES[chaos],113,112,15,ink);
   }
 
-  _drawMinimap(ctx, w, state) {
-    const size = w<750 ? 135 : 157;
-    const mx = w - size - 26;
-    const my = 24;
+  _drawMinimap(ctx, state, mx, my, size) {
     const scale = size / (CITY_HALF * 2);
     const toX = (wx) => mx + (wx + CITY_HALF) * scale;
     const toY = (wz) => my + (wz + CITY_HALF) * scale;
