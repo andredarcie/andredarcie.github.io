@@ -9,7 +9,7 @@ import { buildSuite } from './suite.js';
 
 import { finishRooms } from './rooms.js';
 
-const BUILD = 28;
+const BUILD = 29;
 
 // ============================================================
 //  DADOS DA PLANTA  (metros da planta, medidos direto na house.jpeg)
@@ -2770,7 +2770,7 @@ planImg.onload = ()=>{
   planCanvas.getContext('2d').drawImage(planImg, LOT.x0, LOT.y0, LOT.x1-LOT.x0, LOT.y1-LOT.y0, 0, 0, MW, MH);
   planReady = true;
 };
-planImg.src = './house.jpeg?v='+BUILD;
+planImg.src = './house.jpeg' + new URL(import.meta.url).search;
 
 function drawMini(){
   mctx.fillStyle = '#1c2530';
