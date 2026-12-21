@@ -88,7 +88,7 @@
 <body>
   <canvas id="c"></canvas>
 
-  <div id="build">BUILD 29</div>
+  <div id="build">BUILD 30</div>
   <div id="room">Living Room</div>
   <canvas id="mini"></canvas>
   <div id="touchhint"><b>Left</b> to walk &nbsp;·&nbsp; <b>Right</b> to look around</div>
@@ -133,9 +133,9 @@
 
   <script>
     if (freshPage) {
-      const suffix = '?v=29&request=' + requestId;
+      const suffix = '?v=30&request=' + requestId;
       const imports = {three: './lib/three.module.min.js' + suffix};
-      for (const file of ['./lighting.js', './finishes.js', './rooms.js', './suite.js']) {
+      for (const file of ['./lighting.js', './finishes.js', './rooms.js', './suite.js', './dolphin.js']) {
         imports[file] = file + suffix;
       }
       const map = document.createElement('script');

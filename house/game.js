@@ -9,7 +9,9 @@ import { buildSuite } from './suite.js';
 
 import { finishRooms } from './rooms.js';
 
-const BUILD = 29;
+import { dolphinMini } from './dolphin.js';
+
+const BUILD = 30;
 
 // ============================================================
 //  DADOS DA PLANTA  (metros da planta, medidos direto na house.jpeg)
@@ -574,8 +576,7 @@ const matSteel   = std(withSet(T_BRUSH,   { color:0xbac1c3, roughness:0.77, meta
 const matDark    = std({ color:0x26292d, roughness:0.45, metalness:0.1, aoMap:AO_OBJ });
 const matBlack   = std({ color:0x08090b, roughness:0.08, metalness:0.0 });                 // tela desligada
 const matScreen  = std({ color:0x0c1520, roughness:0.15, emissive:0x6fa6d6, emissiveIntensity:0.55 });
-const matCar     = new THREE.MeshPhysicalMaterial({ color:0x8c1d22, metalness:0.55, roughness:0.32,
-                                                    clearcoat:1.0, clearcoatRoughness:0.04 });
+
 const fabric = (c, o)=> std(withSet(T_FABRIC, Object.assign({ color:c, roughness:0.95, aoMap:AO_OBJ }, o)));
 const matCush    = fabric(0x535448);
 const matThrow   = fabric(0xc8734f);
@@ -1386,10 +1387,12 @@ function car(cx, y, cz, yaw, pitch, paint){
 }
 
 (function(){
-  const CX = 2.25, CZ = 3.62;
-  addFoot(CX-0.86, CX+0.86, CZ-2.12, CZ+2.12, 0.45);                       // sombra de contato sob o carro
-  addCollider(CX-0.87, CX+0.87, CZ-2.17, CZ+2.17);
-  car(CX, -0.02, CZ, 0, 0, matCar);                                         // frente pra rua
+  const CX = 2.21, CZ = 3.50;
+  addFoot(CX-.86,CX+.86,CZ-1.88,CZ+1.88,.45);
+  addCollider(CX-.86,CX+.86,CZ-1.89,CZ+1.89);
+  const byd=dolphinMini({boxGeo,cnv,tex,tire:matTire,alloy:matSteel,red:matTail});
+  byd.position.set(CX,-.02,CZ);
+  world.add(byd);
   // pilares de 3,00 do portão basculante + folha aberta (horizontal) + motor
   box(0.28, 1.50, 0.095, 0.16, 3.00, 0.21, matMuro, false);
   box(4.36, 1.50, 0.095, 0.78, 3.00, 0.21, matMuro, false);
@@ -2602,7 +2605,7 @@ if(new URLSearchParams(location.search).has('subida')){
 } else {
   const views={
     quintal:[6.88,16.71,-1.005,-.14], escritorio:[6,5.48,-2.65,-.23],
-    garagem:[1.13,.45,.33,-.2], infantil:[4.53,6.65,-1.08,-.28],
+    garagem:[.89,-.58,.34,-.296], infantil:[4.53,6.65,-1.08,-.28],
     lavanderia:[8.86,12.74,-2.13,-.23], churrasqueira:[7.18,13.53,1.87,-.22],
     banho:[3.98,14.45,-2.94,-.36], social:[3.49,9.79,2.5,-.22]
   };
