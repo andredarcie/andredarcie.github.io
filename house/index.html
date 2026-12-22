@@ -116,11 +116,11 @@
   </div>
   <div id="toast"></div>
   <div id="crosshair"></div>
-  <button id="interact" type="button" aria-live="polite"><kbd>E</kbd><span id="interactText">Abrir porta de vidro</span></button>
+  <button id="interact" type="button" aria-live="polite"><kbd>E</kbd><span id="interactText">Abrir porta de correr</span></button>
   <div id="stick"><div id="nub"></div></div>
 
   <div id="overlay">
-    <div id="build">BUILD 33</div>
+    <div id="build">BUILD 34</div>
     <h1>House Walkthrough</h1>
     <div class="sub">A faithful 3D walk-through of the floor plan</div>
     <button id="startbtn" disabled>Preparing the house…</button>
@@ -134,7 +134,7 @@
 
   <script>
     if (freshPage) {
-      const suffix = '?v=33&request=' + requestId;
+      const suffix = '?v=34&request=' + requestId;
       const imports = {three: './lib/three.module.min.js' + suffix};
       for (const file of ['./lighting.js', './finishes.js', './rooms.js', './suite.js', './dolphin.js', './sunlight.js', './walking.js']) {
         imports[file] = file + suffix;

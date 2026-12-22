@@ -15,7 +15,7 @@ import { setupSunlight } from './sunlight.js';
 
 import { createWalker } from './walking.js';
 
-const BUILD = 33;
+const BUILD = 34;
 
 // ============================================================
 //  DADOS DA PLANTA  (metros da planta, medidos direto na house.jpeg)
@@ -71,7 +71,7 @@ const PROBE = { dorm1:'dorm1', sestar:'sestar', jantar:'jantar', dorm2:'dorm2',
 const door = (at, w, h=2.10) => ({ at, w, y0:0.00, y1:h });                  // porta (passável)
 const opening = (at, w, h=2.30) => ({ at, w, y0:0.00, y1:h });               // vão livre (passável)
 const win  = (at,w,s,h)       => ({ at, w, y0:s, y1:s+h, glass:true });      // janela (bloqueia)
-const glassdoor = (at,w,h=2.10) => ({ at, w, y0:0.00, y1:h, glass:true });   // porta-janela (bloqueia)
+const glassdoor = (at,w,h=2.10,open=false) => ({ at, w, y0:0.00, y1:h, glass:true, open }); // porta de correr de vidro
 const arch = (at, w, h, r)    => ({ at, w, y0:0.00, y1:h, arch:r });         // vão livre com cantos redondos
 
 // Paredes = RETÂNGULO real da alvenaria: [x0,z0, x1,z1, altura, vãos, base?]
@@ -107,7 +107,7 @@ const WALLS = [
   [4.85,5.98, 5.06,10.14, H, [door(6.495,0.80), door(9.685,0.70)]],
 
   // ---- Linha z 10,14–10,34: suíte/WC social ↔ cozinha ↔ serviço ----
-  [2.35,10.14, 9.80,10.34, H, [door(5.655,0.80), opening(8.01,2.20,2.10)]],
+  [2.35,10.14, 9.80,10.34, H, [door(5.655,0.80), glassdoor(8.01,2.20,2.10,true)]],
 
   // ---- Suíte ----
   [6.15,10.34, 6.35,15.74, H, []],                                              // leste = parede do serviço
@@ -777,7 +777,7 @@ function buildWall(x0,z0,x1,z1,h,ops,yb){
 
   const norm = (ops||[]).map(o=>{
     const c = o.at - base;
-    return { s:Math.max(0,c-o.w/2), e:Math.min(len,c+o.w/2), y0:o.y0, y1:o.y1, glass:!!o.glass, arch:o.arch||0 };
+    return { s:Math.max(0,c-o.w/2), e:Math.min(len,c+o.w/2), y0:o.y0, y1:o.y1, glass:!!o.glass, arch:o.arch||0, open:!!o.open };
   }).sort((a,b)=>a.s-b.s);
 
   // Anti-z-fighting (BUILD 19): batente/caixilho avançam 3 mm pra dentro do vão e
@@ -803,23 +803,31 @@ function buildWall(x0,z0,x1,z1,h,ops,yb){
       piece(mx-0.025, mx+0.025, o.y0+0.035, o.y1-0.035, matTrim, false, 0.075, 0, undefined, false);
       piece(o.s+IN, o.e-IN, o.y1-0.035, o.y1-IN, matTrim, false, 0.09, 0, undefined, false);
     } else if(o.glass){
-      // porta dupla de vidro interativa (abre/fecha com E ou toque no celular)
+      // porta de correr de vidro de 2 folhas em trilhos paralelos (suíte e cozinha -> quintal)
       const mx = (o.s+o.e)/2;
       piece(o.s-FR_W, o.s+IN, 0, o.y1+0.03, matTrim, false, T+2*FR_P, 0, undefined, false);
       piece(o.e-IN, o.e+FR_W, 0, o.y1+0.03, matTrim, false, T+2*FR_P, 0, undefined, false);
       piece(o.s-FR_W, o.e+FR_W, o.y1-IN, o.y1+0.05, matTrim, false, T+2*FR_P, 0, undefined, false);
-      piece(o.s+IN, o.e-IN, SOL, 0.04, matTrim, false, 0.09, 0, undefined, false);
+      // Trilhos inferior e superior (duplos) + soleira
+      piece(o.s+IN, o.e-IN, SOL, 0.04, matTrim, false, 0.11, 0, undefined, false);
+      piece(o.s+IN, o.e-IN, o.y1-0.032, o.y1-IN, matTrim, false, 0.11, 0, undefined, false);
       piece(o.s, o.e, WALL_Y0, SOL, matSill, false, T, 0, undefined, false);
-      // Constrói duas folhas pivotantes (dobradiças em o.s e o.e) com caixilho, vidro e puxadores.
-      const doorX = (x0 + x1) / 2;
-      const leafW = (o.e - o.s) / 2 - 0.004;
-      const leafH = o.y1 - 0.042;
+
       const matDoorTrim = matTrim.clone(); matDoorTrim.aoMap = null;
       const matDoorMetal = matMetal.clone(); matDoorMetal.aoMap = null;
-      const makeLeaf = (hingeZ, dir) => {
+      const span = o.e - o.s;
+      const leafW = span / 2 + 0.012; // leve encontro central quando fechadas
+      const leafH = o.y1 - 0.068;
+      // Cada folha corre para o seu lado (esquerda e direita), deixando ~14 cm + puxador à mostra no trilho.
+      const slideDist = Math.max(0.25, leafW - 0.14);
+      const makeSlidingLeaf = (uCenter, trackOff, handleSide) => {
         const g = new THREE.Group();
-        g.position.set(doorX - 0.045, 0.04, hingeZ);
-        const addPart = (sx, sy, sz, px, py, pz, mat) => {
+        const wx = horiz ? base + uCenter : mid + trackOff;
+        const wz = horiz ? mid + trackOff : base + uCenter;
+        g.position.set(wx, 0.04, wz);
+        const addPart = (su, sy, sv, pu, py, pv, mat) => {
+          const sx = horiz ? su : sv, sz = horiz ? sv : su;
+          const px = horiz ? pu : pv, pz = horiz ? pv : pu;
           const m = new THREE.Mesh(boxGeo(sx, sy, sz, 0.003, 1), mat);
           m.position.set(px, py, pz);
           m.castShadow = mat !== matGlass;
@@ -827,28 +835,41 @@ function buildWall(x0,z0,x1,z1,h,ops,yb){
           m.userData.noMerge = true;
           g.add(m);
         };
-        const f = 0.045, th = 0.036;
-        // Moldura perimetral da folha
-        addPart(th, leafH, f, 0, leafH/2, dir * f/2, matDoorTrim);
-        addPart(th, leafH, f, 0, leafH/2, dir * (leafW - f/2), matDoorTrim);
-        addPart(th, f, leafW - 2*f, 0, f/2, dir * leafW/2, matDoorTrim);
-        addPart(th, f, leafW - 2*f, 0, leafH - f/2, dir * leafW/2, matDoorTrim);
+        const f = 0.046, th = 0.032;
+        // Moldura perimetral da folha de correr
+        addPart(f, leafH, th, -leafW/2 + f/2, leafH/2, 0, matDoorTrim);
+        addPart(f, leafH, th,  leafW/2 - f/2, leafH/2, 0, matDoorTrim);
+        addPart(leafW - 2*f, f, th, 0, f/2, 0, matDoorTrim);
+        addPart(leafW - 2*f, f, th, 0, leafH - f/2, 0, matDoorTrim);
         // Painel de vidro translúcido
-        addPart(0.010, leafH - 2*f, leafW - 2*f, 0, leafH/2, dir * leafW/2, matGlass);
-        // Puxadores verticais (lado interno e externo) perto do encontro central
+        addPart(leafW - 2*f, leafH - 2*f, 0.010, 0, leafH/2, 0, matGlass);
+        // Puxador vertical nos dois lados perto do encontro central
+        const hu = handleSide * (leafW/2 - 0.075);
         for(const s of [-1, 1]){
-          addPart(0.014, 0.28, 0.014, s * 0.034, 1.02, dir * (leafW - 0.075), matDoorMetal);
-          for(const dy of [-0.11, 0.11]) addPart(0.024, 0.014, 0.014, s * 0.022, 1.02 + dy, dir * (leafW - 0.075), matDoorMetal);
+          addPart(0.014, 0.28, 0.014, hu, 1.02, s * 0.030, matDoorMetal);
+          for(const dy of [-0.11, 0.11]) addPart(0.014, 0.014, 0.020, hu, 1.02 + dy, s * 0.019, matDoorMetal);
         }
         world.add(g);
         return g;
       };
-      const leftLeaf  = makeLeaf(z0 + o.s + 0.004, +1);
-      const rightLeaf = makeLeaf(z0 + o.e - 0.004, -1);
-      const doorCol = addCollider(x0, x1, z0 + o.s, z0 + o.e);
+      // Folha esquerda [s .. mx] corre para -u; folha direita [mx .. e] corre para +u.
+      const leftClosedU  = o.s + leafW / 2;
+      const rightClosedU = o.e - leafW / 2;
+      const leftOpenU    = leftClosedU - slideDist;
+      const rightOpenU   = rightClosedU + slideDist;
+      const leftLeaf  = makeSlidingLeaf(o.open ? leftOpenU  : leftClosedU,  -0.018, +1);
+      const rightLeaf = makeSlidingLeaf(o.open ? rightOpenU : rightClosedU, +0.018, -1);
+
+      const doorCol = horiz
+        ? addCollider(base + o.s, base + o.e, z0, z1)
+        : addCollider(x0, x1, base + o.s, base + o.e);
+      doorCol.active = !o.open;
       interactiveDoors.push({
-        x: doorX, z0: z0 + o.s, z1: z0 + o.e, y0: SOL, y1: o.y1,
-        leftLeaf, rightLeaf, col: doorCol, target: 0, t: 0
+        horiz, plane: mid, u0: base + o.s, u1: base + o.e, y0: SOL, y1: o.y1,
+        leftLeaf, rightLeaf,
+        leftClosed: base + leftClosedU,   leftOpen: base + leftOpenU,
+        rightClosed: base + rightClosedU, rightOpen: base + rightOpenU,
+        col: doorCol, target: o.open ? 1 : 0, t: o.open ? 1 : 0
       });
     } else if(house){
       piece(o.s, o.e, WALL_Y0, SOL, matSill, false, T, 0, undefined, false);             // soleira
@@ -915,7 +936,7 @@ const matCalc = std(withSet(T_CONC, { color:0xe4dfd4, roughness:1.0 }));
 // ============================================================
 const roadY = x => sideY(x) - 0.15;
 const ST_Z0 = -9.0, OPP_Z = -11.0;           // borda do leito do outro lado · alinhamento dos lotes da frente
-const RX0 = -130, RX1 = 140;                 // extensão modelada da rua (a névoa engole o resto)
+const RX0 = -34, RX1 = 110;                  // R. São Felipe termina na curva leste (-34) e desce para oeste (+110)
 const T_ROAD = pbr(TB, 12, (g, gh, gr, s)=>{
   g.fillStyle = '#4d4c49'; g.fillRect(0,0,s,s);
   gr.fillStyle = gray(220); gr.fillRect(0,0,s,s);
@@ -976,9 +997,40 @@ quad(RX0,ST_Z0+0.001, RX1,ST_Z0+0.001, sideY(RX0),sideY(RX1),roadY(RX0),roadY(RX
 flat(RX0,ST_Z0, RX1,-CALC, roadY, matRoad);                                    // asfalto
 flat(RX0,-CALC-0.30, RX1,-CALC, x=> roadY(x)+0.002, matGutter);                // sarjetas
 flat(RX0,ST_Z0, RX1,ST_Z0+0.30, x=> roadY(x)+0.002, matGutter);
-for(let x = RX0; x < RX1; x += 6) flat(x, -5.56, x+3, -5.44, x=> roadY(x)+0.003, matPaint);
-// terreno além da área modelada (fica por baixo de tudo)
-flat(-500,-500, 500,500, x=> sideY(x)-0.45, std(withSet(T_GROUND, { roughness:1.0 })));
+// Esquina leste (R. São Simão Pedro) virando para +Z e conectando à R. das Sennas nos fundos (z 36..43)
+flat(-34,-11, -26,44, roadY, matRoad);
+flat(-34,36, 90,43, roadY, matRoad);
+// Serras e pastos ondulados reais de Divinolândia ao redor do bairro (com textura de pasto + relevo suave)
+(function buildDivinolandiaHills(){
+  const g = new THREE.PlaneGeometry(360, 360, 72, 72);
+  g.rotateX(-Math.PI/2);
+  const p = g.attributes.position, uv = g.attributes.uv, col = [];
+  const c = new THREE.Color();
+  for(let i = 0; i < p.count; i++){
+    const x = p.getX(i), z = p.getZ(i);
+    uv.setXY(i, x * 0.08, z * 0.08);
+    const inTownX = Math.max(0, Math.abs(x - 16) - 44);
+    const inTownZ = Math.max(0, Math.abs(z - 14) - 36);
+    const d = Math.hypot(inTownX, inTownZ);
+    const blend = Math.min(1, d / 58);
+    const wave = Math.sin(x*0.028 + 0.7)*Math.cos(z*0.024 - 0.4)*8.5
+               + Math.sin(x*0.062 - z*0.048)*3.8
+               + Math.cos(x*0.017 + z*0.021)*10.0;
+    // Pasto leste (-X) sobe suavemente e de forma orgânica atrás da curva da R. São Simão Pedro
+    const eastSlope = x < -36 ? Math.min(8.5, (-36 - x) * 0.11) * (0.7 + 0.3 * Math.sin(z * 0.055 + 0.5)) : 0;
+    const baseY = sideY(Math.max(-36, Math.min(80, x))) - 0.52;
+    const h = baseY + blend * blend * (7.5 + Math.max(0, wave)) + eastSlope;
+    p.setY(i, h);
+    const n = 0.5 + 0.5 * Math.sin(x*0.085 + z*0.065) * Math.cos(x*0.04 - z*0.05);
+    c.setHSL(0.24 + n*0.045, 0.28 + n*0.14, 0.34 + n*0.10);
+    col.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, std({ map: T_GROUND.map, vertexColors: true, roughness: 0.98 }));
+  m.receiveShadow = true; m.userData.noMerge = true; m.userData.room = null;
+  world.add(m);
+})();
 
 // pisos por cômodo — material definitivo (com AO) é montado depois dos móveis
 const FLOORSET = {
@@ -1352,13 +1404,6 @@ doorLeaf(4.83,  6.11, -1,  0, 0.80, 2.10);    // Dorm.02
 doorLeaf(6.37,  5.80,  0, -1, 0.80, 2.10);    // Dorm.1
 doorLeaf(6.93,  2.22,  0,  1, 1.00, 2.20);    // porta social da sala
 doorLeaf(0.50,  6.00,  0,  1, 0.80, 2.10);    // garagem -> corredor
-// cozinha -> serviço: porta de correr de vidro com as folhas recolhidas nas pontas
-[[7.215],[8.805]].forEach(([x])=>{
-  furn(x, 10.24, 0.54, 0.012, 2.04, 0.03, matGlass, false, 0);
-  furn(x, 10.24, 0.58, 0.04, 0.04, 2.06, matTrim, false);
-  furn(x, 10.24, 0.58, 0.04, 0.03, 0.00, matTrim, false);
-  [-0.27, 0.27].forEach(d=> furn(x+d, 10.24, 0.04, 0.04, 2.04, 0.03, matTrim, false));
-});
 
 // ---- interruptores e tomadas (ao lado do batente, no lado da maçaneta) ----
 [[5.47,5.794,1.10,0,-1],[5.47,5.986,1.10,0,1],[8.05,2.206,1.10,0,1],[5.12,10.346,1.10,0,1],
@@ -2039,17 +2084,55 @@ function car(cx, y, cz, yaw, pitch, paint){
   }
   furn(5.083,8.06,.04,1.40,1.57,.945,matWoodDk,false);
   for(const s of [-1,1])furn(5.244,8.06+s*.676,.352,.048,1.578,.945,walnut,false);
+  const wineGlassMat=std({color:0xdce6ec,roughness:.06,metalness:.25,transparent:true,opacity:.32,envMapIntensity:1.5,depthWrite:false});
+  const wineGreen=std({color:0x1b3322,roughness:.14,metalness:.12});
+  const wineDark=std({color:0x171419,roughness:.12,metalness:.14});
+  const wineRed=std({color:0x5a101b,roughness:.16,metalness:.08});
+  function wineBottle(x,y,z,mat,capMat){
+    cyl(.035,.037,.185,20,mat,x,y+.092,z);
+    cyl(.014,.035,.046,20,mat,x,y+.208,z);
+    cyl(.013,.013,.068,16,mat,x,y+.264,z);
+    cyl(.0365,.0365,.068,20,cream,x,y+.098,z);
+    cyl(.014,.014,.030,16,capMat,x,y+.292,z);
+  }
+  function wineGoblet(x,y,z){
+    cyl(.028,.031,.005,18,wineGlassMat,x,y+.003,z);
+    cyl(.0035,.0035,.082,12,wineGlassMat,x,y+.046,z);
+    cyl(.034,.018,.046,20,wineGlassMat,x,y+.108,z);
+    cyl(.031,.034,.044,20,wineGlassMat,x,y+.153,z);
+  }
   for(let j=0;j<=3;j++){
     const y=1.472+j*.339;
     furn(5.243,8.06,.375,1.41,.034,y,walnut,false);
     furn(5.386,8.06,.028,1.298,.012,y-.012,glow,false);
     if(j===3)break;
-    for(let i=0;i<6;i++){
-      const z=7.545+.206*i;
-      if((i+j*2)%7===0){pot(5.245,y+.034,z,.64);continue;}
-      const h=[.135,.18,.115][(i+j)%3];
-      cyl(.067,.061,h,20,[cream,matPot,sage][(i+2*j)%3],5.24,y+.034+h/2,z);
-      cyl(.068,.068,.017,20,gold,5.24,y+h+.077,z);
+    if(j===0){
+      // Prateleira inferior (altura dos olhos): garrafas de vinho à esquerda + fileira de taças de vinho à direita.
+      for(let i=0;i<5;i++){
+        const bx=5.21+(i%2?-.038:.036), bz=7.50+i*.112;
+        wineBottle(bx,y+.034,bz,i%2?wineGreen:wineDark,i%3===0?wineRed:gold);
+      }
+      for(let i=0;i<5;i++){
+        wineGoblet(5.26,y+.034,8.14+i*.108);
+      }
+    } else if(j===1){
+      // Prateleira do meio: potes/vasinho à esquerda + trio de garrafas e taças à direita.
+      pot(5.245,y+.034,7.56,.64);
+      for(let i=0;i<2;i++){
+        const h=i?.17:.13, z=7.76+i*.18;
+        cyl(.062,.057,h,20,i?cream:sage,5.24,y+.034+h/2,z);
+        cyl(.064,.064,.016,20,gold,5.24,y+.034+h+.008,z);
+      }
+      for(let i=0;i<3;i++) wineBottle(5.22+(i===1?.034:-.02),y+.034,8.14+i*.108,i===1?wineDark:wineGreen,i===1?gold:wineRed);
+      for(let i=0;i<2;i++) wineGoblet(5.27,y+.034,8.50+i*.11);
+    } else {
+      for(let i=0;i<6;i++){
+        const z=7.545+.206*i;
+        if(i===2){pot(5.245,y+.034,z,.64);continue;}
+        const h=[.135,.18,.115][(i+j)%3];
+        cyl(.067,.061,h,20,[cream,matPot,sage][(i+2*j)%3],5.24,y+.034+h/2,z);
+        cyl(.068,.068,.017,20,gold,5.24,y+h+.077,z);
+      }
     }
   }
   furn(5.355,8.274,.347,.34,.363,.945,matBlack,false,.037,3);
@@ -2311,6 +2394,98 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
   const pave = std(withSet(T_CONC, { color:0xd2cdc2, roughness:1.0 }));
   const lawn = std(withSet(T_GROUND, { roughness:1.0 }));
 
+  const scrubSoil = std(withSet(T_GROUND, { color:0xafa07a, roughness:1.0 }));
+  // Textura de blocos de concreto cinza aparente (3 fiadas) para a muretinha dos terrenos vazios.
+  const blockGray = (()=>{
+    const c = cnv(256, 128), g = c.getContext('2d');
+    g.fillStyle = '#979288'; g.fillRect(0, 0, 256, 128);
+    g.strokeStyle = 'rgba(55,52,47,0.65)'; g.lineWidth = 3;
+    for(let row = 0; row < 3; row++){
+      const y = Math.round(row * 42.6);
+      g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
+      const off = (row % 2) * 32;
+      for(let x = off; x < 256; x += 64){
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 43); g.stroke();
+      }
+    }
+    return std({ map: tex(c, true, 0.8), roughness: 0.96 });
+  })();
+  // Textura de pedra bege em mosaico (pilar da casa #167 em frente).
+  const beigeStone = (()=>{
+    const c = cnv(256, 256), g = c.getContext('2d');
+    g.fillStyle = '#bfb49c'; g.fillRect(0, 0, 256, 256);
+    const cols = ['#d5cbb5','#c5b89e','#b4a68b','#dcd3bf','#a89b82'];
+    for(let r = 0; r < 8; r++){
+      let x = (r % 2) ? -18 : 0;
+      while(x < 256){
+        const w = 36 + ((r * 17 + x) % 28);
+        g.fillStyle = cols[(r * 5 + x) % cols.length];
+        g.fillRect(x + 2, r * 32 + 2, w - 4, 28);
+        x += w;
+      }
+    }
+    return std({ map: tex(c, true, 0.9), roughness: 0.86 });
+  })();
+  // Textura de revestimento cerâmico bege com círculos (muro do sobrado ao lado de #167).
+  const circleTile = (()=>{
+    const c = cnv(256, 256), g = c.getContext('2d');
+    g.fillStyle = '#d3bea3'; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = 'rgba(130,104,78,0.32)'; g.lineWidth = 2;
+    for(let y = 0; y < 256; y += 64) for(let x = 0; x < 256; x += 64){
+      g.strokeRect(x, y, 64, 64);
+      g.fillStyle = 'rgba(240,224,200,0.28)';
+      g.beginPath(); g.arc(x + 32, y + 32, 22, 0, Math.PI * 2); g.fill();
+      g.stroke();
+    }
+    return std({ map: tex(c, true, 0.85), roughness: 0.72 });
+  })();
+  const terracottaWall = std(withSet(T_EXT, { color:0xb85c52, roughness:0.94, aoMap:null }));
+  const peachWall  = std(withSet(T_EXT,   { color:0xe8d3b8, roughness:0.94, aoMap:null }));
+  const creamWall  = std(withSet(T_EXT,   { color:0xeee8dc, roughness:0.94, aoMap:null }));
+  const oldGrayWall= std(withSet(T_MURO,  { color:0xa8a39a, roughness:0.97, aoMap:null }));
+  const whiteMetal = std({ color:0xf1f1ee, roughness:0.35, metalness:0.35 });
+  const greenGlass = std({ color:0x6fa89c, roughness:0.08, metalness:0.2, transparent:true, opacity:0.42, side:THREE.DoubleSide });
+  const yellowBox  = std({ color:0xd8b238, roughness:0.5 });
+  // Helper para plaquinha numérica real de fachada (#156, #167, etc.).
+  const housePlaque = (num, x, y, z, rotY = 0) => {
+    const c = cnv(128, 64), g = c.getContext('2d');
+    g.fillStyle = '#33363a'; g.fillRect(0, 0, 128, 64);
+    g.strokeStyle = '#d6d8dc'; g.lineWidth = 4; g.strokeRect(4, 4, 120, 56);
+    g.fillStyle = '#f5f6f8'; g.font = '800 38px system-ui,sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(num, 64, 34);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.12), std({ map: tex(c, true), roughness: 0.4 }));
+    m.position.set(x, y, z); m.rotation.y = rotY;
+    m.userData.noMerge = true;
+    world.add(m);
+  };
+
+  // Terreno vazio real acompanhando exatamente o declive sideY(x) (sem degrau artificial) + muretinha de blocos cinza ~40 cm.
+  function emptyLot(x0, zs, dz, w = 10){
+    const x1 = x0 + w;
+    const za = zs, zb = zs + dz * 20;
+    const zMin = Math.min(za, zb), zMax = Math.max(za, zb);
+    const y0 = sideY(x0) + 0.04, y1 = sideY(x1) + 0.04;
+    quad(x0, zMin, x1, zMax, y0, y1, y0 - 0.45, y1 - 0.45, scrubSoil);
+    // Muretinha contínua de blocos cinza (~40 cm acima da calçada) seguindo o declive exato da rua
+    const len = Math.hypot(w, y1 - y0);
+    const ang = Math.atan2(y1 - y0, w);
+    const curb = new THREE.Mesh(boxGeo(len, 0.42, 0.15, 0.003, 1), blockGray);
+    curb.position.set((x0 + x1) / 2, (y0 + y1) / 2 + 0.18, zs + dz * 0.08);
+    curb.rotation.z = ang;
+    curb.castShadow = true; curb.receiveShadow = true;
+    world.add(curb);
+    const dens = HQ ? 0.65 : 0.35;
+    const count = Math.round(w * 1.4);
+    for(let i = 0; i < count; i++){
+      const lx = x0 + range(0.5, w - 0.5), lz = zs + dz * range(0.8, 17.5);
+      const u = (lx - x0) / w;
+      const ly = THREE.MathUtils.lerp(y0, y1, u) - 0.45 * (Math.abs(lz - zs) / 20);
+      const r = lx > -7 ? range(0.34, 0.58) : range(0.20, 0.36);
+      shrub(lx, lz, r, ly - 0.02, dens);
+    }
+  }
+
   // lote em x0..x0+10; rua no alinhamento zs; o lote cresce na direção dz (+1/-1)
   function lot(x0, zs, dz, opt){
     const gy = lotY(x0 + 5);
@@ -2321,30 +2496,37 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
       return box(x0+(u0+u1)/2, (y0+y1)/2, (za+zb)/2, u1-u0, y1-y0, Math.abs(zb-za), mat, false, r);
     };
     // ---- casa ----
-    const depth = range(9.5, 13.5), two = opt.lowHouse ? false : R() < 0.35;
-    // O vizinho do lado da churrasqueira (x0=10) é térreo baixo, quase na altura do nosso muro (2,20 m).
-    const hh = opt.lowHouse ? Math.max(2.35, 2.05 - gy) : (two ? 5.75 : range(2.85, 3.15));
-    const gapL = R() < 0.5;                               // recuo lateral de 1,30 num dos lados
-    const ua = gapL ? 1.5 : 0.2, ub = gapL ? 9.8 : 8.5;
-    const v0 = 2.0, v1 = 2.0 + depth;
-    const ei = (R()*EXT.length)|0, mm = pick(MUROS);
+    const depth = opt.depth || range(9.5, 13.0);
+    const two = opt.two !== undefined ? opt.two : (opt.lowHouse ? false : R() < 0.28);
+    // Casa #156 (vizinha da churrasqueira, x0=10): térrea moderna de platibanda baixa (~altura do nosso muro).
+    const hh = opt.hh || (opt.lowHouse ? Math.max(2.45, 2.15 - gy) : (two ? 5.85 : range(2.85, 3.15)));
+    const gapL = opt.gapL !== undefined ? opt.gapL : R() < 0.5;
+    const ua = gapL ? 1.4 : 0.2, ub = gapL ? 9.8 : 8.6;
+    const v0 = opt.v0 || 2.0, v1 = v0 + depth;
+    const ei = (R()*EXT.length)|0;
+    const wallMat = opt.wallMat || EXT[ei];
+    const gableMat = opt.wallMat ? Object.assign(opt.wallMat.clone(), { side: THREE.DoubleSide }) : EXTG[ei];
+    const mm = opt.muroMat || pick(MUROS);
     // terreno (arrimo) + piso cimentado + gramado no fundo
     B(0.005, 9.995, 0.01, 19.99, lowY, gy, MUROS[0], 0);
     B(0.2, 9.8, 0.19, v1+0.3, gy, gy+0.012, pave, 0);
     B(0.2, 9.8, v1+0.3, 19.8, gy, gy+0.02, lawn, 0);
-    B(ua, ub, v0, v1, gy-0.05, gy+hh, EXT[ei], 0);
-    // telhado de duas águas, cumeeira paralela à rua, beiral 0,60
+    B(ua, ub, v0, v1, gy-0.05, gy+hh, wallMat, 0);
+    // telhado de duas águas ou platibanda moderna
     const zA = Math.min(zs+dz*v0, zs+dz*v1), zB = Math.max(zs+dz*v0, zs+dz*v1);
-    const zc = (zA+zB)/2, OV = 0.6;
+    const zc = (zA+zB)/2, OV = 0.55;
     if(opt.lowHouse){
-      // Telhado baixo (platibanda / queda suave) para ficar apenas um pouco acima do nosso muro.
-      B(ua-0.15, ub+0.15, v0-0.15, v1+0.15, gy+hh, gy+hh+0.42, matRoof, 0);
+      // Casa #156: platibanda limpa creme + telhado baixo recuado (altura quase rente ao nosso muro).
+      B(ua, ub, v0, v1, gy+hh, gy+hh+0.34, creamWall, 0.004);
+      B(ua+0.25, ub-0.25, v0+0.3, v1-0.3, gy+hh+0.12, gy+hh+0.38, matRoof, 0);
+      // Friso horizontal e janelinha estreita na fachada lateral encostada no nosso muro
+      B(0.16, 0.22, v0+0.4, v0+1.3, gy+hh-0.55, gy+hh-0.22, nGlass, 0);
     } else {
       pitchedRoof(x0+Math.max(0.2, ua-OV), x0+Math.min(9.8, ub+OV), zA-OV, zB+OV, zc, gy+hh+PITCH*(zc-zA),
-        [{x:x0+ua-0.003, za:zA, zb:zB}, {x:x0+ub+0.003, za:zA, zb:zB}], gy+hh, EXTG[ei]);
+        [{x:x0+ua-0.003, za:zA, zb:zB}, {x:x0+ub+0.003, za:zA, zb:zB}], gy+hh, gableMat);
     }
     // ---- esquadrias: marco + vidro escuro + encontro das folhas + peitoril ----
-    const fr = pick(FRAMES);
+    const fr = opt.frameMat || pick(FRAMES);
     const win = (face, a, y0, w, h, isDoor)=>{
       let x, z, nx = 0, nz = 0;
       if(face === 'front'){ x = x0 + a; z = zs + dz*v0; nz = -dz; }
@@ -2362,33 +2544,78 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
       }
     };
     const mid = (ua+ub)/2;
-    win('front', gapL ? ua+1.0 : ub-1.0, gy, 0.90, 2.10, true);            // porta
+    win('front', gapL ? ua+1.0 : ub-1.0, gy, 0.90, 2.10, true);
     win('front', mid, gy+1.0, 1.20, 1.10);
     win('front', gapL ? ub-1.3 : ua+1.3, gy+1.0, 1.20, 1.10);
-    if(two) [ua+1.5, mid, ub-1.5].forEach(a=> win('front', a, gy+3.85, 1.20, 1.10));
+    if(two){
+      [ua+1.5, mid, ub-1.5].forEach(a=> win('front', a, gy+3.85, 1.20, 1.10));
+      if(opt.balcony){
+        // Sacada coberta com guarda-corpo de vidro esverdeado e pilares sustentando a laje/beiral.
+        B(ua+0.4, ub-0.4, v0-1.05, v0, gy+3.10, gy+3.24, wallMat, 0.005);
+        B(ua+0.45, ub-0.45, v0-1.02, v0-0.98, gy+3.24, gy+4.22, greenGlass, 0);
+        B(ua+0.45, ub-0.45, v0-1.04, v0-0.96, gy+4.20, gy+4.26, whiteMetal, 0.003);
+        B(ua+0.4, ub-0.4, v0-1.08, v0, gy+5.75, gy+5.92, wallMat, 0.005);
+        for(const px of [ua+0.55, ub-0.55]) B(px-0.12, px+0.12, v0-1.04, v0-0.80, gy+3.24, gy+5.75, wallMat, 0.004);
+      }
+    }
     for(let v = v0+2.5; v < v1-1.0; v += 3.2){
       win(gapL ? 'left' : 'right', v, gy+1.1, 1.0, 1.0);
       if(two) win(gapL ? 'left' : 'right', v, gy+3.95, 1.0, 1.0);
     }
     win('back', ua+2.0, gy+1.0, 1.20, 1.10); win('back', ub-2.0, gy+1.6, 0.60, 0.50);
-    // ---- muro da frente com portão da garagem (3,60) e social (1,00) ----
-    const mh = range(1.9, 2.3), low = R() < 0.3, gate = pick(GATES);
-    const gL = R() < 0.5;
-    const holes = gL ? [[0.4, 4.0], [5.0, 6.0]] : [[3.6, 4.6], [6.0, 9.6]];
+    // ---- muro da frente com portão da garagem e social ----
+    const mh = opt.mh || range(1.95, 2.25);
+    const low = opt.lowFence !== undefined ? opt.lowFence : R() < 0.28;
+    const gate = opt.gateMat || pick(GATES);
+    const gL = opt.gL !== undefined ? opt.gL : R() < 0.5;
+    const holes = opt.holes || (gL ? [[0.4, 4.4], [5.4, 6.4]] : [[3.2, 4.2], [5.4, 9.4]]);
     let cu = 0;
     for(const [a, b] of holes.concat([[10, 10]])){
       if(a - cu > 0.01){
         if(low){
-          B(cu, a, 0, 0.19, lowY, gy+0.6, mm, 0.006);
-          B(cu, a, 0.07, 0.12, gy+0.6, gy+mh, gate, 0.004);            // gradil sobre mureta
+          B(cu, a, 0, 0.19, lowY, gy+1.15, mm, 0.006);
+          B(cu, a, 0.07, 0.12, gy+1.15, gy+mh, gate, 0.004);
         } else B(cu, a, 0, 0.19, lowY, gy+mh, mm, 0.006);
-        B(cu, a, -0.015, 0.205, gy+(low ? 0.6 : mh), gy+(low ? 0.64 : mh+0.04), MUROS[2], 0.006); // capa
+        B(cu, a, -0.015, 0.205, gy+(low ? 1.15 : mh), gy+(low ? 1.19 : mh+0.04), MUROS[2], 0.006);
       }
       if(b > a){
-        B(a, b, 0, 0.19, lowY, gy, mm, 0);                             // fundação sob o portão
-        B(a, b, 0.07, 0.12, gy, gy+Math.min(2.2, mh+0.05), gate, 0.004);
+        B(a, b, 0, 0.19, lowY, gy, mm, 0);
+        if(opt.horizGate){
+          // Portão branco de ripas horizontais (como o #156 ao lado da nossa casa!)
+          const gh = Math.min(2.2, mh + 0.04);
+          B(a, a + 0.09, 0.06, 0.12, gy, gy + gh, whiteMetal, 0.004);
+          B(b - 0.09, b, 0.06, 0.12, gy, gy + gh, whiteMetal, 0.004);
+          const slats = Math.max(8, Math.round(gh / 0.12));
+          for(let k = 0; k <= slats; k++){
+            const y = gy + 0.06 + ((gh - 0.12) * k) / slats;
+            B(a + 0.04, b - 0.04, 0.07, 0.11, y - 0.025, y + 0.025, whiteMetal, 0.002);
+          }
+        } else if(opt.barGate){
+          // Portão branco de grades verticais vazadas (como o #167 em frente na R. São Felipe!)
+          const gh = Math.min(2.2, mh + 0.04);
+          B(a, b, 0.06, 0.12, gy, gy + 0.34, whiteMetal, 0.004);
+          B(a, b, 0.06, 0.12, gy + gh - 0.22, gy + gh, whiteMetal, 0.004);
+          B(a, a + 0.10, 0.06, 0.12, gy, gy + gh, whiteMetal, 0.004);
+          B(b - 0.10, b, 0.06, 0.12, gy, gy + gh, whiteMetal, 0.004);
+          const bars = Math.max(4, Math.round((b - a) / 0.14));
+          for(let k = 1; k < bars; k++){
+            const u = a + ((b - a) * k) / bars;
+            B(u - 0.016, u + 0.016, 0.075, 0.105, gy + 0.34, gy + gh - 0.22, whiteMetal, 0.002);
+          }
+          // Detalhe assimétrico de chapa branca no canto superior esquerdo do portão largo (#167)
+          if(b - a > 4.0) B(a + 0.10, a + 1.05, 0.065, 0.115, gy + gh - 0.85, gy + gh - 0.22, whiteMetal, 0.002);
+        } else {
+          B(a, b, 0.07, 0.12, gy, gy+Math.min(2.2, mh+0.05), gate, 0.004);
+        }
       }
       cu = b;
+    }
+    if(opt.stonePillar){
+      // Pilar largo de pedra bege entre o portão social (direita) e o portão de garagem (esquerda) da #167 + rampa cinza-escuro.
+      const px0 = opt.pillarX !== undefined ? opt.pillarX : 2.35;
+      B(px0, px0 + 1.05, -0.04, 0.26, gy, gy+2.68, beigeStone, 0.006);
+      const darkConc = std(withSet(T_CONC, { color: 0x6c7175, roughness: 0.92 }));
+      flat(x0, zs, x0 + 10, zs + 2.0, x => sideY(x) + 0.015, darkConc);
     }
     // ---- divisas ----
     if(!opt.noLeft) B(0, 0.2, 0.19, 19.8, lowY, gy+2.2, mm, 0);
@@ -2397,28 +2624,139 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
     const dens = HQ ? 0.6 : 0.35;
     shrub(x0 + range(1.0, 3.0), zs + dz*1.1, range(0.30, 0.45), gy, dens);
     shrub(x0 + range(6.5, 9.0), zs + dz*1.2, range(0.28, 0.42), gy, dens);
-    if(HQ && v1 + 3.0 < 19.0 && R() < 0.6) tree(x0 + range(2.5, 7.5), zs + dz*(v1 + range(2.0, 3.5)), range(3.5, 5.0), gy, 0.5);
+    if(opt.grove){
+      // Bosque denso de árvores altas atrás da casa bege isolada na curva leste.
+      for(const [ox, oz, h] of [[2.5, 16.5, 6.2], [5.8, 17.8, 7.0], [8.5, 16.2, 5.8], [1.2, 19.2, 6.5]]){
+        tree(x0 + ox, zs + dz*oz, h, gy, 0.75);
+      }
+    } else if(HQ && v1 + 3.0 < 19.0 && R() < 0.55){
+      tree(x0 + range(2.5, 7.5), zs + dz*(v1 + range(2.0, 3.5)), range(3.5, 5.0), gy, 0.5);
+    }
   }
 
-  const FRONT = HQ ? [-40,-30,-20,-10,10,20,30,40] : [-20,-10,10,20];
-  for(const x0 of FRONT) lot(x0, 0, 1, { noLeft: x0 === 10, back:true, lowHouse: x0 === 10 }); // nosso lado
-  const OPPO = HQ ? [-45,-35,-25,-15,-5,5,15,25,35,45] : [-25,-15,-5,5,15,25];
-  for(const x0 of OPPO) lot(x0, OPP_Z, -1, {});                                    // do outro lado da rua
-  const REAR = HQ ? [-30,-20,-10,0,10,20,30] : [-10,0,10];
-  for(const x0 of REAR) lot(x0, 40, -1, {});                                       // fundos (rua paralela)
+  // ---- RUA SÃO FELIPE (Divinolândia - SP): lado da nossa casa (sul, zs = 0, dz = +1) ----
+  // x=-16..0 (~1,6 a 2 lotes): SÓ TERRA/CAPIM com muretinha de blocos cinza na calçada!
+  emptyLot(-16, 0, 1, 16);
+  // x=-26..-16: casa isolada bege-pêssego com telhado cerâmico e bosque denso atrás
+  lot(-26, 0, 1, { wallMat: peachWall, muroMat: peachWall, gateMat: GATES[1], two: false, hh: 3.1, depth: 11.0, gapL: false, back: true, grove: true });
+  // x=-34..-26: mais terra/mato aberto até a esquina da R. São Simão Pedro!
+  emptyLot(-34, 0, 1, 8);
+  // x=10..20: casa #156 (vizinha da churrasqueira — térrea moderna creme de platibanda baixa + portão branco horizontal)
+  lot(10, 0, 1, { noLeft: true, back: true, lowHouse: true, wallMat: creamWall, muroMat: creamWall, gateMat: whiteMetal, horizGate: true, gL: true, depth: 12.2 });
+  // Pilar cinza #156 com plaquinha "156" + calçada cerâmica bege + árvore jovem frondosa + lixeirinha branca aramada
+  {
+    const sy156 = sideY(10.3);
+    box(10.22, sy156 + 1.15, 0.08, 0.45, 2.30, 0.24, oldGrayWall, false, 0.005);
+    housePlaque('156', 10.22, sy156 + 1.55, -0.048, Math.PI);
+    const beigeTile = std(withSet(T_CONC, { color: 0xd9c6a3, roughness: 0.85 }));
+    flat(10, -CALC, 20, 0, x => sideY(x) + 0.012, beigeTile);
+    box(13.0, sideY(13.0) + 0.015, -1.35, 0.78, 0.024, 0.78, matSoil, false, 0);
+    tree(13.0, -1.35, 4.3, sideY(13.0), 1.55);
+    // Lixeirinha branca aramada (cesto vazado de barras finas, como na foto real da #156)
+    const bx = 10.7, by = sideY(bx), bz = -1.42;
+    cyl(0.018, 0.018, 0.92, 8, whiteMetal, bx, by + 0.46, bz);
+    for(const dy of [0.92, 1.16]){
+      box(bx, by + dy, bz - 0.16, 0.50, 0.016, 0.016, whiteMetal, false, 0);
+      box(bx, by + dy, bz + 0.16, 0.50, 0.016, 0.016, whiteMetal, false, 0);
+      box(bx - 0.25, by + dy, bz, 0.016, 0.016, 0.32, whiteMetal, false, 0);
+      box(bx + 0.25, by + dy, bz, 0.016, 0.016, 0.32, whiteMetal, false, 0);
+    }
+    for(let k = -2; k <= 2; k++){
+      box(bx + k * 0.10, by + 1.04, bz - 0.16, 0.012, 0.24, 0.012, whiteMetal, false, 0);
+      box(bx + k * 0.10, by + 1.04, bz + 0.16, 0.012, 0.24, 0.012, whiteMetal, false, 0);
+    }
+  }
+  // x=20..30: casa com telhado claro/bege (visível no satélite) + casas descendo a ladeira
+  lot(20, 0, 1, { back: true, two: false, wallMat: creamWall, muroMat: creamWall, gateMat: whiteMetal });
+  for(const x0 of (HQ ? [30, 40, 50] : [30])) lot(x0, 0, 1, { back: true, two: false });
 
-  // arrimo sob o nosso muro leste: o vizinho da direita está 1 m mais baixo
-  box(9.895, -0.985, 10.0925, 0.19, 1.73, 19.805, matMuro, false);   // z 0,19–19,995 (não encosta no muro da frente)
+  // ---- RUA SÃO FELIPE: outro lado da rua (norte, zs = OPP_Z, dz = -1) ----
+  // x=0..10: casa #167 bem em frente — portão largo de garagem à esquerda, pilar de pedra bege, portão social, plaquinha "167" e parabólica!
+  lot(0, OPP_Z, -1, {
+    wallMat: terracottaWall, muroMat: terracottaWall, gateMat: whiteMetal, barGate: true,
+    holes: [[1.0, 2.2], [3.6, 9.4]], pillarX: 2.4,
+    two: false, mh: 2.20, stonePillar: true, depth: 10.5
+  });
+  {
+    const gy167 = lotY(5);
+    housePlaque('167', 0.52, gy167 + 1.72, OPP_Z + 0.02, 0);
+    // Antena parabólica branca no telhado da #167 (visível na foto real!)
+    cyl(0.018, 0.018, 0.55, 8, matMetal, 3.8, gy167 + 4.35, OPP_Z - 5.2);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 10, 0, Math.PI*2, 0, Math.PI*0.42), whiteMetal);
+    dish.position.set(3.8, gy167 + 4.65, OPP_Z - 5.2);
+    dish.rotation.set(0.95, 0.4, 0);
+    dish.userData.noMerge = true;
+    world.add(dish);
+  }
+  // x=-10..0: sobrado bege-creme com sacada coberta de vidro verde e muro de cerâmica com círculos + gradil branco
+  lot(-10, OPP_Z, -1, { wallMat: peachWall, muroMat: circleTile, gateMat: whiteMetal, barGate: true, two: true, balcony: true, lowFence: true, mh: 2.25, gL: false, depth: 11.5 });
+  // x=10..20: casa à esquerda de #167 com muro cinza envelhecido + caixinha amarela de luz + poste norte + cipreste denso
+  lot(10, OPP_Z, -1, { wallMat: creamWall, muroMat: oldGrayWall, gateMat: GATES[1], two: false, mh: 2.05, gL: true, depth: 10.5 });
+  {
+    const cy = lotY(11.3), syN = sideY(10.2);
+    // Caixinha amarela de medição + hidrômetro no muro cinza + poste norte (como em real_north_167.png!)
+    box(10.35, syN + 1.48, OPP_Z + 0.04, 0.22, 0.28, 0.10, yellowBox, false, 0.004);
+    box(11.05, syN + 0.92, OPP_Z + 0.03, 0.30, 0.24, 0.06, whiteMetal, false, 0.004);
+    cyl(0.08, 0.13, 9.8, 12, oldGrayWall, 10.18, syN + 4.9, OPP_Z + 0.22);
+    cyl(0.06, 0.09, 2.4, 8, matTrunk, 11.3, cy + 1.2, OPP_Z - 1.1);
+    for(let k = 0; k < 6; k++){
+      const yk = cy + 1.6 + k * 0.56;
+      const rk = 0.72 - k * 0.09;
+      leaves(11.3 + (k%2 ? 0.12 : -0.12), yk, OPP_Z - 1.1 + (k%3 - 1)*0.10, rk, 0.52, rk, HQ ? 520 : 220, 0.12, 0.30, 0.19);
+    }
+  }
+  // x=20..30: garagem aberta de concreto aparente com portão branco basculante levantado + GRANDE árvore frondosa
+  lot(20, OPP_Z, -1, { muroMat: oldGrayWall, gateMat: whiteMetal, two: false, depth: 10.5 });
+  {
+    const gyG = lotY(24);
+    // Portão branco basculante levantado na garagem de concreto (detalhe icônico de real_west_downhill.png!)
+    const tiltGate = new THREE.Mesh(boxGeo(3.6, 0.05, 1.85, 0.005, 1), whiteMetal);
+    tiltGate.position.set(22.4, gyG + 1.95, OPP_Z + 0.45);
+    tiltGate.rotation.x = 0.38;
+    tiltGate.castShadow = true; tiltGate.receiveShadow = true;
+    world.add(tiltGate);
+  }
+  tree(21.2, OPP_Z + 1.2, 7.0, sideY(21.2), 1.65);
+  if(HQ){
+    for(const x0 of [30, 40, 50]) lot(x0, OPP_Z, -1, { two: false });
+  }
+  // Placa de rua preta na esquina leste (R. São Felipe / R. São Simão Pedro)
+  {
+    const sx = -25.2, sy = sideY(sx);
+    cyl(0.025, 0.025, 2.6, 8, matDark, sx, sy + 1.3, -1.55);
+    box(sx, sy + 2.48, -1.55, 0.52, 0.22, 0.025, matDark, false, 0.004);
+  }
+  // No alto do pasto leste (-X < -42): arbustos/árvores esparsas e 2 casas brancas modernas no topo da colina
+  for(const [tx, tz, h] of [[-46, -4, 4.8], [-55, 14, 5.5], [-48, 28, 5.2], [-62, -16, 6.0]]){
+    tree(tx, tz, h, sideY(-36) + 2.5, 0.65);
+  }
+  for(const [hx, hz] of [[-58, -6], [-64, 6]]){
+    const hy = sideY(-36) + 3.2;
+    box(hx, hy + 2.4, hz, 8.5, 4.8, 7.0, creamWall, false, 0.01);
+    box(hx, hy + 5.0, hz, 8.9, 0.35, 7.4, oldGrayWall, false, 0.01);
+    box(hx + 4.26, hy + 3.1, hz, 0.05, 1.4, 3.6, nGlass, false, 0);
+  }
+
+  // ---- FUNDOS (R. das Sennas): lotes vazios atrás da casa + 2 sobrados modernos brancos/cinzas de platibanda ----
+  for(const [hx, hz] of [[-18, 42], [12, 43]]){
+    const hy = lotY(hx + 5) - 0.6;
+    box(hx + 4.5, hy + 2.9, hz, 9.2, 5.8, 8.0, creamWall, false, 0.01);
+    box(hx + 4.5, hy + 5.95, hz, 9.6, 0.35, 8.4, oldGrayWall, false, 0.01);
+    box(hx + 4.5, hy + 3.8, hz - 4.02, 4.6, 1.5, 0.06, nGlass, false, 0);
+    box(hx + 4.5, hy + 1.2, hz - 4.02, 3.8, 2.2, 0.06, whiteMetal, false, 0.01);
+    box(hx + 4.5, hy + 1.0, hz - 6.2, 10.0, 2.0, 0.18, MUROS[2], false, 0.006);
+  }
+
+  // arrimo sob o nosso muro leste: o vizinho da direita (#156) está ~1 m mais baixo
+  box(9.895, -0.985, 10.0925, 0.19, 1.73, 19.805, matMuro, false);
 
   // ============================================================
-  //  POSTES DE CONCRETO + FIAÇÃO (média tensão na cruzeta, baixa tensão na
-  //  armação secundária, cabos de telecom embaixo), transformador, braço com
-  //  luminária LED e o ramal de entrada descendo até o nosso padrão.
+  //  POSTES DE CONCRETO + FIAÇÃO (parando na esquina leste em x=-26 como na R. São Felipe real)
   // ============================================================
   const matPole  = std(withSet(T_CONC, { color:0xbcb8b0, roughness:0.9 }));
   const matWire  = std({ color:0x18191b, roughness:0.6 });
   const matInsul = std({ color:0x9fb6a4, roughness:0.2 });
-  const POLES = [-83.0, -52.0, -21.0, 9.60, 40.2, 71.0, 102.0];
+  const POLES = [-26.0, 9.60, 40.2, 71.0, 102.0];
   const PZ = -1.70;
   for(const px_ of POLES){
     const b = sideY(px_);
@@ -2435,7 +2773,7 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
   box(9.60, sideY(9.60) + 8.70, PZ + 0.42, 0.62, 0.06, 0.20, matSteel, false, 0.01);
   const wire = (ax,ay,az, bx,by,bz, sag, r, mat)=>{
     const A = new THREE.Vector3(ax,ay,az), Bv = new THREE.Vector3(bx,by,bz);
-    const C = A.clone().lerp(Bv, 0.5); C.y -= sag*2;               // controle da Bézier = 2× a flecha
+    const C = A.clone().lerp(Bv, 0.5); C.y -= sag*2;
     const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(A, C, Bv), 28, r, 5, false), mat);
     m.castShadow = true; m.receiveShadow = false; m.userData.room = null; world.add(m);
   };
@@ -2450,30 +2788,12 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
   cyl(0.05, 0.03, 0.10, 10, matDark, 9.58, 4.25, 0.30);
   wire(9.72, sideY(9.60)+7.35, PZ, 9.58, 4.22, 0.30, 0.25, 0.008, matWire);
 
-  // ---- árvores de calçada em canteiro (oitis/ipês de 4,5–6,5 m) ----
-  const pit = (x, z)=> box(x, sideY(x)+0.006, z, 0.90, 0.012, 0.90, matSoil, false, 0);
-  [[-15.5,-1.45,5.5],[15.5,-1.45,6.2],[26.0,-1.45,4.8],[34.5,-1.45,5.8],
-   [-28.0,-9.55,6.0],[-8.0,-9.55,5.0],[3.0,-9.55,5.6],[18.0,-9.55,6.4],[31.0,-9.55,5.2]]
-    .forEach(([x,z,h])=>{ pit(x,z); tree(x, z, h, sideY(x), 0.6); });
-
-  // ---- carros estacionados junto à guia (acompanham o declive) ----
+  // ---- carro estacionado sob a grande árvore descendo a rua (como no Street View) + bueiros ----
   const tilt = Math.atan(0.108);
-  car(-6.5, roadY(-6.5), -3.05,  Math.PI/2,  tilt, carPaint(0xe9ebee));
-  car(29.0, roadY(29.0), -3.05,  Math.PI/2,  tilt, carPaint(0x1c1e22));
-  car(17.5, roadY(17.5), -7.95, -Math.PI/2, -tilt, carPaint(0xa7adb3));
-  car(-31.0, roadY(-31.0), -7.95, -Math.PI/2, -tilt, carPaint(0x6e1f22));
-
-  // ---- lixeiras elevadas, bueiros, boca de lobo ----
-  const bin = (x, z)=>{
-    const b = sideY(x);
-    cyl(0.03, 0.03, 1.0, 8, matDark, x, b+0.5, z);
-    box(x, b+1.12, z, 0.60, 0.30, 0.38, GATES[0], false, 0.01);
-  };
-  bin(8.90, -0.40); bin(-3.5, -0.40); bin(13.5, -0.40); bin(14.0, -10.62); bin(-12.0, -10.62);
-  [[5.0,-5.5],[33.0,-5.5],[-24.0,-5.5]].forEach(([x,z])=>
+  car(19.5, roadY(19.5), -7.95, -Math.PI/2, -tilt, carPaint(0x282b30));
+  [[5.0,-5.5],[33.0,-5.5]].forEach(([x,z])=>
     cyl(0.32, 0.32, 0.04, 24, matDark, x, roadY(x)+0.004, z));
-  box(36.0, roadY(36.0)+0.08, -2.03, 1.00, 0.12, 0.06, matDark, false, 0);
-  box(36.0, roadY(36.0)+0.004, -2.18, 1.00, 0.012, 0.30, matDark, false, 0);
+  box(10.0, roadY(10.0)+0.004, -2.18, 0.90, 0.012, 0.30, matDark, false, 0);
 })();
 
 // ============================================================
@@ -3214,12 +3534,13 @@ function cycleExposure(){
 const walker=createWalker(player,resolve,walkingYAt,surfaceAt);
 function surfaceAt(x,z){
   if(overEntry(x,z) && z>=entry.first-.13)return 'stairs';
+  if(z < -CALC && z > ST_Z0)return 'asphalt';
   const room=roomAt(x,z);
   if(room?.k==='backyard'){
     if(x>=2.05 && x<=6.25 && z>=16.23 && z<=19.18)return 'deck';
     if(x>6.25 && x<8.16 && z<=17.074)return 'stone';
   }
-  if(room?.k==='corr2' && x>.35 && x<1.39)return 'stone';
+  if(room?.k==='corr2' && x>.35 && x<1.39 && z>=6.15 && z<15.8 && ((z-6.15)%0.56)<0.52)return 'stone';
   if((room?.k==='sestar' && Math.abs(x-8.29)<1.06 && Math.abs(z-4)<1.44)
     || (room?.k==='dorm2' && Math.hypot(x-3.3,z-7)<.6))return 'rug';
   if(room?.f==='wood'||room?.f==='grass')return room.f;
@@ -3239,14 +3560,23 @@ let currentAimedDoor = null;
 
 function findAimedDoor(dir){
   if(!started) return null;
-  let best = null, bestDist = 3.4;
+  let best = null, bestDist = 3.6;
   for(const d of interactiveDoors){
-    if(Math.abs(dir.x) < 0.04) continue;
-    const t = (d.x - camera.position.x) / dir.x;
-    if(t < 0.15 || t > bestDist) continue;
+    let t, hitU;
+    if(d.horiz){
+      const dirZ = sceneZ(dir.z); // direção em Z de mundo
+      if(Math.abs(dirZ) < 0.04) continue;
+      t = (d.plane - sceneZ(camera.position.z)) / dirZ;
+      if(t < 0.15 || t > bestDist) continue;
+      hitU = camera.position.x + t * dir.x;
+    } else {
+      if(Math.abs(dir.x) < 0.04) continue;
+      t = (d.plane - camera.position.x) / dir.x;
+      if(t < 0.15 || t > bestDist) continue;
+      hitU = sceneZ(camera.position.z + t * dir.z);
+    }
     const hitY = camera.position.y + t * dir.y;
-    const hitZ = sceneZ(camera.position.z + t * dir.z);
-    if(hitZ >= d.z0 - 0.18 && hitZ <= d.z1 + 0.18 && hitY >= -0.05 && hitY <= d.y1 + 0.20){
+    if(hitU >= d.u0 - 0.18 && hitU <= d.u1 + 0.18 && hitY >= -0.05 && hitY <= d.y1 + 0.20){
       best = d;
       bestDist = t;
     }
@@ -3358,16 +3688,22 @@ function tick(now){
   if(toastT > 0 && (toastT -= dt) <= 0) toastEl.style.display = 'none';
   if(started)showRoom(roomNameAt(player.x,player.z));
 
-  // Animação suave das portas duplas de vidro + detecção da mira para o botão E / toque.
+  // Animação suave das portas de correr duplas (esquerda e direita) + detecção da mira para E / toque.
   let doorsMoving = false;
   for(const d of interactiveDoors){
     if(Math.abs(d.t - d.target) > 0.001){
-      const step = dt * 2.4;
+      const step = dt * 2.2;
       d.t = d.t < d.target ? Math.min(d.target, d.t + step) : Math.max(d.target, d.t - step);
       const ease = d.t * d.t * (3 - 2 * d.t);
-      const ang = ease * 1.62;
-      d.leftLeaf.rotation.y  = -ang;
-      d.rightLeaf.rotation.y =  ang;
+      const lPos = THREE.MathUtils.lerp(d.leftClosed, d.leftOpen, ease);
+      const rPos = THREE.MathUtils.lerp(d.rightClosed, d.rightOpen, ease);
+      if(d.horiz){
+        d.leftLeaf.position.x = lPos;
+        d.rightLeaf.position.x = rPos;
+      } else {
+        d.leftLeaf.position.z = lPos;
+        d.rightLeaf.position.z = rPos;
+      }
       d.col.active = d.t < 0.55;
       doorsMoving = true;
     }
@@ -3382,7 +3718,7 @@ function tick(now){
   if(interactEl){
     interactEl.classList.toggle('visible', !!currentAimedDoor);
     if(currentAimedDoor && interactTextEl){
-      interactTextEl.textContent = currentAimedDoor.target ? 'Fechar porta de vidro' : 'Abrir porta de vidro';
+      interactTextEl.textContent = currentAimedDoor.target ? 'Fechar porta de correr' : 'Abrir porta de correr';
     }
   }
 

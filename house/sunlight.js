@@ -59,14 +59,14 @@ export function setupSunlight({scene,world,renderer,skyTex,sun,hemi,daylight,ini
   const dusk=new THREE.Color(0xff944a),moon=new THREE.Color(0x9ebeff);
   const haze=new THREE.Color(0xed9b79),dark=new THREE.Color(0x273654);
   const skyBlue=hemi.color.clone();
-  // Arco solar calibrado à orientação real da casa:
-  // - Nasce em -X (batendo direto na porta dupla de vidro da suíte master).
-  // - Põe-se em +X / fundo do quintal (-Z na cena = +Z no mundo), do lado da churrasqueira.
-  // - Às 18:00 fica na linha do topo do muro (2,20 m), desaparecendo atrás dele logo após as 18h.
-  const solarNoon = 12.15;          // 12:09
-  const halfDay   = 6.45;           // horizonte geométrico ~05:42 e ~18:36 (às 18:00 ≈ 8° acima do horizonte)
-  const tilt      = 1.18;           // ~67,6° de inclinação para o lado do fundo do quintal (-Z cena)
-  const azimuth   = 0.24;           // ~14° girando o pôr do sol para o fundo do quintal / churrasqueira (+X, -Z cena)
+  // Arco solar calibrado para a Rua São Felipe, Divinolândia - SP (-21.6635°, -46.7264°):
+  // - Frente da casa voltada para NNW (342°); rua corre em 72° ENE (-X) <-> 252° WSW (+X).
+  // - Sol nasce a leste/ESE (-X), atravessando o lote vazio e batendo direto na porta da suíte.
+  // - Sol se põe a oeste/WSW (+X, lado da churrasqueira / fundo do quintal), sumindo atrás do muro às 18:00.
+  const solarNoon = 12.12;          // ~12:07 (meio-dia solar em Divinolândia)
+  const halfDay   = 6.45;           // horizonte geométrico ~05:40 e ~18:34 (às 18:00 ≈ 8° na borda do muro)
+  const tilt      = 1.32;           // ~75.6° de elevação máxima (verão/primavera em lat -21.66°)
+  const azimuth   = 0.19;           // ~11° alinhando o pôr do sol WSW (252°) com +X / fundo do quintal
   const smooth=THREE.MathUtils.smoothstep;
   let previous=-1;
   function update(){
