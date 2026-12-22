@@ -40,6 +40,24 @@
   #toast { display:none; position:fixed; top:46px; left:50%; transform:translateX(-50%); z-index:7;
     color:#0d1218; background:#ffd34d; font-size:12px; font-weight:700; padding:6px 14px;
     border-radius:14px; white-space:nowrap; box-shadow:0 4px 14px rgba(0,0,0,.4); }
+  #crosshair { position:fixed; left:50%; top:50%; width:5px; height:5px; margin:-2.5px 0 0 -2.5px;
+    border-radius:50%; background:rgba(255,255,255,.45); box-shadow:0 0 4px rgba(0,0,0,.6);
+    pointer-events:none; z-index:5; opacity:0; transition:opacity .2s, transform .15s, background .15s; }
+  #crosshair.visible { opacity:1; }
+  #crosshair.active { background:#9cdcff; transform:scale(1.65); }
+  #interact { position:fixed; left:50%; bottom:76px; transform:translateX(-50%) translateY(6px); z-index:7;
+    display:flex; align-items:center; gap:9px; padding:10px 18px; border-radius:24px;
+    border:1px solid rgba(255,255,255,.32); background:rgba(12,20,32,.86); color:#f2f7fd;
+    font:600 14px/1 system-ui,-apple-system,sans-serif; box-shadow:0 6px 22px rgba(0,0,0,.42);
+    cursor:pointer; opacity:0; pointer-events:none; transition:opacity .18s, transform .18s; }
+  #interact.visible { opacity:1; pointer-events:auto; transform:translateX(-50%) translateY(0); }
+  #interact:active { transform:translateX(-50%) translateY(1px) scale(.98); }
+  #interact kbd { display:inline-grid; place-items:center; min-width:22px; height:22px; padding:0 6px;
+    border-radius:6px; background:#7fc4ff; color:#0d1218; font:800 12px/1 system-ui; }
+  @media(max-width:820px),(pointer:coarse){
+    #interact { bottom:34px; padding:13px 22px; font-size:15px; }
+    #interact kbd { display:none; }
+  }
 
   #clock { position:fixed; left:12px; bottom:18px; display:flex; gap:10px; align-items:center;
     padding:0 13px; height:44px; z-index:6; border:1px solid #ffffff40; border-radius:16px;
@@ -97,10 +115,12 @@
     <kbd title="Press T to adjust time">T</kbd>
   </div>
   <div id="toast"></div>
+  <div id="crosshair"></div>
+  <button id="interact" type="button" aria-live="polite"><kbd>E</kbd><span id="interactText">Abrir porta de vidro</span></button>
   <div id="stick"><div id="nub"></div></div>
 
   <div id="overlay">
-    <div id="build">BUILD 32</div>
+    <div id="build">BUILD 33</div>
     <h1>House Walkthrough</h1>
     <div class="sub">A faithful 3D walk-through of the floor plan</div>
     <button id="startbtn" disabled>Preparing the house…</button>
@@ -114,7 +134,7 @@
 
   <script>
     if (freshPage) {
-      const suffix = '?v=32&request=' + requestId;
+      const suffix = '?v=33&request=' + requestId;
       const imports = {three: './lib/three.module.min.js' + suffix};
       for (const file of ['./lighting.js', './finishes.js', './rooms.js', './suite.js', './dolphin.js', './sunlight.js', './walking.js']) {
         imports[file] = file + suffix;

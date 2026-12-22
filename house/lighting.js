@@ -87,8 +87,10 @@ export function makeView(renderer, scene, camera, highQuality) {
   const native = () => renderer.render(scene,camera);
   const gl = renderer.getContext();
   if (!highQuality || !renderer.capabilities.isWebGL2 || !renderer.extensions.has('EXT_color_buffer_float')) return native;
-  const samples = gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES);
-  if (!samples.includes(4)) return native;
+  try {
+    const samples = gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES);
+    if (!samples || !samples.includes(4)) return native;
+  } catch (e) { return native; }
 
   const target = new THREE.WebGLRenderTarget(1,1,{
     type:THREE.HalfFloatType, samples:4, depthTexture:new THREE.DepthTexture(1,1)
@@ -182,7 +184,7 @@ const compose = reconstruct + `
     vec2 edge = vUv-.5;
     color *= 1.04-.38*dot(edge,edge);
     color = mix(vec3(dot(color,vec3(.2126,.7152,.0722))),color,1.12);
-    color = pow(max(color,vec3(0.)),vec3(1.09));
+    color = pow(max(color,vec3(.0001)),vec3(1.09));
     gl_FragColor = vec4(max(color,vec3(0.)),1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
