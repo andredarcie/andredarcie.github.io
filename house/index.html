@@ -35,36 +35,32 @@
   #room { position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:5;
     color:#fff; font-size:15px; font-weight:600; background:rgba(0,0,0,.45);
     padding:5px 14px; border-radius:20px; white-space:nowrap; }
-  #mini { position:fixed; bottom:12px; right:12px; z-index:5; border:2px solid rgba(255,255,255,.35);
-    border-radius:6px; background:#1c2530; width:120px; height:240px; }
-  #touchhint { display:none; position:fixed; bottom:82px; left:50%; transform:translateX(-50%);
-    z-index:5; color:#dfe8f2; font-size:12px; background:rgba(0,0,0,.4); padding:6px 12px; border-radius:16px; }
+  #room { opacity:0; transition:opacity .35s; pointer-events:none; }
+  #room.visible { opacity:1; }
   #toast { display:none; position:fixed; top:46px; left:50%; transform:translateX(-50%); z-index:7;
     color:#0d1218; background:#ffd34d; font-size:12px; font-weight:700; padding:6px 14px;
     border-radius:14px; white-space:nowrap; box-shadow:0 4px 14px rgba(0,0,0,.4); }
 
-  /* modo topografia: mira + botões */
-  #cross { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:5;
-    pointer-events:none; text-align:center; }
-  #cross .tick { font-size:24px; line-height:1; color:#fff; text-shadow:0 0 4px #000; opacity:.9; }
-  #crosslbl { margin-top:8px; font-size:12px; font-weight:700; color:#ffe27a; white-space:nowrap;
-    background:rgba(0,0,0,.5); padding:3px 10px; border-radius:12px; }
-  #tools { position:fixed; top:42px; right:10px; z-index:6; display:flex; flex-direction:column; gap:5px; }
-  .tbtn { font:700 10px/1 inherit; letter-spacing:.4px; color:#eaf2fb; background:rgba(15,22,32,.75);
-    border:1px solid rgba(255,255,255,.25); padding:8px 7px; border-radius:7px; min-width:70px;
-    cursor:pointer; -webkit-appearance:none; }
-  .tbtn:active { background:rgba(127,196,255,.35); }
-  .tbtn.on { background:#7fc4ff; color:#0d1218; border-color:#7fc4ff; }
-  #btnStake { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); z-index:6;
-    font:800 14px/1 inherit; letter-spacing:1.5px; color:#0d1218; background:#ffd34d; border:none;
-    padding:16px 32px; border-radius:28px; box-shadow:0 6px 18px rgba(0,0,0,.45); cursor:pointer; }
-  #btnStake:active { background:#ffbe00; }
-  #copybox { display:none; position:fixed; inset:0; z-index:11; background:rgba(8,11,16,.94);
-    padding:18px; flex-direction:column; gap:12px; }
-  #copytext { flex:1; width:100%; background:#111820; color:#d8e6f5; border:1px solid #2b3a4a;
-    border-radius:8px; padding:12px; resize:none; font:12px/1.6 ui-monospace,Menlo,Consolas,monospace; }
-  #copyclose { align-self:center; font:700 14px/1 inherit; color:#0d1218; background:#7fc4ff;
-    border:none; padding:13px 32px; border-radius:24px; cursor:pointer; }
+  #clock { position:fixed; left:12px; bottom:18px; display:flex; gap:10px; align-items:center;
+    padding:0 13px; height:44px; z-index:6; border:1px solid #ffffff40; border-radius:16px;
+    background:rgba(12,20,32,.84); color:white; box-shadow:0 3px 14px #0003; }
+  #clock svg { width:19px; height:19px; color:#ffdc84; }
+  #clock output { font:600 14px/1 system-ui; font-variant-numeric:tabular-nums; }
+  #clock kbd { font:600 11px system-ui; color:#dce7f4; border:1px solid #ffffff55; padding:1px 5px; border-radius:4px; }
+  #time { width:clamp(112px,15vw,200px); height:40px; cursor:pointer; appearance:none;
+    -webkit-appearance:none; touch-action:none; border-radius:8px;
+    background:linear-gradient(90deg,#56699e 0%,#8d8bbf 19%,#ffa36d 26%,#ffe694 40%,#a1e3ff 50%,#ffe694 60%,#ff9868 75%,#886fa3 82%,#56699e 100%) center/100% 6px no-repeat; }
+  #time::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:17px; height:17px;
+    border:3px solid white; background:#26374e; box-shadow:0 1px 5px #0009; border-radius:50%; }
+  #time::-moz-range-thumb { width:12px; height:12px; border-radius:50%; background:#26374e; border:3px solid white; }
+  #time:focus-visible { outline:2px solid #9cdcff; }
+  @media(max-width:820px),(pointer:coarse){
+    #clock { top:42px; left:10px; bottom:auto; padding:0 9px; gap:7px; }
+    #clock kbd { display:none; }
+    #time { width:clamp(86px,32vw,170px); }
+    #clock svg { width:16px; }
+    #toast { top:96px; }
+  }
 
   /* joystick de toque */
   #stick { display:none; position:fixed; width:120px; height:120px; border-radius:50%;
@@ -88,54 +84,39 @@
 <body>
   <canvas id="c"></canvas>
 
-  <div id="build">BUILD 30</div>
-  <div id="room">Living Room</div>
-  <canvas id="mini"></canvas>
-  <div id="touchhint"><b>Left</b> to walk &nbsp;·&nbsp; <b>Right</b> to look around</div>
+
+  <div id="room"></div>
+
+  <div id="clock">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <path id="dayIcon" d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+      <circle id="sunIcon" cx="12" cy="12" r="4.7" fill="currentColor"/>
+    </svg>
+    <output for="time" id="timeLabel">15:30</output>
+    <input id="time" type="range" min="0" max="1425" step="15" value="930" aria-label="Time of day" aria-keyshortcuts="T">
+    <kbd title="Press T to adjust time">T</kbd>
+  </div>
   <div id="toast"></div>
-
-  <div id="cross"><div class="tick">+</div><div id="crosslbl">aim down</div></div>
-
-  <div id="tools">
-    <button class="tbtn" id="btnUp">EYE &#9650;</button>
-    <button class="tbtn" id="btnDown">EYE &#9660;</button>
-    <button class="tbtn" id="btnUndo">UNDO</button>
-    <button class="tbtn" id="btnCopy">COPY</button>
-    <button class="tbtn" id="btnClear">CLEAR</button>
-    <button class="tbtn" id="btnClip">WALLS OFF</button>
-    <button class="tbtn on" id="btnShadow">SHADOW ON</button>
-    <button class="tbtn" id="btnExpo">LIGHT</button>
-  </div>
-
-  <button id="btnStake">STAKE</button>
-
-  <div id="copybox">
-    <textarea id="copytext" readonly></textarea>
-    <button id="copyclose">CLOSE</button>
-  </div>
-
   <div id="stick"><div id="nub"></div></div>
 
   <div id="overlay">
+    <div id="build">BUILD 32</div>
     <h1>House Walkthrough</h1>
     <div class="sub">A faithful 3D walk-through of the floor plan</div>
     <button id="startbtn" disabled>Preparing the house…</button>
     <div class="ctrl">
       <span id="desktopctrl"><b>W A S D</b> or arrows to move &nbsp;·&nbsp; <b>Mouse</b> to look &nbsp;·&nbsp; <b>Shift</b> to run</span>
-      <div style="margin-top:14px; font-size:12px; color:#7d93ab">
-        Survey mode: aim at the floor and drop stakes, then <b>COPY</b> the coordinates.<br>
-        Keys: <b>Space/E</b> stake &nbsp;·&nbsp; <b>Z</b> undo &nbsp;·&nbsp; <b>C</b> copy &nbsp;·&nbsp;
-        <b>X</b> clear &nbsp;·&nbsp; <b>R/F</b> eye up/down &nbsp;·&nbsp; <b>N</b> walls &nbsp;·&nbsp;
-        <b>G</b> shadows &nbsp;·&nbsp; <b>B</b> exposure
+      <div id="shortcuts" style="margin-top:14px; font-size:12px; color:#7d93ab">
+        <b>T</b> time of day &nbsp;·&nbsp; <b>M</b> footsteps &nbsp;·&nbsp; <b>G</b> shadows &nbsp;·&nbsp; <b>B</b> exposure
       </div>
     </div>
   </div>
 
   <script>
     if (freshPage) {
-      const suffix = '?v=30&request=' + requestId;
+      const suffix = '?v=32&request=' + requestId;
       const imports = {three: './lib/three.module.min.js' + suffix};
-      for (const file of ['./lighting.js', './finishes.js', './rooms.js', './suite.js', './dolphin.js']) {
+      for (const file of ['./lighting.js', './finishes.js', './rooms.js', './suite.js', './dolphin.js', './sunlight.js', './walking.js']) {
         imports[file] = file + suffix;
       }
       const map = document.createElement('script');
@@ -151,6 +132,7 @@
   <script>
     // ajusta a dica de controles conforme o dispositivo
     if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) {
+      document.getElementById('shortcuts').hidden=true;
       document.getElementById('desktopctrl').innerHTML =
         'Use the <b>left side</b> of the screen to walk<br>and the <b>right side</b> to look around';
     }

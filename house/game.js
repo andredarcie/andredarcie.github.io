@@ -11,7 +11,11 @@ import { finishRooms } from './rooms.js';
 
 import { dolphinMini } from './dolphin.js';
 
-const BUILD = 30;
+import { setupSunlight } from './sunlight.js';
+
+import { createWalker } from './walking.js';
+
+const BUILD = 32;
 
 // ============================================================
 //  DADOS DA PLANTA  (metros da planta, medidos direto na house.jpeg)
@@ -491,14 +495,6 @@ const skyTex = (()=>{
   grd.addColorStop(0.505,'#a69b86'); grd.addColorStop(0.62, '#867b66'); grd.addColorStop(1, '#5a5245');
   g.fillStyle = grd; g.fillRect(0,0,W,Hh);
   clouds(g,W,Hh);
-  const u = Math.atan2(SUN_DIR.z, SUN_DIR.x)/(2*Math.PI) + 0.5, v = Math.asin(SUN_DIR.y)/Math.PI + 0.5;
-  const sx = u*W, sy = (1-v)*Hh;
-  for(const ox of [-W, 0, W]){
-    const sg = g.createRadialGradient(sx+ox,sy,0,sx+ox,sy,W*0.09);
-    sg.addColorStop(0, 'rgba(255,248,226,.95)'); sg.addColorStop(0.08, 'rgba(255,240,205,.55)');
-    sg.addColorStop(1, 'rgba(255,240,205,0)');
-    g.fillStyle = sg; g.fillRect(sx+ox-W*0.09, sy-W*0.09, W*0.18, W*0.18);
-  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.mapping = THREE.EquirectangularReflectionMapping;
   return t;
@@ -1224,7 +1220,7 @@ function bookcase(cx, cz, w, d, h, shelves, nx, nz){
 // folha de porta aberta a 90°: dobradiça em (hx,hz), folha corre na direção (dx,dz)
 function doorLeaf(hx, hz, dx, dz, w, h){
   const cx = hx + dx*w/2, cz = hz + dz*w/2;
-  furn(cx, cz, dx ? w : 0.035, dz ? w : 0.035, h-0.01, 0.005, matDoor, false, 0.004);
+  furn(cx, cz, dx ? w : 0.035, dz ? w : 0.035, h-0.01, 0.005, matDoor, true, 0.004);
   const kx = hx + dx*(w-0.075), kz = hz + dz*(w-0.075);
   [-1,1].forEach(side=>{
     const ox = dz ? side*0.045 : 0, oz = dx ? side*0.045 : 0;
@@ -2531,7 +2527,8 @@ for(const { mesh, r } of ceilMeshes){
 // fundidas, as instâncias e os pisos recebam a mesma transformação uma vez.
 world.scale.z = sceneZ(1);
 world.updateMatrixWorld(true);
-illuminateRooms(probeMats, sceneZ);
+const daylight = {value:1};
+illuminateRooms(probeMats, sceneZ, daylight);
 
 // ============================================================
 //  LUMINÁRIAS DINÂMICAS — N luzes fixas que "pulam" pras lâmpadas mais
@@ -2586,6 +2583,7 @@ async function bakeProbes(){
   renderer.setRenderTarget(null);
 }
 await bakeProbes();
+const clock = setupSunlight({scene,world,renderer,skyTex,sun,hemi,daylight,initial:SUN_DIR,canvas});
 
 // ============================================================
 //  JOGADOR / CONTROLES
@@ -2615,7 +2613,7 @@ if(new URLSearchParams(location.search).has('subida')){
   }
 }
 let started = false;
-let noclip = true;    // modo topografia — atravessa paredes por padrão
+let noclip = false;
 
 function roomAt(x,z){
   for(const r of ROOMS){ if(x>=r.x0 && x<=r.x1 && z>=r.z0 && z<=r.z1) return r; }
@@ -2756,148 +2754,23 @@ canvas.addEventListener('touchend',   onTouchEnd);
 canvas.addEventListener('touchcancel',onTouchEnd);
 
 // ============================================================
-//  HUD / MINIMAPA
+//  HUD
 // ============================================================
 const roomEl = document.getElementById('room');
-const mini = document.getElementById('mini');
-const mctx = mini.getContext('2d');
-const MW = 120, MH = 240;
-mini.width = MW; mini.height = MH;
-// Recorte = lote exato (faces externas dos muros), 64,68 px/m nos dois eixos.
-const LOT = { x0:28, y0:64, x1:675, y1:1357 };
-const planImg = new Image();
-let planReady = false;
-const planCanvas = document.createElement('canvas');
-planCanvas.width = MW; planCanvas.height = MH;
-planImg.onload = ()=>{
-  planCanvas.getContext('2d').drawImage(planImg, LOT.x0, LOT.y0, LOT.x1-LOT.x0, LOT.y1-LOT.y0, 0, 0, MW, MH);
-  planReady = true;
-};
-planImg.src = './house.jpeg' + new URL(import.meta.url).search;
-
-function drawMini(){
-  mctx.fillStyle = '#1c2530';
-  mctx.fillRect(0, 0, MW, MH);
-  if(planReady) mctx.drawImage(planCanvas, 0, 0);
-  if(stakes.length){
-    const px_ = s => (s.x/10)*MW, py = s => (1 - s.z/ZMAX)*MH;
-    if(stakes.length > 1){
-      mctx.strokeStyle='rgba(255,211,77,.9)'; mctx.lineWidth=1.5;
-      mctx.beginPath(); mctx.moveTo(px_(stakes[0]), py(stakes[0]));
-      for(let i=1;i<stakes.length;i++) mctx.lineTo(px_(stakes[i]), py(stakes[i]));
-      mctx.closePath(); mctx.stroke();
-    }
-    mctx.fillStyle='#ffd34d';
-    for(const s of stakes){ mctx.beginPath(); mctx.arc(px_(s),py(s),2.6,0,7); mctx.fill(); }
-  }
-  const cx = (player.x/10) * MW;
-  const cy = (1 - player.z/ZMAX) * MH;
-  mctx.strokeStyle='#ff2b2b'; mctx.lineWidth=2;
-  mctx.beginPath(); mctx.moveTo(cx,cy);
-  mctx.lineTo(cx + Math.sin(player.yaw)*13, cy - Math.cos(player.yaw)*13);
-  mctx.stroke();
-  mctx.fillStyle='#ff2b2b';
-  mctx.beginPath(); mctx.arc(cx,cy,4,0,7); mctx.fill();
-  mctx.strokeStyle='#fff'; mctx.lineWidth=1.5;
-  mctx.beginPath(); mctx.arc(cx,cy,4,0,7); mctx.stroke();
+let roomTimer;
+function showRoom(name){
+  if(roomEl.textContent===name)return;
+  roomEl.textContent=name;
+  roomEl.classList.add('visible');
+  clearTimeout(roomTimer);
+  roomTimer=setTimeout(()=>roomEl.classList.remove('visible'),1800);
 }
-
-// ============================================================
-//  MODO TOPOGRAFIA — mira no chão, crava estacas, copia as cotas
-// ============================================================
-const stakes = [];
-const stakeGroup = new THREE.Group(); world.add(stakeGroup);
-const matStake  = new THREE.MeshBasicMaterial({ color:0xff3b30 });
-const matStakeT = new THREE.MeshBasicMaterial({ color:0xffd34d });
-const geoPole = new THREE.CylinderGeometry(0.035,0.035,1.20,8);
-const geoBall = new THREE.SphereGeometry(0.10,10,8);
-
-const aimRing = new THREE.Mesh(
-  new THREE.RingGeometry(0.11,0.18,24),
-  new THREE.MeshBasicMaterial({ color:0xffd34d, side:THREE.DoubleSide, transparent:true, opacity:0.95 }));
-aimRing.rotation.x = -Math.PI/2; aimRing.visible = false; world.add(aimRing);
-
-// A mira e as estacas acompanham as pisadas em vez de flutuar no nível da sala.
-const stepTargets = entrySteps.map(({z,end,y})=>new THREE.Box3(
-  new THREE.Vector3(entryLeft,entry.bottom,z),new THREE.Vector3(entryRight,y,end)
-));
-const entryRay = new THREE.Ray(), stepHit = new THREE.Vector3();
-function aimPoint(){
-  const dy = Math.sin(player.pitch);
-  if(dy > -0.03) return null;
-  const t = -camera.position.y / dy;
-  if(!(t > 0) || t > 80) return null;
-  const c = Math.cos(player.pitch);
-  const dx = Math.sin(player.yaw)*c, dz = Math.cos(player.yaw)*c;
-  const x = player.x+dx*t, z = player.z+dz*t;
-  if(!overEntry(x,z)) return {x,y:0,z};
-  entryRay.origin.set(player.x,camera.position.y,player.z);
-  entryRay.direction.set(dx,dy,dz);
-  let nearest=Infinity, hit=null;
-  for(const target of stepTargets){
-    if(!entryRay.intersectBox(target,stepHit)) continue;
-    const distance=entryRay.origin.distanceToSquared(stepHit);
-    if(distance>=nearest) continue;
-    nearest=distance;
-    hit={x:stepHit.x,y:target.max.y,z:stepHit.z};
-  }
-  if(hit) return hit;
-  // Patamar e transição para a calçada.
-  const groundT=(entry.bottom-camera.position.y)/dy;
-  const gx=player.x+dx*groundT, gz=player.z+dz*groundT;
-  return {x:gx,y:floorYAt(gx,gz),z:gz};
-}
-
 const toastEl = document.getElementById('toast');
 let toastT = 0;
 function flash(msg){ toastEl.textContent = msg; toastEl.style.display='block'; toastT = 2.2; }
 
-function addStake(){
-  const p = aimPoint();
-  if(!p){ flash('aim at the floor first'); return; }
-  const pole = new THREE.Mesh(geoPole, matStake);  pole.position.set(p.x, p.y+0.60, p.z);
-  const ball = new THREE.Mesh(geoBall, matStakeT); ball.position.set(p.x, p.y+1.26, p.z);
-  stakeGroup.add(pole); stakeGroup.add(ball);
-  stakes.push(p);
-  flash('stake ' + stakes.length + ' · x ' + p.x.toFixed(2) + ' · z ' + p.z.toFixed(2));
-}
-function undoStake(){
-  if(!stakes.length){ flash('nothing to undo'); return; }
-  stakeGroup.remove(stakeGroup.children[stakeGroup.children.length-1]);
-  stakeGroup.remove(stakeGroup.children[stakeGroup.children.length-1]);
-  stakes.pop();
-  flash(stakes.length + ' stake(s)');
-}
-function clearStakes(){
-  while(stakeGroup.children.length) stakeGroup.remove(stakeGroup.children[0]);
-  stakes.length = 0; flash('cleared');
-}
-function stakeText(){
-  if(!stakes.length) return 'no stakes';
-  const xs = stakes.map(s=>s.x), zs = stakes.map(s=>s.z);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs);
-  const z0 = Math.min(...zs), z1 = Math.max(...zs);
-  return 'BUILD ' + BUILD + ' — ' + stakes.length + ' stakes (metros, coord. de mundo)\n'
-    + stakes.map((s,i)=> (i+1) + ': x=' + s.x.toFixed(2) + '  z=' + s.z.toFixed(2)).join('\n')
-    + '\n\nbbox: x ' + x0.toFixed(2) + ' -> ' + x1.toFixed(2)
-    + '   |   z ' + z0.toFixed(2) + ' -> ' + z1.toFixed(2)
-    + '\nsize: ' + (x1-x0).toFixed(2) + ' x ' + (z1-z0).toFixed(2) + ' m';
-}
-const copyBox = document.getElementById('copybox');
-const copyTxt = document.getElementById('copytext');
-function copyStakes(){
-  const t = stakeText();
-  copyTxt.value = t;
-  copyBox.style.display = 'flex';
-  document.exitPointerLock?.();
-  if(navigator.clipboard) navigator.clipboard.writeText(t).catch(()=>{});
-  copyTxt.focus(); copyTxt.select();
-}
 function setNoclip(v){
   noclip = v;
-  const b = document.getElementById('btnClip');
-  b.textContent = 'WALLS ' + (noclip ? 'OFF' : 'ON');
-  b.classList.toggle('on', !noclip);
   flash(noclip ? 'walls: no collision' : 'walls: solid');
 }
 function lift(d){
@@ -2906,15 +2779,12 @@ function lift(d){
 }
 // ---- qualidade: sombras liga/desliga + exposição ciclável ----
 let shadowsOn = true;
-// A sombra do sol é estática. Alternar a recepção conserva o mapa e os shaders.
+// O mapa só muda com o horário. Alternar a recepção conserva os shaders.
 const receivers = [];
 world.traverse(o=>{ if(o.isMesh && o.receiveShadow) receivers.push(o); });
 function setShadows(v){
   shadowsOn = v;
   for(const object of receivers) object.receiveShadow = v;
-  const b = document.getElementById('btnShadow');
-  b.textContent = 'SHADOW ' + (v ? 'ON' : 'OFF');
-  b.classList.toggle('on', v);
   flash('shadows ' + (v ? 'on' : 'off'));
 }
 const EXPO = [0.75, 0.88, 1.00, 1.15, 1.32];
@@ -2924,25 +2794,32 @@ function cycleExposure(){
   flash('exposure ' + EXPO[expoI].toFixed(2));
 }
 
-document.getElementById('btnStake').addEventListener('click', addStake);
-document.getElementById('btnUndo') .addEventListener('click', undoStake);
-document.getElementById('btnCopy') .addEventListener('click', copyStakes);
-document.getElementById('btnClear').addEventListener('click', clearStakes);
-document.getElementById('btnClip') .addEventListener('click', ()=> setNoclip(!noclip));
-document.getElementById('btnShadow').addEventListener('click', ()=> setShadows(!shadowsOn));
-document.getElementById('btnExpo') .addEventListener('click', cycleExposure);
-document.getElementById('btnUp')   .addEventListener('click', ()=> lift(+0.8));
-document.getElementById('btnDown') .addEventListener('click', ()=> lift(-0.8));
-document.getElementById('copyclose').addEventListener('click', ()=>{ copyBox.style.display='none'; });
-
+const walker=createWalker(player,resolve,walkingYAt,surfaceAt);
+function surfaceAt(x,z){
+  if(overEntry(x,z) && z>=entry.first-.13)return 'stairs';
+  const room=roomAt(x,z);
+  if(room?.k==='backyard'){
+    if(x>=2.05 && x<=6.25 && z>=16.23 && z<=19.18)return 'deck';
+    if(x>6.25 && x<8.16 && z<=17.074)return 'stone';
+  }
+  if(room?.k==='corr2' && x>.35 && x<1.39)return 'stone';
+  if((room?.k==='sestar' && Math.abs(x-8.29)<1.06 && Math.abs(z-4)<1.44)
+    || (room?.k==='dorm2' && Math.hypot(x-3.3,z-7)<.6))return 'rug';
+  if(room?.f==='wood'||room?.f==='grass')return room.f;
+  return room?.indoor ? 'tile' : 'stone';
+}
+addEventListener('blur',()=>{
+  for(const code in keys)keys[code]=false;
+  stick.active=look.active=false;
+  stickEl.style.display='none';
+  walker.stop();
+});
 addEventListener('keydown', e=>{
-  if(!started || e.repeat || copyBox.style.display === 'flex') return;
+  if(!started || e.repeat) return;
   switch(e.code){
-    case 'Space': case 'KeyE': e.preventDefault(); addStake(); break;
-    case 'KeyZ': undoStake(); break;
-    case 'KeyC': copyStakes(); break;
-    case 'KeyX': clearStakes(); break;
+    case 'KeyM': flash(walker.toggleSound()?'footsteps on':'footsteps off'); break;
     case 'KeyN': setNoclip(!noclip); break;
+    case 'KeyT': clock.focus(); break;
     case 'KeyG': setShadows(!shadowsOn); break;
     case 'KeyB': cycleExposure(); break;
     case 'KeyR': lift(+0.8); break;
@@ -2950,18 +2827,25 @@ addEventListener('keydown', e=>{
   }
 });
 
-const crossLbl = document.getElementById('crosslbl');
+
 
 // ============================================================
 //  LOOP
 // ============================================================
 let last;
 let adapt = 1.0;                       // adaptação do olho (sobe dentro de casa)
+// À noite as arandelas e os pendentes externos usam o mesmo conjunto de luzes móveis.
+const firstExterior=lampSpots.length;
+for(const [x,y,z] of [[3.27,1.96,17.75],[4.15,1.85,17.75],[5.03,1.96,17.75],
+  [9.46,1.58,12.2],[6.73,1.51,11.3],[.54,1.59,2],[.54,1.59,4.5],
+  [3.95,1.42,4.2],[5.53,1.73,-.24],[8.15,1.9,1.59],[.52,1.42,9.65],[.52,1.42,15.32]]){
+  lampSpots.push(new THREE.Vector3(x,y,sceneZ(z)));
+}
 const _lampOrder = lampSpots.map((p,i)=> i);
-function updateLamps(dt){
+function updateLamps(dt,indoor){
   const P = camera.position;
   _lampOrder.sort((a,b)=> lampSpots[a].distanceToSquared(P) - lampSpots[b].distanceToSquared(P));
-  const want = _lampOrder.slice(0, NL);
+  const want = _lampOrder.filter(i=>i<firstExterior || (!indoor && daylight.value<1)).slice(0,NL);
   for(const L of lamps){
     if(L.spot >= 0 && want.includes(L.spot)){ L.k = Math.min(1, L.k + dt*3); }
     else {
@@ -2973,7 +2857,8 @@ function updateLamps(dt){
         if(L.spot >= 0) L.l.position.copy(lampSpots[L.spot]);
       }
     }
-    L.l.intensity = LAMP_I * L.k;
+    const gain=L.spot<firstExterior ? 1 : 1.15*(1-daylight.value);
+    L.l.intensity = LAMP_I * L.k * gain;
   }
 }
 
@@ -2981,7 +2866,7 @@ const renderView = makeView(renderer,scene,camera,HQ);
 window.render_game_to_text = () => JSON.stringify({
   build:BUILD, started, room:roomNameAt(player.x,player.z), player,
   axes:'meters, +x downhill, +z towards backyard, y up', shadows:shadowsOn, walls:!noclip,
-  exposure:renderer.toneMappingExposure, stakes:stakes.length
+  time:clock.time(), exposure:renderer.toneMappingExposure, walking:walker.status()
 });
 
 function tick(now){
@@ -2996,48 +2881,30 @@ function tick(now){
     if(keys['KeyD']||keys['ArrowRight']) ms += 1;
     if(keys['KeyA']||keys['ArrowLeft'])  ms -= 1;
     if(stick.active){ mf -= stick.dy; ms += stick.dx; }
-    // passo humano: 1,4 m/s andando, 3,0 m/s correndo
-    const run = keys['ShiftLeft']||keys['ShiftRight'];
-    const speed = (run ? 3.0 : 1.4) * dt;
-    const fx = Math.sin(player.yaw),  fz = Math.cos(player.yaw);
-    const sx = Math.cos(player.yaw), sz = -Math.sin(player.yaw);
-    let dx = (fx*mf + sx*ms), dz = (fz*mf + sz*ms);
-    const l = Math.hypot(dx,dz);
-    if(l > 0.001){ const k = Math.min(1, l); dx = dx/l*speed*k; dz = dz/l*speed*k;
-      const [nx,nz] = resolve(player.x, player.z, dx, dz);
-      player.x = nx; player.z = nz;
-    }
+    walker.move(dt,mf,ms,keys.ShiftLeft||keys.ShiftRight);
   }
-
-  const targetY = walkingYAt(player.x, player.z) + player.eye + player.lift;
-  camera.position.x = player.x;
-  camera.position.z = sceneZ(player.z);
-  camera.position.y += (targetY - camera.position.y) * Math.min(1, dt*10);
-
+  const pose=walker.pose;
+  camera.position.x=player.x+Math.cos(player.yaw)*pose.sway;
+  camera.position.z=sceneZ(player.z-Math.sin(player.yaw)*pose.sway);
+  camera.position.y=pose.height+pose.bob;
   const dir = new THREE.Vector3(
     Math.sin(player.yaw)*Math.cos(player.pitch),
     Math.sin(player.pitch),
     sceneZ(Math.cos(player.yaw)*Math.cos(player.pitch))
   );
   camera.lookAt(camera.position.x+dir.x, camera.position.y+dir.y, camera.position.z+dir.z);
+  camera.rotateZ(pose.roll);
 
   // olho se adapta: dentro de casa abre ~1,6× (com a vista lá fora estourando, como na vida real)
   const here = roomAt(player.x, player.z);
   const indoor = !!(here && here.indoor) && player.lift < 0.5;
   adapt += ((indoor ? 1.6 : 1.0) - adapt) * Math.min(1, dt*1.2);
   renderer.toneMappingExposure = EXPO[expoI] * adapt;
-  updateLamps(dt);
-
-  const ap = aimPoint();
-  if(ap){ aimRing.visible = true; aimRing.position.set(ap.x, ap.y+0.02, ap.z);
-          aimRing.scale.setScalar(overEntry(ap.x,ap.z) ? 0.45 : 1);
-          crossLbl.textContent = 'x ' + ap.x.toFixed(2) + '   z ' + ap.z.toFixed(2); }
-  else  { aimRing.visible = false; crossLbl.textContent = 'aim down'; }
+  clock.update();
+  updateLamps(dt,indoor);
 
   if(toastT > 0 && (toastT -= dt) <= 0) toastEl.style.display = 'none';
-
-  roomEl.textContent = roomNameAt(player.x, player.z);
-  drawMini();
+  if(started)showRoom(roomNameAt(player.x,player.z));
   renderSuiteMirror(renderer,scene,camera);
   renderBathMirrors(renderer,scene,camera);
   renderView();
@@ -3051,7 +2918,7 @@ function startGame(){
   started = true;
   overlay.style.display='none';
   captureMouse();
-  if(isTouch){ document.getElementById('touchhint').style.display='block'; }
+  walker.enableAudio();
 }
 const startButton=document.getElementById('startbtn');
 startButton.addEventListener('click', startGame);

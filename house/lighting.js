@@ -12,7 +12,7 @@ const sources = {
   wcsuite:  [[3.48,1.60,15.84,0.87],null,[3.7,1.63,13.46,.41],[3.45,2.47,14.6,.55]]
 };
 
-export function illuminateRooms(probeMats, sceneZ) {
+export function illuminateRooms(probeMats, sceneZ, daylight) {
   for (const [room, mats] of Object.entries(probeMats)) {
     const lights = sources[room];
     if (!lights) continue;
@@ -23,6 +23,7 @@ export function illuminateRooms(probeMats, sceneZ) {
     for (const mat of mats) {
       mat.onBeforeCompile = shader => {
         shader.uniforms.sources = {value:uniforms};
+        shader.uniforms.dayFactor = daylight;
         shader.uniforms.kitchen = {value:room === 'jantar'};
         shader.uniforms.living = {value:room === 'sestar'};
         shader.uniforms.suite = {value:room === 'suite'};
@@ -41,6 +42,7 @@ export function illuminateRooms(probeMats, sceneZ) {
 const bounce = `
   varying vec3 houseP;
   uniform vec4 sources[4];
+  uniform float dayFactor;
   uniform bool kitchen;
   uniform bool living;
   uniform bool suite;
@@ -73,7 +75,7 @@ const diffuse = `
     warm += pool(wallN,shelf,.065);
     daylight *= .72;
   }
-  vec3 bounceLight = vec3(0.77,0.88,1.0)*daylight + vec3(1.0,0.58,0.245)*warm;
+  vec3 bounceLight = vec3(0.77,0.88,1.0)*daylight*dayFactor + vec3(1.0,0.58,0.245)*warm;
   reflectedLight.indirectDiffuse *= 0.65;
   reflectedLight.indirectDiffuse *= (kitchen || living || suite) ? vec3(.86,.69,.48) : vec3(.98,.84,.67);
   reflectedLight.indirectDiffuse += material.diffuseColor * bounceLight * 0.78;
