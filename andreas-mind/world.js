@@ -181,7 +181,8 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
   });
   const glueBlobGeo   = new THREE.SphereGeometry(0.085, 10, 8);
   const glueDiscGeo   = new THREE.CylinderGeometry(0.18, 0.20, 0.055, 14);
-  const glueJoints = []; // { joint, propA, propB, localA, localB, localNormalA, vis }
+  const glueJoints = [];  // { joint, propA, propB, localA, localB, localNormalA, vis }
+  const pendingGlues = []; // { propA, propB, startPosA, targetPosA, groupOffsets, progress, duration, sfx }
 
   // Barril físico real (oildrum001_explosive.mdl: 45 HU altura, 14.5 HU raio, ~50 kg!)
   function createBarrel(x, y, z, explosive = true) {
@@ -405,40 +406,70 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
     return prop;
   }
 
-  // ---- SISTEMA DE COLA FÍSICA COM SNAP DE CONTATO EXATO (ULTRAHAND / RAPIER3D) ----
-  // Distância exata do centro do objeto até sua superfície externa na direção unitária dirW (metros)
-  function getSupportDistance(prop, dirW) {
+  // ---- SISTEMA DE COLA FÍSICA COM CONTATO DE SUPERFÍCIE EXATO (ULTRAHAND / RAPIER3D) ----
+  // Ponto mais próximo na superfície real (OBB ou cilindro) de `prop` até `pointW` no mundo
+  function closestPointOnProp(prop, pointW) {
+    const t = prop.body.translation();
     const r = prop.body.rotation();
-    const invQ = new THREE.Quaternion(r.x, r.y, r.z, r.w).invert();
-    const uL = dirW.clone().applyQuaternion(invQ);
+    const pos = new THREE.Vector3(t.x, t.y, t.z);
+    const q = new THREE.Quaternion(r.x, r.y, r.z, r.w);
+    const invQ = q.clone().invert();
+    const local = pointW.clone().sub(pos).applyQuaternion(invQ);
     const he = prop.halfExtents || { x: prop.radiusHU * HU_TO_M, y: prop.halfHHU * HU_TO_M, z: prop.radiusHU * HU_TO_M };
+
     if (prop.shape === 'cylinder') {
-      return Math.abs(uL.y) * he.y + Math.hypot(uL.x, uL.z) * he.x;
+      local.y = Math.max(-he.y, Math.min(he.y, local.y));
+      const rad = Math.hypot(local.x, local.z);
+      if (rad > he.x && rad > 1e-5) {
+        const s = he.x / rad;
+        local.x *= s;
+        local.z *= s;
+      }
+    } else {
+      local.x = Math.max(-he.x, Math.min(he.x, local.x));
+      local.y = Math.max(-he.y, Math.min(he.y, local.y));
+      local.z = Math.max(-he.z, Math.min(he.z, local.z));
     }
-    return Math.abs(uL.x) * he.x + Math.abs(uL.y) * he.y + Math.abs(uL.z) * he.z;
+    return local.applyQuaternion(q).add(pos);
+  }
+
+  // Encontra o par exato de pontos mais próximos nas superfícies físicas de propA e propB (2 iterações alternadas = precisão milimétrica!)
+  function getClosestSurfacePair(propA, propB) {
+    const tA = propA.body.translation();
+    const tB = propB.body.translation();
+    let surfA = new THREE.Vector3(tA.x, tA.y, tA.z);
+    let surfB = new THREE.Vector3(tB.x, tB.y, tB.z);
+    for (let i = 0; i < 3; i++) {
+      surfB = closestPointOnProp(propB, surfA);
+      surfA = closestPointOnProp(propA, surfB);
+    }
+    const gapVec = surfB.clone().sub(surfA);
+    const gapDist = gapVec.length();
+    const normal = gapDist > 1e-4
+      ? gapVec.clone().divideScalar(gapDist)
+      : new THREE.Vector3(tB.x - tA.x, tB.y - tA.y, tB.z - tA.z).normalize();
+    if (normal.lengthSq() < 0.01) normal.set(0, -1, 0);
+    return { surfA, surfB, gapVec, gapDist, normal };
   }
 
   // Visual orgânico e bem perceptível de cola verde esmeralda (estilo Zelda: TotK) espremida na emenda!
   function makeGlueVisual() {
     const g = new THREE.Group();
-    // Disco/poça central achatada exatamente no plano de contato
     const disc = new THREE.Mesh(glueDiscGeo, matGlueDark);
-    disc.scale.set(1.15, 1.0, 1.15);
+    disc.scale.set(1.22, 1.0, 1.22);
     g.add(disc);
 
-    // Núcleo brilhante central
     const core = new THREE.Mesh(glueBlobGeo, matGlue);
-    core.scale.set(1.55, 0.55, 1.55);
+    core.scale.set(1.65, 0.62, 1.65);
     g.add(core);
 
-    // 8 gotas/filetes orgânicos de cola espremida ao redor da borda de contato
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + (i % 2) * 0.18;
-      const dist = 0.11 + (i % 3) * 0.042;
+      const dist = 0.12 + (i % 3) * 0.045;
       const blob = new THREE.Mesh(glueBlobGeo, i % 2 === 0 ? matGlue : matGlueDark);
-      const sx = 0.72 + (i % 3) * 0.24;
-      const sy = 0.48 + ((i + 1) % 2) * 0.22;
-      const sz = 0.68 + ((i + 2) % 3) * 0.22;
+      const sx = 0.78 + (i % 3) * 0.24;
+      const sy = 0.52 + ((i + 1) % 2) * 0.22;
+      const sz = 0.72 + ((i + 2) % 3) * 0.22;
       blob.scale.set(sx, sy, sz);
       blob.position.set(Math.cos(a) * dist, ((i % 3) - 1) * 0.018, Math.sin(a) * dist);
       g.add(blob);
@@ -448,32 +479,19 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
     return { g };
   }
 
-  function glueProps(propA, propB) {
+  // Trava fisicamente propA em contato direto com propB (0 mm de vão!)
+  function finalizeGlue(propA, propB, sfx) {
     if (!propA?.alive || !propB?.alive || propA === propB) return false;
-    // Evita duplicar junta entre o mesmo par
     for (const j of glueJoints) {
       if ((j.propA === propA && j.propB === propB) || (j.propA === propB && j.propB === propA)) {
         return false;
       }
     }
 
-    const tA0 = propA.body.translation(), rA = propA.body.rotation();
-    const tB  = propB.body.translation(), rB = propB.body.rotation();
-    const pA0 = new THREE.Vector3(tA0.x, tA0.y, tA0.z);
-    const pB  = new THREE.Vector3(tB.x,  tB.y,  tB.z);
-    const qA  = new THREE.Quaternion(rA.x, rA.y, rA.z, rA.w);
-    const qB  = new THREE.Quaternion(rB.x, rB.y, rB.z, rB.w);
-
-    const diff = pB.clone().sub(pA0);
-    const dist = diff.length();
-    const dir = dist > 0.001 ? diff.clone().divideScalar(dist) : new THREE.Vector3(0, -1, 0);
-
-    // 1) SNAP FÍSICO EXATO: aproxima propA (e qualquer peça já colada nele) até encostar fisicamente na superfície de propB!
-    const extA = getSupportDistance(propA, dir);
-    const extB = getSupportDistance(propB, dir.clone().negate());
-    const desiredDist = Math.max(0.08, extA + extB - 0.014); // encaixe firme de ~1.4 cm sem vão no ar!
-    const shiftScalar = dist - desiredDist;
-    const shift = dir.clone().multiplyScalar(shiftScalar);
+    // Garante encoste final exato antes de criar a junta rígida
+    const { surfA, surfB, gapVec, gapDist, normal } = getClosestSurfacePair(propA, propB);
+    const embed = normal.clone().multiplyScalar(0.012); // 1.2 cm de encaixe firme na cola
+    const shift = gapDist > 1e-4 ? gapVec.clone().add(embed) : new THREE.Vector3();
 
     const groupA = getConnectedProps(propA);
     for (const gp of groupA) {
@@ -486,18 +504,20 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
     propB.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     propB.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
 
-    // 2) Ponto exato da emenda de contato físico no mundo
-    const tA = propA.body.translation();
+    const tA = propA.body.translation(), rA = propA.body.rotation();
+    const tB = propB.body.translation(), rB = propB.body.rotation();
     const pA = new THREE.Vector3(tA.x, tA.y, tA.z);
-    const contactW = pB.clone().addScaledVector(dir, -(extB - 0.007));
-
+    const pB = new THREE.Vector3(tB.x, tB.y, tB.z);
+    const qA = new THREE.Quaternion(rA.x, rA.y, rA.z, rA.w);
+    const qB = new THREE.Quaternion(rB.x, rB.y, rB.z, rB.w);
     const invQA = qA.clone().invert();
     const invQB = qB.clone().invert();
+
+    const contactW = surfB.clone();
     const localA = contactW.clone().sub(pA).applyQuaternion(invQA);
     const localB = contactW.clone().sub(pB).applyQuaternion(invQB);
-    const localNormalA = dir.clone().applyQuaternion(invQA).normalize();
+    const localNormalA = normal.clone().applyQuaternion(invQA).normalize();
 
-    // Frame relativo exato: trava A e B juntos em contato físico rígido
     const relQ = invQA.clone().multiply(qB);
     const jData = RAPIER.JointData.fixed(
       { x: localA.x, y: localA.y, z: localA.z },
@@ -509,7 +529,6 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
     const vis = makeGlueVisual();
     glueJoints.push({ joint, propA, propB, localA, localB, localNormalA, vis });
 
-    // Partículas verdes esmeralda explodindo exatamente na região colada!
     const midHU = { x: contactW.x / HU_TO_M, y: contactW.y / HU_TO_M, z: contactW.z / HU_TO_M };
     for (let i = 0; i < 16; i++) {
       spawnParticle(
@@ -518,6 +537,42 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
         0x2ee89a, 0.36 + Math.random()*0.22, 1.35, 240
       );
     }
+    sfx?.ultrahandGlue();
+    return true;
+  }
+
+  // Inicia o voo magnético suave de propA até encostar fisicamente em propB, e só então cola!
+  function glueProps(propA, propB, sfx) {
+    if (!propA?.alive || !propB?.alive || propA === propB) return false;
+    for (const j of glueJoints) {
+      if ((j.propA === propA && j.propB === propB) || (j.propA === propB && j.propB === propA)) return false;
+    }
+    for (const pg of pendingGlues) {
+      if (pg.propA === propA || pg.propB === propA) return false;
+    }
+
+    const { gapDist } = getClosestSurfacePair(propA, propB);
+    if (gapDist <= 0.03) {
+      return finalizeGlue(propA, propB, sfx);
+    }
+
+    const tA = propA.body.translation();
+    const startPosA = new THREE.Vector3(tA.x, tA.y, tA.z);
+    const groupA = getConnectedProps(propA);
+    const groupOffsets = [];
+    for (const gp of groupA) {
+      if (!gp.alive) continue;
+      const gt = gp.body.translation();
+      groupOffsets.push({ prop: gp, offset: new THREE.Vector3(gt.x - startPosA.x, gt.y - startPosA.y, gt.z - startPosA.z) });
+    }
+    pendingGlues.push({
+      propA,
+      propB,
+      groupOffsets,
+      progress: 0,
+      duration: Math.max(0.10, Math.min(0.24, gapDist * 0.28)),
+      sfx,
+    });
     return true;
   }
 
@@ -608,6 +663,7 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
 
   function spawnDefaultProps() {
     heldProp = null;
+    pendingGlues.length = 0;
     for (const g of glueJoints) {
       try { physWorld.removeImpulseJoint(g.joint, true); } catch {}
       worldGroup.remove(g.vis.g);
@@ -893,6 +949,34 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
       }
     }
 
+    // 2b) Animação de voo magnético até encostar fisicamente antes de travar a cola!
+    for (let i = pendingGlues.length - 1; i >= 0; i--) {
+      const pg = pendingGlues[i];
+      if (!pg.propA.alive || !pg.propB.alive) {
+        pendingGlues.splice(i, 1);
+        continue;
+      }
+      pg.progress = Math.min(1, pg.progress + dt / pg.duration);
+      const { gapVec, gapDist, normal } = getClosestSurfacePair(pg.propA, pg.propB);
+      if (pg.progress >= 1 || gapDist <= 0.02) {
+        finalizeGlue(pg.propA, pg.propB, pg.sfx);
+        pendingGlues.splice(i, 1);
+      } else {
+        // Puxa suavemente propA (e seu grupo) na direção da superfície de propB
+        const stepFrac = Math.min(1, (dt / Math.max(0.016, pg.duration * (1 - pg.progress))) * 1.15);
+        const move = gapVec.clone().addScaledVector(normal, 0.01).multiplyScalar(stepFrac);
+        for (const item of pg.groupOffsets) {
+          if (!item.prop.alive) continue;
+          const gt = item.prop.body.translation();
+          item.prop.body.setTranslation({ x: gt.x + move.x, y: gt.y + move.y, z: gt.z + move.z }, true);
+          item.prop.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+          item.prop.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+        }
+        pg.propB.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        pg.propB.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      }
+    }
+
     // 3) Empuxo físico real dos foguetes ativados + Step fixo 60 Hz do Rapier3D
     physAccum = Math.min(0.1, physAccum + dt);
     const step = 1 / 60;
@@ -1016,7 +1100,7 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
     solids, props, worldGroup,
     damageProp, explodeProp, addBulletDecal, spawnParticle, updateWorld, spawnDefaultProps,
     toggleHold, throwHeld,
-    glueProps, detachProp, isGlued, getConnectedProps, getSupportDistance, igniteRocket, activateTargetRocket,
+    glueProps, detachProp, isGlued, getConnectedProps, getClosestSurfacePair, igniteRocket, activateTargetRocket,
     glueCount: () => glueJoints.length,
     isHolding: () => !!heldProp,
     aliveBarrels: () => props.filter(p => p.alive && p.type === 'explosive_barrel').length,

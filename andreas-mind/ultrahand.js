@@ -14,7 +14,7 @@ import { findBestGravTarget, GRAVGUN } from './gravgun.js';
 export const ULTRAHAND = {
   GRAB_RANGE:  420.0, // HU (~8 m)
   HOLD_DIST:    98.0, // HU (~1.86 m) — distância ideal para encostar e colar objetos
-  GLUE_MARGIN:   0.85, // metros extras além dos raios para ativar o snap de cola
+  GLUE_MARGIN:   0.75, // distância máxima superfície-a-superfície (metros) para flutuar e colar!
 };
 
 export function createUltrahandState(scene) {
@@ -132,14 +132,13 @@ export function ultrahandPrimary(uh, camera, world, raycaster, player, sfx) {
     return ultrahandGrabOrRelease(uh, camera, world, raycaster, sfx);
   }
 
-  // Se há um objeto próximo em preview de cola -> COLAR!
+  // Se há um objeto próximo em preview de cola -> FLUTUA ATÉ ENCOSTAR E COLA!
   if (uh.glueCandidate && uh.glueCandidate.alive && uh.heldProp.alive) {
-    const ok = world.glueProps(uh.heldProp, uh.glueCandidate);
+    const ok = world.glueProps(uh.heldProp, uh.glueCandidate, sfx);
     if (ok) {
       uh.heldProp = null;
       uh.glueCandidate = null;
       uh.recoil = 0.7;
-      sfx?.ultrahandGlue();
       return true;
     }
   }
@@ -240,18 +239,15 @@ export function updateUltrahand(uh, dt, active, camera, world, sfx) {
           uh.heldProp.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
         }
 
-        // Procura o prop mais próximo elegível para COLAR (não pode já estar no mesmo grupo colado)
+        // Procura o prop mais próximo elegível para COLAR usando distância EXATA superfície-a-superfície!
         const connected = world.getConnectedProps(uh.heldProp);
-        const rA = Math.max(0.28, uh.heldProp.radiusHU * HU_TO_M);
         let bestCand = null;
-        let bestDist = Infinity;
+        let bestGap = Infinity;
         for (const other of world.props) {
           if (!other.alive || connected.has(other)) continue;
-          const ot = other.body.translation();
-          const dist = Math.hypot(ot.x - curPos.x, ot.y - curPos.y, ot.z - curPos.z);
-          const maxGlueDist = rA + Math.max(0.28, other.radiusHU * HU_TO_M) + ULTRAHAND.GLUE_MARGIN;
-          if (dist < maxGlueDist && dist < bestDist) {
-            bestDist = dist;
+          const { gapDist } = world.getClosestSurfacePair(uh.heldProp, other);
+          if (gapDist <= ULTRAHAND.GLUE_MARGIN && gapDist < bestGap) {
+            bestGap = gapDist;
             bestCand = other;
           }
         }
@@ -276,27 +272,15 @@ export function updateUltrahand(uh, dt, active, camera, world, sfx) {
 
   // Atualiza preview visual da cola verde-esmeralda conectando as SUPERFÍCIES exatas de contato!
   if (uh.heldProp && uh.glueCandidate) {
-    const pA = uh.heldProp.body.translation();
-    const pB = uh.glueCandidate.body.translation();
-    const vA = new THREE.Vector3(pA.x, pA.y, pA.z);
-    const vB = new THREE.Vector3(pB.x, pB.y, pB.z);
-    const diff = vB.clone().sub(vA);
-    const dist = diff.length();
-    const dir = dist > 0.001 ? diff.clone().divideScalar(dist) : new THREE.Vector3(0, -1, 0);
-    const extA = world.getSupportDistance(uh.heldProp, dir);
-    const extB = world.getSupportDistance(uh.glueCandidate, dir.clone().negate());
-    const surfA = vA.clone().addScaledVector(dir, extA);
-    const surfB = vB.clone().addScaledVector(dir, -extB);
-    const gap = surfB.clone().sub(surfA);
-    const gapLen = gap.length();
+    const { surfA, surfB, gapVec, gapDist } = world.getClosestSurfacePair(uh.heldProp, uh.glueCandidate);
     const pulse = 0.85 + 0.25 * Math.sin(uh.pulsePhase);
 
     uh.previewGroup.visible = true;
     uh.prevOrb.position.copy(surfB);
     uh.prevOrb.scale.setScalar(pulse * 1.15);
     uh.prevBeam.position.copy(surfA).lerp(surfB, 0.5);
-    uh.prevBeam.scale.set(pulse, Math.max(0.04, gapLen), pulse);
-    if (gapLen > 0.001) uh.prevBeam.quaternion.setFromUnitVectors(_yAxis, gap.divideScalar(gapLen));
+    uh.prevBeam.scale.set(pulse, Math.max(0.03, gapDist), pulse);
+    if (gapDist > 0.001) uh.prevBeam.quaternion.setFromUnitVectors(_yAxis, gapVec.clone().divideScalar(gapDist));
   } else {
     uh.previewGroup.visible = false;
   }
