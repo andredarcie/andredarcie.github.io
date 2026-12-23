@@ -17,7 +17,7 @@ import { createWalker } from './walking.js';
 
 import { streetscape, streetAt, streets, hillsideForest } from './street.js';
 
-const BUILD = 38;
+const BUILD = 39;
 
 // ============================================================
 //  DADOS DA PLANTA  (metros da planta, medidos direto na house.jpeg)
@@ -793,8 +793,9 @@ function buildWall(x0,z0,x1,z1,h,ops,yb){
     if(o.glass && o.y0 > 0.002){
       // JANELA de correr: duas folhas com caixilho, marco, peitoril de granito
       const mx = (o.s+o.e)/2;
-      piece(o.s, o.e, o.y0, o.y1, matGlass, true, 0.008, -0.025);
-      piece(o.s, o.e, o.y0, o.y1, matGlass, false, 0.008, 0.025);
+      // Cada folha ocupa metade do caixilho, sem duas camadas de vidro sobrepostas.
+      piece(o.s, mx, o.y0, o.y1, matGlass, true, .008, -.025, null, false);
+      piece(mx, o.e, o.y0, o.y1, matGlass, true, .008, .025, null, false);
       piece(o.s-FR_W, o.s+IN, o.y0-0.03, o.y1+0.03, matTrim, false, T+2*FR_P, 0, undefined, false);
       piece(o.e-IN, o.e+FR_W, o.y0-0.03, o.y1+0.03, matTrim, false, T+2*FR_P, 0, undefined, false);
       piece(o.s-FR_W, o.e+FR_W, o.y1-IN, o.y1+0.05, matTrim, false, T+2*FR_P, 0, undefined, false);
@@ -1183,9 +1184,9 @@ function pitchedRoof(x0, x1, z0, z1, zc, yR, gables, gBase, gMat){
 // miolo (Dorm.02, WC social, cozinha): cumeeira contínua em z 8,07; beiral só sobre área aberta
 // (sem cruzar os beirais do Dorm.1 em x 3,50..4,30 nem da suíte em x 1,35..2,15 e 6,35..7,15).
 const MZ = 8.07, MY = 3.4945;
-pitchedRoof(0.70, 1.35, 5.00, 11.14, MZ, MY, []);                                        // beiral oeste livre sobre corredor
-pitchedRoof(1.35, 2.15, 5.00, 10.34, MZ, MY, [{x:1.50, za:5.80, zb:8.74}, {x:2.15, za:8.74, zb:10.34}]); // corredor ao sul, encontra beiral suíte ao norte
-pitchedRoof(2.15, 3.50, 5.00, 10.34, MZ, MY, []);                                        // garagem ao sul, suíte ao norte
+pitchedRoof(0.70, 1.35, 5.98, 11.14, MZ, MY, []);                                        // beiral oeste livre sobre corredor
+pitchedRoof(1.35, 2.15, 5.98, 10.34, MZ, MY, [{x:1.50, za:5.98, zb:8.74}, {x:2.15, za:8.74, zb:10.34}]); // corredor ao sul, encontra beiral suíte ao norte
+pitchedRoof(2.15, 3.50, 5.98, 10.34, MZ, MY, []);                                        // garagem ao sul, suíte ao norte
 pitchedRoof(3.50, 6.35, 5.98, 10.34, MZ, MY, []);                                        // Dorm.1 ao sul, suíte ao norte
 pitchedRoof(6.35, 7.15, 5.98, 10.34, MZ, MY, []);                                        // sala ao sul, encontra beiral suíte ao norte
 pitchedRoof(7.15, 10.00, 5.98, 11.14, MZ, MY, [{x:10.00, za:5.98, zb:10.34}]);           // sala ao sul, serviço aberto ao norte
@@ -1428,7 +1429,70 @@ doorLeaf(4.53, 14.73, -1,  0, 0.80, 2.10);    // WC suíte
 doorLeaf(4.83, 10.01, -1,  0, 0.70, 2.10);    // WC social
 doorLeaf(4.83,  6.11, -1,  0, 0.80, 2.10);    // Dorm.02
 doorLeaf(6.37,  5.80,  0, -1, 0.80, 2.10);    // Dorm.1
-doorLeaf(6.93,  2.22,  0,  1, 1.00, 2.20);    // porta social da sala
+// Dobradiças no lado do escritório. A folha gira para dentro, sem varrer a escada.
+function hingedEntrance(){
+  const leaf=new THREE.Group(), width=.968, count=12;
+  leaf.position.set(6.916,0,2.178);
+  world.add(leaf);
+  // A folha móvel fica fora da fusão das malhas estáticas. Recria a coordenada
+  // vertical de oclusão depois de orientar cada peça no espaço da porta.
+  function part(x,y,z,w,h,d,material){
+    const m=new THREE.Mesh(boxGeo(w,h,d,.003),material);
+    m.position.set(x,y,z);
+    m.castShadow=m.receiveShadow=true;
+    m.userData.noMerge=true;
+    leaf.add(m);
+    return m;
+  }
+  part(width/2,1.103,0,width,2.158,.041,matWoodDk);
+  for(let i=0;i<14;i++){
+    part((i+.5)*width/14,1.103,-.024,2.153,width/14-.002,.009,matCedar).rotation.z=Math.PI/2;
+  }
+  for(const y of [.23,1.1,1.98])cyl(.012,.012,.116,12,matBronze,6.916,y,2.178);
+  for(const side of [-1,1]){
+    part(.88,1.04,side*.036,.049,.18,.02,matBronze);
+    part(.88,1.08,side*.061,.023,.024,.053,matBronze);
+    part(.825,1.08,side*.084,.135,.024,.022,matBronze);
+    part(.88,1.005,side*.049,.013,.028,.01,matDark);
+  }
+  for(const m of leaf.children){
+    if(!m.material.aoMap)continue;
+    m.updateMatrix();
+    const geo=m.geometry.clone(),pos=geo.attributes.position;
+    m.geometry=geo;
+    const uv=new THREE.BufferAttribute(new Float32Array(pos.count*2),2);
+    const v=new THREE.Vector3();
+    for(let i=0;i<pos.count;i++){
+      v.fromBufferAttribute(pos,i).applyMatrix4(m.matrix);
+      uv.setXY(i,.5,(v.y+1)/4);
+    }
+    geo.setAttribute('uv1',uv);
+  }
+  // Caixas curtas acompanham o arco sem bloquear o retângulo inteiro do giro.
+  const segments=Array.from({length:count},()=>addCollider(0,0,0,0));
+  function pose(t,person){
+    const angle=t*t*(3-2*t)*Math.PI/2;
+    const dx=Math.cos(angle)*width/count,dz=Math.sin(angle)*width/count;
+    const rx=dx/2+.022,rz=dz/2+.022;
+    const {x,z}=leaf.position;
+    if(person){
+      for(let i=0;i<count;i++){
+        if(Math.abs(person.x-x-(i+.5)*dx)<rx+person.radius &&
+           Math.abs(person.z-z-(i+.5)*dz)<rz+person.radius)return false;
+      }
+    }
+    leaf.rotation.y=-angle;
+    segments.forEach((c,i)=>{
+      const cx=x+(i+.5)*dx,cz=z+(i+.5)*dz;
+      c.minx=cx-rx;c.maxx=cx+rx;c.minz=cz-rz;c.maxz=cz+rz;
+    });
+    return true;
+  }
+  pose(0);
+  interactiveDoors.push({horiz:true,plane:leaf.position.z,u0:6.9,u1:7.9,y1:2.2,
+    leaf,pose,t:0,target:0});
+}
+hingedEntrance();
 doorLeaf(0.50,  6.00,  0,  1, 0.80, 2.10);    // garagem -> corredor
 
 // ---- interruptores e tomadas (ao lado do batente, no lado da maçaneta) ----
@@ -1550,7 +1614,21 @@ const facadeLight=[];
   wall(5.05,6.55,1.93,2.5,false);
   wall(6.55,6.88,-1.31,2.5);
   wall(6.88,7.88,1.38,1.92,false);
-  wall(7.88,10,-1.31,1.92);
+  // Portão social recolhido entre as duas faces do muro, com guia superior.
+  wall(7.88,8.96,-1.31,entry.bottom,false);
+  wall(7.88,8.96,1.397,1.92,false);
+  for(const z of [.018,.172])B(8.42,(entry.bottom+1.397)/2,z,1.08,1.397-entry.bottom,.036);
+  addCollider(7.88,8.96,0,.19);
+  // Abertura na linha de visada da sala, acima do medidor e ao lado do número.
+  wall(8.96,9.85,-1.31,.58);
+  wall(8.96,9.85,1.72,1.92,false);
+  wall(9.85,10,-1.31,1.92);
+  for(const x of [8.977,9.833])B(x,1.15,.095,.035,1.14,.2,white);
+  for(let i=0;i<=5;i++){
+    B(9.405,.594+i*.222,.092,.83,.023,.06,white).rotation.x=-.23;
+  }
+  B(7.925,1.398,.095,2.05,.031,.107,matFlashing);
+  B(7.925,entry.bottom+.004,.095,2.05,.012,.092,matSteel);
   B(5.8,-.026,.085,1.51,.046,.26,matStone);
   // Marquises com pingadeira, junta de sombra e forro.
   for(const [a,b,y] of [[-.07,7.06,2.5],[6.79,10.04,1.92]]){
@@ -1563,11 +1641,15 @@ const facadeLight=[];
   // Folhas com frisos centrais e réguas vazadas nas duas extremidades.
   function gate(x,w,base,top,garage){
     const h=top-base;
-    for(const s of [-1,1])B(x+s*(w/2+.024),base+h/2,.055,.062,h+.045,.16,white);
+    for(const s of [-1,1]){
+      if(!garage && s===1){
+        for(const z of [.009,.181])B(x+.524,base+h/2,z,.062,h+.045,.039,white);
+      }else B(x+s*(w/2+.024),base+h/2,.055,.062,h+.045,.16,white);
+    }
     B(x,top+.019,.055,w+.11,.066,.16,white);
     const leaf=new THREE.Group();
     world.add(leaf);
-    leaf.position.set(x,top,.082);
+    leaf.position.set(x,top,garage ? .082 : .095);
     const part=(u,v,width,height,depth,m=white,dz=0)=>{
       const piece=B(u,v-h,dz,width,height,depth,m,.002);
       piece.userData.noMerge=true;
@@ -1586,8 +1668,8 @@ const facadeLight=[];
     bars.castShadow=bars.receiveShadow=true;
     leaf.add(bars);
     if(!garage){
-      part(.391,1.03,.039,.33,.034,matBronze,-.055);
-      part(.35,1.1,.124,.023,.039,matSteel,-.084);
+      part(-.394,1.03,.044,.23,.009,matBronze,-.029);
+      part(-.394,1.03,.023,.172,.005,matFlashing,-.035);
     }
     const collider=addCollider(x-w/2,x+w/2,.025,.15);
     frontGates.push({leaf,collider,x,w,garage,t:0});
@@ -1600,8 +1682,12 @@ const facadeLight=[];
   for(const x of [4.38,9.9])B(x,3.51,4.09,.185,1.62,3.94);
   B(7.05,3.55,5.93,5.55,1.54,.13);
   for(const x of [5.5,9.01]){
-    B(x,2.31,1.951,.98,2.69,.054,reveal);
-    for(let i=0;i<16;i++)B(x-.42+i*.056,2.31,1.91,.052,2.58,.042,matCurtain);
+    // Bandeira superior fixa e venezianas recolhidas nas laterais do vão envidraçado.
+    B(x,3.042,1.951,.98,1.198,.054,reveal);
+    for(let i=0;i<16;i++)B(x-.42+i*.056,3.042,1.91,.052,1.172,.042,matCurtain);
+    for(const side of [-1,1]){
+      for(let i=0;i<3;i++)B(x+side*(.436-.016*i),1.707,1.925,.014,1.37,.073,matCurtain);
+    }
     for(const s of [-1,1])B(x+s*.49,2.31,1.9,.06,2.75,.127,white);
     for(const y of [.97,2.42,3.65])B(x,y,1.898,1,.061,.128,white);
   }
@@ -1610,34 +1696,58 @@ const facadeLight=[];
     B(x,(4.25+base)/2,1.931,4.25-base,.065,.068,i%5===1?matWoodDk:matCedar).rotation.z=Math.PI/2;
   }
   // Telhado de quatro águas, com as telhas de barro aparadas nos espigões.
-  function hip(x0,x1,z0,z1,y,rise){
+  function hip(x0,x1,z0,z1,y,pitch){
     const cx=(x0+x1)/2,cz=(z0+z1)/2,w=x1-x0,d=z1-z0;
+    // Mesma inclinação nas quatro faces, cumeeira paralela ao lado longo.
+    const run=Math.min(w,d)/2,rise=run*pitch,rx=w/2-run,rz=d/2-run;
+    function cap(a,b){
+      const axis=b.clone().sub(a),mid=a.clone().lerp(b,.5);
+      if(axis.lengthSq()<.0001)return;
+      const ridge=cyl(.069,.069,axis.length()+.06,16,matRidge,mid.x,mid.y,mid.z);
+      ridge.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());
+    }
+    const top=y+rise+.068;
+    cap(new THREE.Vector3(cx-rx,top,cz-rz),new THREE.Vector3(cx+rx,top,cz+rz));
     B(cx,y-.07,cz,w,.14,d,matSoffit);
     B(cx,y-.004,cz,w+.052,.043,d+.052,white);
     for(let k=0;k<4;k++){
-      const span=k%2?d:w,run=(k%2?w:d)/2;
-      const geo=clayTiles(-span/2,span/2,-run,y,0,y+rise,.012,HQ);
+      const span=k%2?d:w,offset=k%2?rx:rz;
+      const geo=clayTiles(-span/2,span/2,-run,y,0,y+rise,.035,HQ);
       const pos=geo.attributes.position;
       for(let i=0;i<pos.count;i++){
-        const limit=-pos.getZ(i)*span/(2*run);
+        const limit=span/2-run-pos.getZ(i);
         pos.setX(i,THREE.MathUtils.clamp(pos.getX(i),-limit,limit));
       }
       geo.computeVertexNormals();
       const mesh=new THREE.Mesh(geo,matClay);
       mesh.rotation.y=k*Math.PI/2;
-      mesh.position.set(cx,0,cz);
+      mesh.position.set(cx-offset*Math.sin(mesh.rotation.y),0,cz-offset*Math.cos(mesh.rotation.y));
       mesh.castShadow=mesh.receiveShadow=true;
       world.add(mesh);
-      const corner=new THREE.Vector3(k<2?x0:x1,y+.05,k===0||k===3?z0:z1);
-      const axis=new THREE.Vector3(cx,y+rise+.05,cz).sub(corner);
-      const mid=corner.addScaledVector(axis,.5);
-      const ridge=cyl(.057,.065,axis.length(),12,matRidge,mid.x,mid.y,mid.z);
-      ridge.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());
+      const sx=k<2?-1:1,sz=k===0||k===3?-1:1;
+      cap(new THREE.Vector3(cx+sx*w/2,y+.069,cz+sz*d/2),
+          new THREE.Vector3(cx+sx*rx,top,cz+sz*rz));
     }
   }
-  hip(3.52,10,1.19,6.1,4.4,1.27);
-  hip(.18,4.27,2.02,5.9,3.25,.92);
-  B(2.24,2.57,2.31,4.11,1.12,.18);
+  hip(3.52,10,1.19,6.12,4.4,.43);
+  hip(.04,4.3,.18,5.98,3.14,.39);
+  // Rufos no encontro com o volume alto e calha entre águas opostas.
+  B(7.09,2.907,6.032,5.76,.264,.054,matFlashing);
+  B(4.29,3.182,4.008,.095,.188,3.942,matFlashing);
+  function gutter(x0,x1,y,z){
+    const w=x1-x0,mid=(x0+x1)/2;
+    B(mid,y,z,w,.026,.232,matFlashing);
+    for(const side of [-1,1])B(mid,y+.045,z+side*.106,w,.1,.017,matFlashing);
+  }
+  gutter(.7,10,2.818,5.998);
+  gutter(1.35,7.15,2.752,10.34);
+  // Apoios laterais e viga acima do basculante.
+  for(const x of [.18,4.175]){
+    B(x,1.48,.315,.22,3.06,.222);
+    B(x,2.61,3.07,.183,.82,5.52);
+  }
+  B(2.17,2.75,.315,4.19,.51,.222);
+  B(2.17,2.876,5.88,4.2,.26,.16);
   B(9.83,2.15,1.78,.09,4.44,.086,white);
   B(7.4,2.246,1.887,1.12,.107,.056,matWoodDk);
 
@@ -1701,11 +1811,11 @@ const facadeLight=[];
   // Árvore de vários fustes no recorte do muro e faixa de lírios na calçada.
   B(5.63,.017,.91,1.95,.047,1.24,matSoil);
   for(let i=-1;i<=1;i++){
-    const stem=cyl(.017,.034,1.53,10,matCedar,5.79+i*.11,.78,.73+i*.07);
+    const stem=cyl(.017,.034,1.53,10,matCedar,6.08+i*.088,.78,.73+i*.07);
     stem.rotation.z=-i*.15;
-    leaves(5.79+i*.215,1.59-Math.abs(i)*.14,.75+i*.08,.351,.76,.33,HQ?1400:650,.086,.244,.245);
+    leaves(6.08+i*.133,1.89-Math.abs(i)*.14,.75+i*.08,.309,.68,.295,HQ?1400:650,.086,.244,.245);
   }
-  addCollider(5.61,5.97,.56,.9);
+  addCollider(5.94,6.22,.56,.9);
   for(let i=0;i<9;i++)clump(4.89+i*.203,.045,.43,.24,.19);
   // Piso intertravado até a guia, acompanhando a inclinação da rua.
   const paving=pbr(TS,1.2,(g,gh,gr,s)=>{
@@ -1741,8 +1851,12 @@ function updateFacade(dt,player,day){
     gate.t=t;
     const eased=t*t*(3-2*t);
     if(garage)leaf.rotation.x=-Math.PI/2*eased;
-    else leaf.position.x=x+1.08*eased;
-    collider.active=eased<(garage?.98:.93);
+    else leaf.position.x=x+.966*eased;
+    if(garage)collider.active=eased<.98;
+    else{
+      collider.minx=leaf.position.x-w/2;
+      collider.maxx=leaf.position.x+w/2;
+    }
     moving=true;
   }
   return moving;
@@ -1830,9 +1944,9 @@ function updateFacade(dt,player,day){
   bookcase(4.65, 5.25, 0.80, 0.30, 1.80, 5, 1, 0);
   plant(6.20, 2.55, 0.85);
   picture(6.51, 4.20, 0.50, 0.40, 1.40, -1, 0, matArt[1]);
-  // persiana de rolo meio baixada na janela
+  // Persiana recolhida acima da linha dos olhos.
   furn(5.50, 2.29, 1.08, 0.08, 0.08, 2.52, matCabinet, false, 0.02);
-  furn(5.50, 2.30, 1.04, 0.006, 0.75, 1.78, matCurtain, false, 0);
+  furn(5.50, 2.30, 1.04, 0.006, 0.12, 2.37, matCurtain, false, 0);
 })();
 
 // ============================================================
@@ -1953,7 +2067,8 @@ function updateFacade(dt,player,day){
 
     // Poltronas de madeira com assentos verdes voltados para a mesa.
     for(const side of [-1,1]){
-      const z=4+side*1.21,x=8.245;
+      // Deixa passagem entre o encosto da poltrona e a janela.
+      const z=side<0 ? 3.055 : 5.21,x=8.245;
       const P=orient(x,z,0,-side);
       P(0,0,.59,.566,.073,.284,walnut,true,.03);
       P(0,.016,.545,.538,.126,.348,olive,false,.052);
@@ -2133,8 +2248,8 @@ function updateFacade(dt,player,day){
     rack(0,-.054,.91,.09,.061,.537,matDark,false,.019);
     picture(9.795,4,1.323,.777,1.357,-1,0,matArt[0]);
     curtainRod(8.239,9.716,2.288,'x',2.68);
-    curtain(8.25,8.674,2.318,'x',2.65,.02,matCurtain);
-    curtain(9.33,9.726,2.318,'x',2.65,.02,matCurtain);
+    curtain(8.25,8.52,2.318,'x',2.65,.02,matCurtain);
+    curtain(9.502,9.726,2.318,'x',2.65,.02,matCurtain);
     plant(9.49,5.49,1.12);
     plant(9.485,2.645,.88);
     ceiling(8.245,4,3.11,3.60,H_SALA);
@@ -3684,6 +3799,8 @@ if(new URLSearchParams(location.search).has('subida')){
 } else {
   const views={
     mata:[-27,-5.5,-Math.PI/2,.12],rua:[4,-5.55,-1.57,.045],descida:[5,-5.5,1.57,-.12],frente:[5,-6.16,0,-.029],
+    janelaSala:[9.18,2.61,3.055,-.16],janelaEscritorio:[5.35,3.39,3.145,-.11],
+    telhado:[-3,-5,.72,-.67],
     esquina:[-28,-5.34,1.47,-.13],fachada:[10,-8,-.52,.077],
     quintal:[6.88,16.71,-1.005,-.14], escritorio:[6,5.48,-2.65,-.23],
     garagem:[.89,-.58,.34,-.296], infantil:[4.53,6.65,-1.08,-.28],
@@ -3698,6 +3815,7 @@ if(new URLSearchParams(location.search).has('subida')){
 // Vista elevada da placa apenas até o primeiro passo.
 let facadePreview=new URLSearchParams(location.search).has('frente');
 if(facadePreview)player.lift=1.32;
+if(new URLSearchParams(location.search).has('telhado'))player.lift=13;
 let started = false;
 let noclip = false;
 
@@ -3925,6 +4043,21 @@ function findAimedDoor(dir){
   if(!started) return null;
   let best = null, bestDist = 3.6;
   for(const d of interactiveDoors){
+    if(d.leaf && player.z<0 && frontGates[1].t<.93)continue;
+    // A mira também alcança a folha quando está junto à parede.
+    if(d.leaf){
+      const a=-d.leaf.rotation.y, nx=-Math.sin(a),nz=Math.cos(a);
+      const x=camera.position.x-d.leaf.position.x,z=sceneZ(camera.position.z)-d.plane;
+      const dz=sceneZ(dir.z),den=nx*dir.x+nz*dz;
+      if(Math.abs(den)>.001){
+        const dist=-(x*nx+z*nz)/den;
+        const u=(x+dist*dir.x)*nz-(z+dist*dz)*nx;
+        const y=camera.position.y+dist*dir.y;
+        if(dist>.12 && dist<bestDist && u>=-.04 && u<=1 && y>0 && y<d.y1){
+          best=d;bestDist=dist;
+        }
+      }
+    }
     let t, hitU;
     if(d.horiz){
       const dirZ = sceneZ(dir.z); // direção em Z de mundo
@@ -3981,7 +4114,7 @@ let adapt = 1.0;                       // adaptação do olho (sobe dentro de ca
 const firstExterior=lampSpots.length;
 for(const [x,y,z] of [[3.27,1.96,17.75],[4.15,1.85,17.75],[5.03,1.96,17.75],
   [9.46,1.58,12.2],[6.73,1.51,11.3],[.54,1.59,2],[.54,1.59,4.5],
-  [3.95,1.42,4.2],[1.38,2.26,-.32],[3.32,2.26,-.32],[5.8,2.26,-.32],[7.38,1.66,-.32],[5.79,.32,.51],[7.35,3.4,1.53],[.52,1.42,9.65],[.52,1.42,15.32]]){
+  [3.95,1.42,4.2],[1.38,2.26,-.32],[3.32,2.26,-.32],[5.8,2.26,-.32],[7.38,1.66,-.32],[6.08,.32,.51],[7.35,3.4,1.53],[.52,1.42,9.65],[.52,1.42,15.32]]){
   lampSpots.push(new THREE.Vector3(x,y,sceneZ(z)));
 }
 const _lampOrder = lampSpots.map((p,i)=> i);
@@ -4060,6 +4193,18 @@ function tick(now){
   // Animação suave das portas de correr duplas (esquerda e direita) + detecção da mira para E / toque.
   let doorsMoving = updateFacade(elapsed,player,daylight.value);
   for(const d of interactiveDoors){
+    if(d.pose){
+      const next=THREE.MathUtils.clamp(d.target, d.t-elapsed*1.28, d.t+elapsed*1.28);
+      const steps=Math.ceil(Math.abs(next-d.t)*36);
+      const from=d.t;
+      for(let i=1;i<=steps;i++){
+        const t=THREE.MathUtils.lerp(from,next,i/steps);
+        if(!d.pose(t,player))break;
+        d.t=t;
+        doorsMoving=true;
+      }
+      continue;
+    }
     if(Math.abs(d.t - d.target) > 0.001){
       const step = dt * 2.2;
       d.t = d.t < d.target ? Math.min(d.target, d.t + step) : Math.max(d.target, d.t - step);
@@ -4087,7 +4232,8 @@ function tick(now){
   if(interactEl){
     interactEl.classList.toggle('visible', !!currentAimedDoor);
     if(currentAimedDoor && interactTextEl){
-      interactTextEl.textContent = currentAimedDoor.target ? 'Fechar porta de correr' : 'Abrir porta de correr';
+      const action=currentAimedDoor.target?'Fechar':'Abrir';
+      interactTextEl.textContent=action+(currentAimedDoor.leaf?' porta de entrada':' porta de correr');
     }
   }
 
