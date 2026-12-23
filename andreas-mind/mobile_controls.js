@@ -343,24 +343,36 @@ export function createMobileControls({
 
   if (state.enabled) show();
 
-  function updateContext({ holding, weapon }) {
+  function updateContext({ holding, weapon, canGlue, canDetach, aimingRocket }) {
     if (!state.enabled) return;
     const isGrav = weapon === 'gravgun';
+    const isUltra = weapon === 'ultrahand';
     if (btnFire) {
-      btnFire.dataset.mode = (holding || isGrav) ? 'throw' : 'fire';
+      btnFire.dataset.mode = isUltra ? 'glue' : (holding || isGrav) ? 'throw' : 'fire';
       const lbl = btnFire.querySelector('.m-lbl');
-      if (lbl) lbl.textContent = holding ? 'LANÇAR' : isGrav ? 'PUNT' : 'ATIRAR';
+      if (lbl) {
+        if (isUltra) lbl.textContent = canGlue ? 'COLAR' : holding ? 'LANÇAR' : 'LEVITAR';
+        else lbl.textContent = holding ? 'LANÇAR' : isGrav ? 'PUNT' : 'ATIRAR';
+      }
     }
     if (btnGrab) {
-      btnGrab.classList.toggle('toggled', !!holding);
+      btnGrab.classList.toggle('toggled', !!holding || !!aimingRocket);
       const lbl = btnGrab.querySelector('.m-lbl');
-      if (lbl) lbl.textContent = holding ? 'SOLTAR' : isGrav ? 'PUXAR' : 'PEGAR';
+      if (lbl) {
+        if (aimingRocket && !holding) lbl.textContent = 'LIGAR';
+        else lbl.textContent = holding ? 'SOLTAR' : isGrav ? 'PUXAR' : isUltra ? 'LEVITAR' : 'PEGAR';
+      }
     }
     if (btnWeapon) {
-      btnWeapon.textContent = isGrav ? '9MM' : 'GRAV';
+      btnWeapon.textContent = isGrav ? 'COLA' : isUltra ? '9MM' : 'GRAV';
     }
     if (btnReload) {
       btnReload.style.opacity = isGrav ? '0.35' : '1';
+      const lbl = btnReload.querySelector('.m-lbl');
+      if (lbl) {
+        if (isUltra) lbl.textContent = canDetach ? 'DESCOL' : holding ? 'GIRAR' : 'DESCOL';
+        else lbl.textContent = 'REC';
+      }
     }
   }
 

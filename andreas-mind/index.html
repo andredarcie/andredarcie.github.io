@@ -178,6 +178,20 @@
     background:radial-gradient(circle, rgba(255,124,67,0.35) 0%, rgba(22,16,16,0.72) 100%);
     color:#ffd2b8;
   }
+  #mBtnFire[data-mode="glue"] {
+    border-color:#2ee89a;
+    background:radial-gradient(circle, rgba(46,232,154,0.38) 0%, rgba(12,24,20,0.74) 100%);
+    color:#d4ffec;
+  }
+  #contextHint {
+    position:fixed; left:50%; bottom:calc(108px + env(safe-area-inset-bottom, 0px));
+    transform:translateX(-50%); z-index:18; pointer-events:none;
+    padding:6px 14px; border-radius:999px;
+    background:rgba(12,18,16,0.74); border:1.5px solid rgba(46,232,154,0.68);
+    color:#7dffca; font:700 12px/1.2 ui-monospace,Consolas,monospace;
+    letter-spacing:0.6px; opacity:0; transition:opacity .12s;
+  }
+  #contextHint.show { opacity:1; }
 
   #mBtnJump {
     right:calc(122px + env(safe-area-inset-right, 0px));
@@ -290,6 +304,7 @@
   </div>
 
   <div id="showpos"></div>
+  <div id="contextHint"></div>
 
   <!-- Controles Touch Mobile -->
   <div id="mobileHud" aria-hidden="true">
@@ -320,12 +335,13 @@
     <p>Física e movimentação em primeira pessoa com constantes exatas do <b>Source SDK 2013</b> + física rígida real via <b>Rapier3D (Rust/WASM)</b>: movimento (190 / 320 / 150 / 63.3 HU/s), gravidade 600, fricção 4, air-strafe, 9mm USP Match e barris físicos/explosivos de ~50 kg.</p>
     <div class="btn">TOQUE OU CLIQUE PARA JOGAR</div>
     <div class="keys keys-desktop">
-      <b>W A S D</b> mover · <b>Shift</b> sprint (320) · <b>Alt</b> walk (150) · <b>Ctrl/C</b> agachar (36 HU) · <b>Space</b> pular<br>
-      <b>1</b> Gravity Gun · <b>2</b> 9mm USP Match · <b>Q / Scroll</b> trocar · <b>Mouse1</b> atirar / punt · <b>Mouse2</b> puxar / soltar · <b>E</b> pegar · <b>R</b> recarregar · <b>T</b> resetar
+      <b>W A S D</b> mover · <b>Shift</b> sprint · <b>Ctrl/C</b> agachar · <b>Space</b> pular · <b>E</b> ativar foguete / pegar<br>
+      <b>1</b> Gravity Gun · <b>2</b> 9mm USP Match · <b>3</b> Ultrahand (Zelda Cola) · <b>Q</b> trocar<br>
+      Na <b>Ultrahand</b>: <b>Mouse1</b> levitar / colar · <b>Mouse2</b> soltar · <b>R</b> descolar · <b>Scroll / Z / X</b> girar
     </div>
     <div class="keys keys-mobile">
-      <b>Lado esquerdo</b> analógico (topo = <b>Sprint</b>) · <b>Lado direito</b> mirar · <b>GRAV/9MM</b> trocar arma<br>
-      <b>ATIRAR / PUNT</b> dispara (também mira ao arrastar) · <b>PUXAR / PEGAR</b> puxa e segura barris
+      <b>GRAV / 9MM / COLA</b> troca arma · <b>Lado esquerdo</b> mover (topo = Sprint) · <b>Lado direito</b> mirar<br>
+      Na <b>Ultrahand (COLA)</b>: aproxime 2 objetos e toque <b>COLAR</b> · <b>DESCOL / GIRAR</b> no botão REC · <b>E / LIGAR</b> aciona foguetes
     </div>
   </div>
 

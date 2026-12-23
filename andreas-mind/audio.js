@@ -193,5 +193,50 @@ export function createHL2Audio() {
     playBuf(buf, 0.36, 1.0, 1200, 'lowpass');
   }
 
-  return { ensure, pistolShot, dryFire, reload, metalHit, concreteHit, barrelHiss, explosion, footstep, land, gravPunt, gravPickup, gravDrop, gravDryFire };
+  // Ultrahand — Captura/Levitação (hum cristalino verde-esmeralda)
+  function ultrahandGrab() {
+    const c = ensure(); if (!c) return;
+    const buf = noiseBuffer(0.24, (t) => {
+      const f = 260 + 180 * Math.min(1, t / 0.16);
+      return (Math.sin(2*Math.PI*f*t)*0.45 + Math.sin(2*Math.PI*f*1.5*t)*0.25) * Math.exp(-t * 7);
+    });
+    playBuf(buf, 0.44, 1.0, 3200, 'lowpass');
+  }
+
+  // Ultrahand — Colar objetos (acorde mágico estilo Zelda TotK + clique orgânico)
+  function ultrahandGlue() {
+    const c = ensure(); if (!c) return;
+    const buf = noiseBuffer(0.32, (t, w) => {
+      const squelch = w * Math.exp(-t * 48) * 0.45;
+      const c1 = Math.sin(2*Math.PI*523.25*t) * Math.exp(-t * 9) * 0.40;
+      const c2 = Math.sin(2*Math.PI*659.25*t) * Math.exp(-Math.max(0, t - 0.04) * 9) * 0.35;
+      const c3 = Math.sin(2*Math.PI*783.99*t) * Math.exp(-Math.max(0, t - 0.08) * 8) * 0.35;
+      return Math.tanh((squelch + c1 + c2 + c3) * 1.15);
+    });
+    playBuf(buf, 0.56, 1.0, 4600, 'lowpass');
+  }
+
+  // Ultrahand — Descolar objetos (pop descendente)
+  function ultrahandDetach() {
+    const c = ensure(); if (!c) return;
+    const buf = noiseBuffer(0.20, (t, w) => {
+      const f = 440 * Math.exp(-t * 10) + 120;
+      return Math.tanh((Math.sin(2*Math.PI*f*t)*0.55 + w*Math.exp(-t*35)*0.35) * Math.exp(-t * 9));
+    });
+    playBuf(buf, 0.50, 1.0, 2800, 'lowpass');
+  }
+
+  // Foguete / Míssil — Ignição e jato propulsor!
+  function rocketIgnite() {
+    const c = ensure(); if (!c) return;
+    const buf = noiseBuffer(1.35, (t, w) => {
+      const env = Math.min(1, t / 0.08) * Math.exp(-Math.max(0, t - 0.45) * 2.2);
+      const roar = w * (0.75 + 0.25 * Math.sin(2*Math.PI*65*t)) * env;
+      const punch = Math.sin(2*Math.PI*(180*Math.exp(-t*12)+55)*t) * Math.exp(-t*14) * 0.8;
+      return Math.tanh((roar + punch) * 1.25);
+    });
+    playBuf(buf, 0.65, 0.95 + Math.random()*0.1, 1800, 'lowpass');
+  }
+
+  return { ensure, pistolShot, dryFire, reload, metalHit, concreteHit, barrelHiss, explosion, footstep, land, gravPunt, gravPickup, gravDrop, gravDryFire, ultrahandGrab, ultrahandGlue, ultrahandDetach, rocketIgnite };
 }

@@ -166,6 +166,18 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
   const matStripe    = new THREE.MeshStandardMaterial({ color: 0xebe6d8, roughness: 0.55, metalness: 0.15 });
   const matBlueMetal = new THREE.MeshStandardMaterial({ color: 0x355c7d, roughness: 0.48, metalness: 0.45 });
   const matCrate     = new THREE.MeshStandardMaterial({ color: 0xb0864d, roughness: 0.85, metalness: 0.05 });
+  const matPlank     = new THREE.MeshStandardMaterial({ color: 0x9b6b3b, roughness: 0.82, metalness: 0.04 });
+  const matRocketBody = new THREE.MeshStandardMaterial({ color: 0xd8dce2, roughness: 0.35, metalness: 0.55 });
+  const matRocketTip  = new THREE.MeshStandardMaterial({ color: 0xd93829, roughness: 0.40, metalness: 0.35 });
+  const matRocketFin  = new THREE.MeshStandardMaterial({ color: 0x2a313a, roughness: 0.48, metalness: 0.60 });
+  const matRocketCore = new THREE.MeshBasicMaterial({ color: 0x2ee89a });
+  const matGlue       = new THREE.MeshStandardMaterial({
+    color: 0x1fd988, emissive: 0x12a866, emissiveIntensity: 0.85,
+    roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.90
+  });
+  const glueBlobGeo = new THREE.SphereGeometry(0.11, 10, 8);
+  const glueBridgeGeo = new THREE.CylinderGeometry(0.055, 0.055, 1, 8);
+  const glueJoints = []; // { joint, propA, propB, localA, localB, mesh }
 
   // Barril físico real (oildrum001_explosive.mdl: 45 HU altura, 14.5 HU raio, ~50 kg!)
   function createBarrel(x, y, z, explosive = true) {
@@ -258,8 +270,264 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
     return prop;
   }
 
+  // Ripa de madeira (ideal para montar engenhocas colando barris e foguetes!)
+  function createPlank(x, y, z, lenHU = 96, thickHU = 6, widthHU = 20, rotY = 0) {
+    const lM = lenHU * HU_TO_M, tM = thickHU * HU_TO_M, wM = widthHU * HU_TO_M;
+    const xM = x * HU_TO_M, yM = (y + thickHU / 2 + 0.3) * HU_TO_M, zM = z * HU_TO_M;
+
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(lM, tM, wM), matPlank);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+    const rbDesc = RAPIER.RigidBodyDesc.dynamic()
+      .setTranslation(xM, yM, zM)
+      .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w })
+      .setLinearDamping(0.24)
+      .setAngularDamping(0.36)
+      .setCcdEnabled(true);
+    const body = physWorld.createRigidBody(rbDesc);
+    const colDesc = RAPIER.ColliderDesc.cuboid(lM / 2, tM / 2, wM / 2)
+      .setMass(16.0)
+      .setFriction(0.72)
+      .setRestitution(0.10);
+    physWorld.createCollider(colDesc, body);
+
+    const prop = {
+      type: 'plank',
+      mesh,
+      body,
+      radiusHU: lenHU * 0.42,
+      halfHHU: thickHU / 2,
+      mass: 16.0,
+      hp: 9999,
+      burning: false,
+      burnTimer: 0,
+      alive: true,
+    };
+    mesh.position.set(xM, yM, zM);
+    mesh.quaternion.copy(q);
+    mesh.userData.prop = prop;
+    worldGroup.add(mesh);
+    props.push(prop);
+    return prop;
+  }
+
+  // Foguete / Míssil estilo Zonai (aperte E para ativar e voar com empuxo físico real no Rapier3D!)
+  function createRocket(x, y, z, tiltX = 0, rotY = 0) {
+    const r = 7.2, h = 40.0;
+    const rM = r * HU_TO_M, halfHM = (h / 2) * HU_TO_M;
+    const xM = x * HU_TO_M, yM = (y + (Math.abs(tiltX) > 0.5 ? r : h / 2) + 0.4) * HU_TO_M, zM = z * HU_TO_M;
+
+    const g = new THREE.Group();
+    // Fuselagem metálica (eixo +Y local é o nariz/direção do empuxo!)
+    const bodyMesh = new THREE.Mesh(new THREE.CylinderGeometry(rM * 0.88, rM, h * 0.68 * HU_TO_M, 14), matRocketBody);
+    bodyMesh.castShadow = true; bodyMesh.receiveShadow = true;
+    g.add(bodyMesh);
+
+    // Ogiva vermelha no topo (+Y)
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(rM * 0.88, h * 0.34 * HU_TO_M, 14), matRocketTip);
+    nose.position.y = h * 0.50 * HU_TO_M;
+    nose.castShadow = true;
+    g.add(nose);
+
+    // Anel luminoso verde-esmeralda (indica que pode ser ativado com E!)
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(rM * 1.03, rM * 1.03, 3.2 * HU_TO_M, 14), matRocketCore);
+    ring.position.y = h * 0.14 * HU_TO_M;
+    g.add(ring);
+
+    // 4 aletas traseiras estabilizadoras
+    for (let i = 0; i < 4; i++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(rM * 0.28, h * 0.26 * HU_TO_M, rM * 1.1), matRocketFin);
+      const a = (i * Math.PI) / 2;
+      fin.position.set(Math.sin(a) * rM * 0.95, -h * 0.24 * HU_TO_M, Math.cos(a) * rM * 0.95);
+      fin.rotation.y = a;
+      g.add(fin);
+    }
+
+    // Bocal traseiro + cone de chama visível quando ligado
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(rM * 0.58, rM * 0.78, 5.5 * HU_TO_M, 12), matRocketFin);
+    nozzle.position.y = -h * 0.38 * HU_TO_M;
+    g.add(nozzle);
+
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xff8a24, transparent: true, opacity: 0.92 });
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(rM * 0.85, 28 * HU_TO_M, 10), flameMat);
+    flame.rotation.x = Math.PI;
+    flame.position.y = -h * 0.38 * HU_TO_M - 14 * HU_TO_M;
+    flame.visible = false;
+    g.add(flame);
+
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(tiltX, rotY, 0, 'YXZ'));
+    const rbDesc = RAPIER.RigidBodyDesc.dynamic()
+      .setTranslation(xM, yM, zM)
+      .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w })
+      .setLinearDamping(0.14)
+      .setAngularDamping(0.42)
+      .setCcdEnabled(true);
+    const body = physWorld.createRigidBody(rbDesc);
+    const colDesc = RAPIER.ColliderDesc.cylinder(halfHM, rM)
+      .setMass(14.0)
+      .setFriction(0.55)
+      .setRestitution(0.16);
+    physWorld.createCollider(colDesc, body);
+
+    const prop = {
+      type: 'rocket',
+      mesh: g,
+      flame,
+      body,
+      radiusHU: r * 1.6,
+      halfHHU: h / 2,
+      mass: 14.0,
+      hp: 9999,
+      burning: false,
+      burnTimer: 0,
+      ignited: false,
+      fuel: 4.2, // segundos de empuxo intenso!
+      alive: true,
+    };
+    g.position.set(xM, yM, zM);
+    g.quaternion.copy(q);
+    g.traverse(o => { if (o.isMesh) o.userData.prop = prop; });
+    worldGroup.add(g);
+    props.push(prop);
+    return prop;
+  }
+
+  // ---- SISTEMA DE COLA FÍSICA (ULTRAHAND / RAPIER3D FIXED JOINTS) ----
+  function makeGlueVisual() {
+    const g = new THREE.Group();
+    const b1 = new THREE.Mesh(glueBlobGeo, matGlue);
+    const b2 = new THREE.Mesh(glueBlobGeo, matGlue);
+    const bridge = new THREE.Mesh(glueBridgeGeo, matGlue);
+    g.add(b1, b2, bridge);
+    worldGroup.add(g);
+    return { g, b1, b2, bridge };
+  }
+
+  function glueProps(propA, propB) {
+    if (!propA?.alive || !propB?.alive || propA === propB) return false;
+    // Evita duplicar junta entre o mesmo par
+    for (const j of glueJoints) {
+      if ((j.propA === propA && j.propB === propB) || (j.propA === propB && j.propB === propA)) {
+        return false;
+      }
+    }
+    const tA = propA.body.translation(), rA = propA.body.rotation();
+    const tB = propB.body.translation(), rB = propB.body.rotation();
+    const pA = new THREE.Vector3(tA.x, tA.y, tA.z);
+    const pB = new THREE.Vector3(tB.x, tB.y, tB.z);
+    const qA = new THREE.Quaternion(rA.x, rA.y, rA.z, rA.w);
+    const qB = new THREE.Quaternion(rB.x, rB.y, rB.z, rB.w);
+    const invQA = qA.clone().invert();
+    const invQB = qB.clone().invert();
+
+    // Ponto de cola no meio entre os dois corpos
+    const midW = pA.clone().lerp(pB, 0.5);
+    const localA = midW.clone().sub(pA).applyQuaternion(invQA);
+    const localB = midW.clone().sub(pB).applyQuaternion(invQB);
+
+    // Frame relativo exato: orienta o frame1 no espaço de A para casar com a rotação atual de B
+    const relQ = invQA.clone().multiply(qB);
+    const jData = RAPIER.JointData.fixed(
+      { x: localA.x, y: localA.y, z: localA.z },
+      { x: relQ.x,   y: relQ.y,   z: relQ.z,   w: relQ.w },
+      { x: localB.x, y: localB.y, z: localB.z },
+      { x: 0,        y: 0,        z: 0,        w: 1 }
+    );
+    const joint = physWorld.createImpulseJoint(jData, propA.body, propB.body, true);
+    const vis = makeGlueVisual();
+    glueJoints.push({ joint, propA, propB, localA, localB, vis });
+
+    // Partículas verdes esmeralda no ponto da cola!
+    const midHU = { x: midW.x / HU_TO_M, y: midW.y / HU_TO_M, z: midW.z / HU_TO_M };
+    for (let i = 0; i < 12; i++) {
+      spawnParticle(
+        midHU.x, midHU.y, midHU.z,
+        (Math.random()*2-1)*120, 40 + Math.random()*120, (Math.random()*2-1)*120,
+        0x2ee89a, 0.35 + Math.random()*0.2, 1.3, 220
+      );
+    }
+    return true;
+  }
+
+  function detachProp(prop) {
+    let removed = 0;
+    for (let i = glueJoints.length - 1; i >= 0; i--) {
+      const g = glueJoints[i];
+      if (g.propA === prop || g.propB === prop) {
+        try { physWorld.removeImpulseJoint(g.joint, true); } catch {}
+        worldGroup.remove(g.vis.g);
+        glueJoints.splice(i, 1);
+        removed++;
+      }
+    }
+    if (removed > 0 && prop?.alive) {
+      const t = prop.body.translation();
+      for (let i = 0; i < 10; i++) {
+        spawnParticle(
+          t.x / HU_TO_M, t.y / HU_TO_M, t.z / HU_TO_M,
+          (Math.random()*2-1)*110, 40 + Math.random()*100, (Math.random()*2-1)*110,
+          0x2ee89a, 0.28 + Math.random()*0.15, 1.1, 260
+        );
+      }
+    }
+    return removed;
+  }
+
+  function isGlued(prop) {
+    for (const g of glueJoints) {
+      if (g.propA === prop || g.propB === prop) return true;
+    }
+    return false;
+  }
+
+  function getConnectedProps(rootProp) {
+    const visited = new Set([rootProp]);
+    const queue = [rootProp];
+    while (queue.length) {
+      const cur = queue.shift();
+      for (const g of glueJoints) {
+        if (g.propA === cur && !visited.has(g.propB)) { visited.add(g.propB); queue.push(g.propB); }
+        if (g.propB === cur && !visited.has(g.propA)) { visited.add(g.propA); queue.push(g.propA); }
+      }
+    }
+    return visited;
+  }
+
+  // Ativa o foguete mirado — ou TODOS os foguetes colados na mesma engenhoca (como no Zelda TotK!)
+  function igniteRocket(prop, sfx) {
+    if (!prop?.alive) return false;
+    const connected = getConnectedProps(prop);
+    let count = 0;
+    for (const p of connected) {
+      if (p.type === 'rocket' && p.alive && !p.ignited && p.fuel > 0) {
+        p.ignited = true;
+        p.flame.visible = true;
+        p.body.wakeUp();
+        count++;
+      }
+    }
+    if (count > 0) {
+      sfx?.rocketIgnite();
+      return true;
+    }
+    return false;
+  }
+
+  function activateTargetRocket(camera, raycaster, sfx) {
+    const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    raycaster.set(camera.position, dir);
+    raycaster.far = 220 * HU_TO_M;
+    const hits = raycaster.intersectObjects(worldGroup.children, true);
+    if (hits.length && hits[0].object.userData.prop?.alive) {
+      return igniteRocket(hits[0].object.userData.prop, sfx);
+    }
+    return false;
+  }
+
   function removeProp(p) {
     if (!p.alive) return;
+    detachProp(p);
     p.alive = false;
     worldGroup.remove(p.mesh);
     physWorld.removeRigidBody(p.body);
@@ -269,6 +537,11 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
 
   function spawnDefaultProps() {
     heldProp = null;
+    for (const g of glueJoints) {
+      try { physWorld.removeImpulseJoint(g.joint, true); } catch {}
+      worldGroup.remove(g.vis.g);
+    }
+    glueJoints.length = 0;
     for (const p of props) {
       if (p.alive) {
         worldGroup.remove(p.mesh);
@@ -305,6 +578,18 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
     createCrate(360, 0, -260, 32);
     createCrate(396, 0, -260, 32);
     createCrate(378, 33, -260, 32);
+
+    // Ripas de madeira no chão (para levitar e colar em barris e foguetes com a Ultrahand!)
+    createPlank(-120, 0, -70,  96, 6, 20, 0.12);
+    createPlank(-120, 0, -108, 96, 6, 20, -0.05);
+    createPlank( 130, 0, -80,  96, 6, 20, -0.18);
+    createPlank( 130, 0, -118, 96, 6, 20, 0.08);
+
+    // Foguetes / Mísseis (cole em ripas ou barris e aperte E para acionar!)
+    createRocket( -50, 0, -88, 0, 0);
+    createRocket( -22, 0, -88, 0, 0);
+    createRocket(  22, 0, -88, -Math.PI / 2, 0);       // deitado apontando para os barris (-Z)
+    createRocket(  56, 0, -88, -Math.PI / 2, -0.18);   // deitado pronto para teste rápido!
   }
   spawnDefaultProps();
 
@@ -537,21 +822,76 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
       }
     }
 
-    // 3) Step fixo 60 Hz do Rapier3D (estabilidade máxima em pilhas de barris!)
+    // 3) Empuxo físico real dos foguetes ativados + Step fixo 60 Hz do Rapier3D
     physAccum = Math.min(0.1, physAccum + dt);
     const step = 1 / 60;
+    const _up = new THREE.Vector3();
+    const _quat = new THREE.Quaternion();
+    const _vel = new THREE.Vector3();
+    const _axis = new THREE.Vector3();
     while (physAccum >= step) {
+      for (const p of props) {
+        if (!p.alive || p.type !== 'rocket' || !p.ignited) continue;
+        p.fuel -= step;
+        if (p.fuel <= 0) {
+          p.ignited = false;
+          p.flame.visible = false;
+          continue;
+        }
+        const r = p.body.rotation();
+        _quat.set(r.x, r.y, r.z, r.w);
+        // Eixo +Y local é o nariz do foguete (direção do empuxo!)
+        _up.set(0, 1, 0).applyQuaternion(_quat).normalize();
+        const thrustN = 860; // ~860 N: empurra facilmente ripas + barris colados!
+        p.body.applyImpulse({ x: _up.x * thrustN * step, y: _up.y * thrustN * step, z: _up.z * thrustN * step }, true);
+
+        // Estabilização aerodinâmica leve pelas aletas (alinha suavemente o nariz com a trajetória)
+        const v = p.body.linvel();
+        const spd = Math.hypot(v.x, v.y, v.z);
+        if (spd > 3.5) {
+          _vel.set(v.x / spd, v.y / spd, v.z / spd);
+          _axis.crossVectors(_up, _vel);
+          const sinErr = _axis.length();
+          if (sinErr > 0.01) {
+            const stab = Math.min(18, spd * 0.45) * step;
+            p.body.applyTorqueImpulse({ x: _axis.x * stab, y: _axis.y * stab, z: _axis.z * stab }, true);
+          }
+        }
+
+        // Se o foguete estiver colado em um barril explosivo e bater forte em alta velocidade, detona o barril!
+        if (p.prevRocketSpd !== undefined && (p.prevRocketSpd - spd) > 9.0 && p.prevRocketSpd > 13.5) {
+          const connected = getConnectedProps(p);
+          for (const cp of connected) {
+            if (cp.alive && cp.type === 'explosive_barrel') explodeProp(cp, sfx, player);
+          }
+        }
+        p.prevRocketSpd = spd;
+      }
       physWorld.step();
       physAccum -= step;
     }
 
-    // 4) Sincroniza Three.js meshes com Rapier3D + timer de barris queimando
+    // 4) Sincroniza Three.js meshes com Rapier3D + efeitos de foguetes + timer de barris queimando
     for (const p of props) {
       if (!p.alive) continue;
       const t = p.body.translation();
       const q = p.body.rotation();
       p.mesh.position.set(t.x, t.y, t.z);
       p.mesh.quaternion.set(q.x, q.y, q.z, q.w);
+
+      if (p.type === 'rocket' && p.ignited) {
+        p.flame.scale.set(0.85 + Math.random() * 0.35, 0.75 + Math.random() * 0.55, 0.85 + Math.random() * 0.35);
+        _quat.set(q.x, q.y, q.z, q.w);
+        _up.set(0, -1, 0).applyQuaternion(_quat);
+        const tailX = (t.x + _up.x * 0.42) / HU_TO_M;
+        const tailY = (t.y + _up.y * 0.42) / HU_TO_M;
+        const tailZ = (t.z + _up.z * 0.42) / HU_TO_M;
+        if (Math.random() < dt * 60) {
+          spawnParticle(tailX, tailY, tailZ,
+            _up.x * 180 + (Math.random()*2-1)*45, _up.y * 180 + (Math.random()*2-1)*45, _up.z * 180 + (Math.random()*2-1)*45,
+            Math.random() < 0.55 ? 0xff9b2e : 0xd8dce4, 0.28 + Math.random()*0.2, 1.8, -40);
+        }
+      }
 
       if (p.burning) {
         p.burnTimer -= dt;
@@ -565,6 +905,26 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
           explodeProp(p, sfx, player);
         }
       }
+    }
+
+    // 4b) Atualiza visual da cola verde esmeralda (Ultrahand) entre objetos grudados
+    const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _dir = new THREE.Vector3();
+    const _qA = new THREE.Quaternion(), _qB = new THREE.Quaternion();
+    const _yAxis = new THREE.Vector3(0, 1, 0);
+    for (const g of glueJoints) {
+      const tA = g.propA.body.translation(), rA = g.propA.body.rotation();
+      const tB = g.propB.body.translation(), rB = g.propB.body.rotation();
+      _qA.set(rA.x, rA.y, rA.z, rA.w);
+      _qB.set(rB.x, rB.y, rB.z, rB.w);
+      _vA.copy(g.localA).applyQuaternion(_qA).add(new THREE.Vector3(tA.x, tA.y, tA.z));
+      _vB.copy(g.localB).applyQuaternion(_qB).add(new THREE.Vector3(tB.x, tB.y, tB.z));
+      g.vis.b1.position.copy(_vA);
+      g.vis.b2.position.copy(_vB);
+      _dir.subVectors(_vB, _vA);
+      const len = _dir.length();
+      g.vis.bridge.position.copy(_vA).lerp(_vB, 0.5);
+      g.vis.bridge.scale.set(1, Math.max(0.08, len), 1);
+      if (len > 0.001) g.vis.bridge.quaternion.setFromUnitVectors(_yAxis, _dir.divideScalar(len));
     }
 
     // 5) Partículas
@@ -589,6 +949,8 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
     solids, props, worldGroup,
     damageProp, explodeProp, addBulletDecal, spawnParticle, updateWorld, spawnDefaultProps,
     toggleHold, throwHeld,
+    glueProps, detachProp, isGlued, getConnectedProps, igniteRocket, activateTargetRocket,
+    glueCount: () => glueJoints.length,
     isHolding: () => !!heldProp,
     aliveBarrels: () => props.filter(p => p.alive && p.type === 'explosive_barrel').length,
   };
