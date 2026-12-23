@@ -274,22 +274,29 @@ export function updateUltrahand(uh, dt, active, camera, world, sfx) {
     uh.tetherMesh.visible = false;
   }
 
-  // Atualiza preview visual da cola verde-esmeralda quando pronto para colar!
+  // Atualiza preview visual da cola verde-esmeralda conectando as SUPERFÍCIES exatas de contato!
   if (uh.heldProp && uh.glueCandidate) {
     const pA = uh.heldProp.body.translation();
     const pB = uh.glueCandidate.body.translation();
     const vA = new THREE.Vector3(pA.x, pA.y, pA.z);
     const vB = new THREE.Vector3(pB.x, pB.y, pB.z);
     const diff = vB.clone().sub(vA);
-    const len = diff.length();
+    const dist = diff.length();
+    const dir = dist > 0.001 ? diff.clone().divideScalar(dist) : new THREE.Vector3(0, -1, 0);
+    const extA = world.getSupportDistance(uh.heldProp, dir);
+    const extB = world.getSupportDistance(uh.glueCandidate, dir.clone().negate());
+    const surfA = vA.clone().addScaledVector(dir, extA);
+    const surfB = vB.clone().addScaledVector(dir, -extB);
+    const gap = surfB.clone().sub(surfA);
+    const gapLen = gap.length();
     const pulse = 0.85 + 0.25 * Math.sin(uh.pulsePhase);
 
     uh.previewGroup.visible = true;
-    uh.prevOrb.position.copy(vA).lerp(vB, 0.5);
-    uh.prevOrb.scale.setScalar(pulse);
-    uh.prevBeam.position.copy(uh.prevOrb.position);
-    uh.prevBeam.scale.set(pulse, Math.max(0.05, len), pulse);
-    if (len > 0.001) uh.prevBeam.quaternion.setFromUnitVectors(_yAxis, diff.divideScalar(len));
+    uh.prevOrb.position.copy(surfB);
+    uh.prevOrb.scale.setScalar(pulse * 1.15);
+    uh.prevBeam.position.copy(surfA).lerp(surfB, 0.5);
+    uh.prevBeam.scale.set(pulse, Math.max(0.04, gapLen), pulse);
+    if (gapLen > 0.001) uh.prevBeam.quaternion.setFromUnitVectors(_yAxis, gap.divideScalar(gapLen));
   } else {
     uh.previewGroup.visible = false;
   }

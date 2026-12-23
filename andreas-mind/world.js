@@ -172,12 +172,16 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
   const matRocketFin  = new THREE.MeshStandardMaterial({ color: 0x2a313a, roughness: 0.48, metalness: 0.60 });
   const matRocketCore = new THREE.MeshBasicMaterial({ color: 0x2ee89a });
   const matGlue       = new THREE.MeshStandardMaterial({
-    color: 0x1fd988, emissive: 0x12a866, emissiveIntensity: 0.85,
-    roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.90
+    color: 0x1bf08d, emissive: 0x0ea862, emissiveIntensity: 0.95,
+    roughness: 0.14, metalness: 0.08, transparent: true, opacity: 0.94
   });
-  const glueBlobGeo = new THREE.SphereGeometry(0.11, 10, 8);
-  const glueBridgeGeo = new THREE.CylinderGeometry(0.055, 0.055, 1, 8);
-  const glueJoints = []; // { joint, propA, propB, localA, localB, mesh }
+  const matGlueDark   = new THREE.MeshStandardMaterial({
+    color: 0x0b7a49, emissive: 0x075232, emissiveIntensity: 0.65,
+    roughness: 0.20, metalness: 0.10, transparent: true, opacity: 0.96
+  });
+  const glueBlobGeo   = new THREE.SphereGeometry(0.085, 10, 8);
+  const glueDiscGeo   = new THREE.CylinderGeometry(0.18, 0.20, 0.055, 14);
+  const glueJoints = []; // { joint, propA, propB, localA, localB, localNormalA, vis }
 
   // Barril físico real (oildrum001_explosive.mdl: 45 HU altura, 14.5 HU raio, ~50 kg!)
   function createBarrel(x, y, z, explosive = true) {
@@ -215,6 +219,8 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
 
     const prop = {
       type: explosive ? 'explosive_barrel' : 'metal_barrel',
+      shape: 'cylinder',
+      halfExtents: { x: rM, y: halfHM, z: rM },
       mesh: g,
       body,
       radiusHU: r,
@@ -253,6 +259,8 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
 
     const prop = {
       type: 'crate',
+      shape: 'box',
+      halfExtents: { x: halfM, y: halfM, z: halfM },
       mesh,
       body,
       radiusHU: size * 0.55,
@@ -294,6 +302,8 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
 
     const prop = {
       type: 'plank',
+      shape: 'box',
+      halfExtents: { x: lM / 2, y: tM / 2, z: wM / 2 },
       mesh,
       body,
       radiusHU: lenHU * 0.42,
@@ -372,6 +382,8 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
 
     const prop = {
       type: 'rocket',
+      shape: 'cylinder',
+      halfExtents: { x: rM, y: halfHM, z: rM },
       mesh: g,
       flame,
       body,
@@ -393,15 +405,47 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
     return prop;
   }
 
-  // ---- SISTEMA DE COLA FÍSICA (ULTRAHAND / RAPIER3D FIXED JOINTS) ----
+  // ---- SISTEMA DE COLA FÍSICA COM SNAP DE CONTATO EXATO (ULTRAHAND / RAPIER3D) ----
+  // Distância exata do centro do objeto até sua superfície externa na direção unitária dirW (metros)
+  function getSupportDistance(prop, dirW) {
+    const r = prop.body.rotation();
+    const invQ = new THREE.Quaternion(r.x, r.y, r.z, r.w).invert();
+    const uL = dirW.clone().applyQuaternion(invQ);
+    const he = prop.halfExtents || { x: prop.radiusHU * HU_TO_M, y: prop.halfHHU * HU_TO_M, z: prop.radiusHU * HU_TO_M };
+    if (prop.shape === 'cylinder') {
+      return Math.abs(uL.y) * he.y + Math.hypot(uL.x, uL.z) * he.x;
+    }
+    return Math.abs(uL.x) * he.x + Math.abs(uL.y) * he.y + Math.abs(uL.z) * he.z;
+  }
+
+  // Visual orgânico e bem perceptível de cola verde esmeralda (estilo Zelda: TotK) espremida na emenda!
   function makeGlueVisual() {
     const g = new THREE.Group();
-    const b1 = new THREE.Mesh(glueBlobGeo, matGlue);
-    const b2 = new THREE.Mesh(glueBlobGeo, matGlue);
-    const bridge = new THREE.Mesh(glueBridgeGeo, matGlue);
-    g.add(b1, b2, bridge);
+    // Disco/poça central achatada exatamente no plano de contato
+    const disc = new THREE.Mesh(glueDiscGeo, matGlueDark);
+    disc.scale.set(1.15, 1.0, 1.15);
+    g.add(disc);
+
+    // Núcleo brilhante central
+    const core = new THREE.Mesh(glueBlobGeo, matGlue);
+    core.scale.set(1.55, 0.55, 1.55);
+    g.add(core);
+
+    // 8 gotas/filetes orgânicos de cola espremida ao redor da borda de contato
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + (i % 2) * 0.18;
+      const dist = 0.11 + (i % 3) * 0.042;
+      const blob = new THREE.Mesh(glueBlobGeo, i % 2 === 0 ? matGlue : matGlueDark);
+      const sx = 0.72 + (i % 3) * 0.24;
+      const sy = 0.48 + ((i + 1) % 2) * 0.22;
+      const sz = 0.68 + ((i + 2) % 3) * 0.22;
+      blob.scale.set(sx, sy, sz);
+      blob.position.set(Math.cos(a) * dist, ((i % 3) - 1) * 0.018, Math.sin(a) * dist);
+      g.add(blob);
+    }
+
     worldGroup.add(g);
-    return { g, b1, b2, bridge };
+    return { g };
   }
 
   function glueProps(propA, propB) {
@@ -412,21 +456,48 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
         return false;
       }
     }
-    const tA = propA.body.translation(), rA = propA.body.rotation();
-    const tB = propB.body.translation(), rB = propB.body.rotation();
+
+    const tA0 = propA.body.translation(), rA = propA.body.rotation();
+    const tB  = propB.body.translation(), rB = propB.body.rotation();
+    const pA0 = new THREE.Vector3(tA0.x, tA0.y, tA0.z);
+    const pB  = new THREE.Vector3(tB.x,  tB.y,  tB.z);
+    const qA  = new THREE.Quaternion(rA.x, rA.y, rA.z, rA.w);
+    const qB  = new THREE.Quaternion(rB.x, rB.y, rB.z, rB.w);
+
+    const diff = pB.clone().sub(pA0);
+    const dist = diff.length();
+    const dir = dist > 0.001 ? diff.clone().divideScalar(dist) : new THREE.Vector3(0, -1, 0);
+
+    // 1) SNAP FÍSICO EXATO: aproxima propA (e qualquer peça já colada nele) até encostar fisicamente na superfície de propB!
+    const extA = getSupportDistance(propA, dir);
+    const extB = getSupportDistance(propB, dir.clone().negate());
+    const desiredDist = Math.max(0.08, extA + extB - 0.014); // encaixe firme de ~1.4 cm sem vão no ar!
+    const shiftScalar = dist - desiredDist;
+    const shift = dir.clone().multiplyScalar(shiftScalar);
+
+    const groupA = getConnectedProps(propA);
+    for (const gp of groupA) {
+      if (!gp.alive) continue;
+      const gt = gp.body.translation();
+      gp.body.setTranslation({ x: gt.x + shift.x, y: gt.y + shift.y, z: gt.z + shift.z }, true);
+      gp.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      gp.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    }
+    propB.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    propB.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+
+    // 2) Ponto exato da emenda de contato físico no mundo
+    const tA = propA.body.translation();
     const pA = new THREE.Vector3(tA.x, tA.y, tA.z);
-    const pB = new THREE.Vector3(tB.x, tB.y, tB.z);
-    const qA = new THREE.Quaternion(rA.x, rA.y, rA.z, rA.w);
-    const qB = new THREE.Quaternion(rB.x, rB.y, rB.z, rB.w);
+    const contactW = pB.clone().addScaledVector(dir, -(extB - 0.007));
+
     const invQA = qA.clone().invert();
     const invQB = qB.clone().invert();
+    const localA = contactW.clone().sub(pA).applyQuaternion(invQA);
+    const localB = contactW.clone().sub(pB).applyQuaternion(invQB);
+    const localNormalA = dir.clone().applyQuaternion(invQA).normalize();
 
-    // Ponto de cola no meio entre os dois corpos
-    const midW = pA.clone().lerp(pB, 0.5);
-    const localA = midW.clone().sub(pA).applyQuaternion(invQA);
-    const localB = midW.clone().sub(pB).applyQuaternion(invQB);
-
-    // Frame relativo exato: orienta o frame1 no espaço de A para casar com a rotação atual de B
+    // Frame relativo exato: trava A e B juntos em contato físico rígido
     const relQ = invQA.clone().multiply(qB);
     const jData = RAPIER.JointData.fixed(
       { x: localA.x, y: localA.y, z: localA.z },
@@ -436,15 +507,15 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
     );
     const joint = physWorld.createImpulseJoint(jData, propA.body, propB.body, true);
     const vis = makeGlueVisual();
-    glueJoints.push({ joint, propA, propB, localA, localB, vis });
+    glueJoints.push({ joint, propA, propB, localA, localB, localNormalA, vis });
 
-    // Partículas verdes esmeralda no ponto da cola!
-    const midHU = { x: midW.x / HU_TO_M, y: midW.y / HU_TO_M, z: midW.z / HU_TO_M };
-    for (let i = 0; i < 12; i++) {
+    // Partículas verdes esmeralda explodindo exatamente na região colada!
+    const midHU = { x: contactW.x / HU_TO_M, y: contactW.y / HU_TO_M, z: contactW.z / HU_TO_M };
+    for (let i = 0; i < 16; i++) {
       spawnParticle(
         midHU.x, midHU.y, midHU.z,
-        (Math.random()*2-1)*120, 40 + Math.random()*120, (Math.random()*2-1)*120,
-        0x2ee89a, 0.35 + Math.random()*0.2, 1.3, 220
+        (Math.random()*2-1)*130, 45 + Math.random()*130, (Math.random()*2-1)*130,
+        0x2ee89a, 0.36 + Math.random()*0.22, 1.35, 240
       );
     }
     return true;
@@ -907,8 +978,8 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
       }
     }
 
-    // 4b) Atualiza visual da cola verde esmeralda (Ultrahand) entre objetos grudados
-    const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _dir = new THREE.Vector3();
+    // 4b) Atualiza visual da cola verde esmeralda exatamente na emenda de contato entre os objetos!
+    const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _nW = new THREE.Vector3();
     const _qA = new THREE.Quaternion(), _qB = new THREE.Quaternion();
     const _yAxis = new THREE.Vector3(0, 1, 0);
     for (const g of glueJoints) {
@@ -918,13 +989,9 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
       _qB.set(rB.x, rB.y, rB.z, rB.w);
       _vA.copy(g.localA).applyQuaternion(_qA).add(new THREE.Vector3(tA.x, tA.y, tA.z));
       _vB.copy(g.localB).applyQuaternion(_qB).add(new THREE.Vector3(tB.x, tB.y, tB.z));
-      g.vis.b1.position.copy(_vA);
-      g.vis.b2.position.copy(_vB);
-      _dir.subVectors(_vB, _vA);
-      const len = _dir.length();
-      g.vis.bridge.position.copy(_vA).lerp(_vB, 0.5);
-      g.vis.bridge.scale.set(1, Math.max(0.08, len), 1);
-      if (len > 0.001) g.vis.bridge.quaternion.setFromUnitVectors(_yAxis, _dir.divideScalar(len));
+      g.vis.g.position.copy(_vA).lerp(_vB, 0.5);
+      _nW.copy(g.localNormalA).applyQuaternion(_qA).normalize();
+      g.vis.g.quaternion.setFromUnitVectors(_yAxis, _nW);
     }
 
     // 5) Partículas
@@ -949,7 +1016,7 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
     solids, props, worldGroup,
     damageProp, explodeProp, addBulletDecal, spawnParticle, updateWorld, spawnDefaultProps,
     toggleHold, throwHeld,
-    glueProps, detachProp, isGlued, getConnectedProps, igniteRocket, activateTargetRocket,
+    glueProps, detachProp, isGlued, getConnectedProps, getSupportDistance, igniteRocket, activateTargetRocket,
     glueCount: () => glueJoints.length,
     isHolding: () => !!heldProp,
     aliveBarrels: () => props.filter(p => p.alive && p.type === 'explosive_barrel').length,
