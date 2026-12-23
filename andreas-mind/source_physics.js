@@ -42,6 +42,10 @@ export const HL2 = {
   AUX_DRAIN:     12.5,  // ~8s de sprint contínuo
   AUX_REGEN:     10.0,
   AUX_DELAY:     1.2,
+
+  // Fall Damage (hl2_player.cpp / player.cpp)
+  SAFE_FALL_SPEED:  580.0,  // PLAYER_MAX_SAFE_FALL_SPEED
+  FATAL_FALL_SPEED: 1024.0, // PLAYER_FATAL_FALL_SPEED
 };
 
 // Converte FOV horizontal 4:3 (75°) para FOV vertical (graus) usado pela PerspectiveCamera do Three.js (Hor+)
@@ -65,6 +69,7 @@ export function createHL2Player(spawnX = 0, spawnY = 0, spawnZ = 0, yawRad = 0) 
     // HEV Suit
     health: 100,
     suit: 45,
+    damageFlash: 0,
     aux: HL2.AUX_MAX,
     auxDelay: 0,
     sprinting: false,
@@ -87,11 +92,46 @@ function overlaps(x, y, z, h, s) {
   );
 }
 
-function canStandAt(p, solids) {
+// Dano fiel ao HL2 (player.cpp / hl2_player.cpp):
+// HEV Suit absorve 80% do dano (ARMOR_RATIO = 0.2, ARMOR_BONUS = 0.5); queda ignora Suit.
+export function applyHL2Damage(p, dmg, isFall = false) {
+  if (dmg <= 0) return;
+  let healthDmg = dmg;
+  if (!isFall && p.suit > 0) {
+    const ratioDmg = dmg * 0.2;
+    const armorCost = (dmg - ratioDmg) * 0.5;
+    if (armorCost <= p.suit) {
+      p.suit -= armorCost;
+      healthDmg = ratioDmg;
+    } else {
+      const absorbed = p.suit * 2.0;
+      p.suit = 0;
+      healthDmg = Math.max(0, dmg - absorbed);
+    }
+  }
+  p.health = Math.max(0, p.health - healthDmg);
+  p.damageFlash = Math.min(1, p.damageFlash + Math.min(0.85, healthDmg / 35 + 0.22));
+  if (p.health <= 0) {
+    // Respawn limpo no ponto inicial para continuar testando sem travar
+    p.health = 100;
+    p.suit = 45;
+    p.x = 0; p.y = 0; p.z = 120;
+    p.vx = 0; p.vy = 0; p.vz = 0;
+    p.ducked = false;
+    p.hullHeight = HL2.HULL_STAND;
+    p.viewHeight = HL2.VIEW_STAND;
+  }
+}
+
+function canStandAtPos(x, y, z, solids) {
   for (let i = 0; i < solids.length; i++) {
-    if (overlaps(p.x, p.y, p.z, HL2.HULL_STAND, solids[i])) return false;
+    if (overlaps(x, y, z, HL2.HULL_STAND, solids[i])) return false;
   }
   return true;
+}
+
+function canStandAt(p, solids) {
+  return canStandAtPos(p.x, p.y, p.z, solids);
 }
 
 // Friction() exata de gamemovement.cpp
@@ -252,22 +292,31 @@ export function stepHL2Movement(p, input, dt, solids, onFootstep, onJump, onLand
   const wasOnGround = p.onGround;
   const prevVy = p.vy;
 
-  // 1) Agachamento (Ctrl / C) — altera hull 72 <-> 36 HU e eye 64 <-> 28 HU
+  // 1) Agachamento (Ctrl / C) — FinishDuck/FinishUnDuck fiel ao Source Engine (hull 72 <-> 36 HU, eye 64 <-> 28 HU)
   if (input.duck) {
     if (!p.ducked) {
       p.ducked = true;
       p.hullHeight = HL2.HULL_DUCK;
-      // Crouch-jump no ar sobe os pés em +18..36 HU (como no Source Engine!)
-      if (!p.onGround) p.y += 18.0;
+      // Crouch-jump no ar recolhe o fundo do hull em +36 HU (permite subir blocos de 42 e 56 HU sem solavanco na câmera!)
+      if (!p.onGround) {
+        p.y += (HL2.HULL_STAND - HL2.HULL_DUCK); // +36 HU
+        p.viewHeight = HL2.VIEW_DUCK;            // (y+36)+28 == y+64: olhos contínuos!
+      }
     }
   } else if (p.ducked) {
-    if (canStandAt(p, solids)) {
+    if (!p.onGround && canStandAtPos(p.x, p.y - (HL2.HULL_STAND - HL2.HULL_DUCK), p.z, solids)) {
+      p.y -= (HL2.HULL_STAND - HL2.HULL_DUCK);
+      p.ducked = false;
+      p.hullHeight = HL2.HULL_STAND;
+      p.viewHeight = HL2.VIEW_STAND;
+    } else if (canStandAt(p, solids)) {
       p.ducked = false;
       p.hullHeight = HL2.HULL_STAND;
     }
   }
   const targetView = p.ducked ? HL2.VIEW_DUCK : HL2.VIEW_STAND;
   p.viewHeight += (targetView - p.viewHeight) * Math.min(1, dt * 16);
+  if (p.damageFlash > 0) p.damageFlash = Math.max(0, p.damageFlash - dt * 2.4);
 
   // 2) Sprint & HEV Aux Power
   const moving = Math.abs(input.forward) > 0.01 || Math.abs(input.right) > 0.01;
@@ -327,9 +376,14 @@ export function stepHL2Movement(p, input, dt, solids, onFootstep, onJump, onLand
   // Metade final da gravidade (Symplectic Source Engine)
   if (!p.onGround) p.vy -= HL2.GRAVITY * 0.5 * dt;
 
-  // Aterrissagem
+  // Aterrissagem + Fall Damage fiel ao HL2 (PLAYER_MAX_SAFE_FALL_SPEED = 580 HU/s)
   if (!wasOnGround && p.onGround && prevVy < -110) {
-    onLand?.(Math.abs(prevVy));
+    const impactSpeed = Math.abs(prevVy);
+    onLand?.(impactSpeed);
+    if (impactSpeed > HL2.SAFE_FALL_SPEED) {
+      const fallDmg = ((impactSpeed - HL2.SAFE_FALL_SPEED) * 100) / (HL2.FATAL_FALL_SPEED - HL2.SAFE_FALL_SPEED);
+      applyHL2Damage(p, fallDmg, true);
+    }
   }
 
   // 7) Passos e bobbing

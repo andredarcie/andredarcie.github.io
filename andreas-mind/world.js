@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import RAPIER from 'rapier';
-import { HU_TO_M, HL2 } from './source_physics.js';
+import { HU_TO_M, HL2, applyHL2Damage } from './source_physics.js';
 
 // Textura procedural estilo Valve Hammer Dev Texture (grade 64 HU / 128 HU)
 function makeDevTexture(bgHex, lineHex, accentHex, label = '', maxAniso = 4) {
@@ -393,6 +393,8 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
         player.vx += (dx / dist) * 220 * f;
         player.vy += 120 * f;
         player.vz += (dz / dist) * 220 * f;
+        // Dano explosivo real do barril HL2 (absorvido em 80% pela HEV Suit)
+        applyHL2Damage(player, 120 * f, false);
       }
     }
   }
@@ -504,8 +506,9 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
     const p = heldProp;
     heldProp = null;
     const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-    p.body.setLinvel({ x: dir.x * 8.5, y: dir.y * 8.5 + 1.8, z: dir.z * 8.5 }, true);
-    p.body.setAngvel({ x: (Math.random()*2-1)*3, y: (Math.random()*2-1)*2, z: (Math.random()*2-1)*3 }, true);
+    // Arremesso manual do +use (E) fiel ao HL2 (sem Gravity Gun: ~4.2 m/s)
+    p.body.setLinvel({ x: dir.x * 4.2, y: dir.y * 4.2 + 1.2, z: dir.z * 4.2 }, true);
+    p.body.setAngvel({ x: (Math.random()*2-1)*2.2, y: (Math.random()*2-1)*1.5, z: (Math.random()*2-1)*2.2 }, true);
     sfx?.metalHit(0.95);
     return true;
   }

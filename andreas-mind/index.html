@@ -67,6 +67,11 @@
     position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
     width:54px; height:54px; pointer-events:none;
   }
+  #dmgFlash {
+    position:fixed; inset:0; z-index:15; pointer-events:none;
+    background:radial-gradient(circle, rgba(220,30,20,0) 40%, rgba(220,25,18,0.68) 100%);
+    opacity:0;
+  }
 
   /* Overlay de início / pausa */
   #overlay {
@@ -256,10 +261,12 @@
 </head>
 <body>
   <canvas id="c"></canvas>
+  <div id="dmgFlash" aria-hidden="true"></div>
 
   <svg id="crosshair" viewBox="0 0 54 54" aria-hidden="true">
     <circle cx="27" cy="27" r="1.7" fill="#f5b82e" opacity="0.95"/>
-    <path d="M16 14 A17 17 0 0 0 16 40" fill="none" stroke="#f5b82e" stroke-width="2.2" opacity="0.55"/>
+    <path id="arcHealth" d="M16 14 A17 17 0 0 0 16 40" fill="none" stroke="#f5b82e" stroke-width="2.2"
+          stroke-dasharray="42" stroke-dashoffset="0" opacity="0.72"/>
     <path id="arcAmmo" d="M38 14 A17 17 0 0 1 38 40" fill="none" stroke="#f5b82e" stroke-width="2.2"
           stroke-dasharray="42" stroke-dashoffset="0" opacity="0.72"/>
   </svg>

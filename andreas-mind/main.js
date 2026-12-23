@@ -164,7 +164,9 @@ const auxFillEl  = document.getElementById('auxFill');
 const ammoClipEl = document.getElementById('hudClip');
 const ammoResEl  = document.getElementById('hudRes');
 const showposEl  = document.getElementById('showpos');
+const crossArcL  = document.getElementById('arcHealth');
 const crossArcR  = document.getElementById('arcAmmo');
+const dmgFlashEl = document.getElementById('dmgFlash');
 const mobileHudEl = document.getElementById('mobileHud');
 
 function applyLook(dx, dy, scale = 1.0) {
@@ -404,9 +406,17 @@ function tick(nowMs) {
   ammoResEl.textContent  = String(pistol.reserve);
   auxBoxEl.style.opacity = player.aux < 99.5 ? '1' : '0';
   auxFillEl.style.width  = `${player.aux.toFixed(0)}%`;
+  if (crossArcL) {
+    const hFrac = Math.max(0, Math.min(1, player.health / 100));
+    crossArcL.style.strokeDashoffset = String(42 * (1 - hFrac));
+    crossArcL.setAttribute('stroke', player.health <= 25 ? '#ff3b2f' : '#f5b82e');
+  }
   if (crossArcR) {
     const frac = pistol.clip / PISTOL.CLIP_SIZE;
     crossArcR.style.strokeDashoffset = String(42 * (1 - frac));
+  }
+  if (dmgFlashEl) {
+    dmgFlashEl.style.opacity = player.damageFlash.toFixed(3);
   }
   if (!isMobile) {
     showposEl.textContent =
