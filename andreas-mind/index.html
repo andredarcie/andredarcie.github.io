@@ -283,7 +283,7 @@
 
   <div id="hudRight" class="hud-box">
     <div class="hud-item">
-      <span class="hud-label">9MM</span>
+      <span id="hudWeaponLabel" class="hud-label">9MM</span>
       <span id="hudClip" class="hud-val">18</span>
       <span id="hudRes" class="hud-sub">150</span>
     </div>
@@ -295,8 +295,9 @@
   <div id="mobileHud" aria-hidden="true">
     <div id="mTopBar">
       <button id="mBtnPause"  class="m-top-btn" type="button">MENU</button>
-      <button id="mBtnFull"   class="m-top-btn" type="button">TELA</button>
+      <button id="mBtnWeapon" class="m-top-btn" type="button">GRAV</button>
       <button id="mBtnReset"  class="m-top-btn" type="button">BARRIS</button>
+      <button id="mBtnFull"   class="m-top-btn" type="button">TELA</button>
       <button id="mBtnSensDn" class="m-top-btn" type="button">S-</button>
       <button id="mBtnSensUp" class="m-top-btn" type="button">S+</button>
     </div>
@@ -319,13 +320,12 @@
     <p>Física e movimentação em primeira pessoa com constantes exatas do <b>Source SDK 2013</b> + física rígida real via <b>Rapier3D (Rust/WASM)</b>: movimento (190 / 320 / 150 / 63.3 HU/s), gravidade 600, fricção 4, air-strafe, 9mm USP Match e barris físicos/explosivos de ~50 kg.</p>
     <div class="btn">TOQUE OU CLIQUE PARA JOGAR</div>
     <div class="keys keys-desktop">
-      <b>W A S D</b> mover · <b>Shift</b> sprint (320) · <b>Alt</b> walk (150) · <b>Ctrl/C</b> agachar (36 HU)<br>
-      <b>Space</b> pular · <b>Mouse1</b> atirar / arremessar · <b>E</b> pegar/soltar barril · <b>R</b> recarregar · <b>T</b> resetar barris · <b>[ / ]</b> sens
+      <b>W A S D</b> mover · <b>Shift</b> sprint (320) · <b>Alt</b> walk (150) · <b>Ctrl/C</b> agachar (36 HU) · <b>Space</b> pular<br>
+      <b>1</b> Gravity Gun · <b>2</b> 9mm USP Match · <b>Q / Scroll</b> trocar · <b>Mouse1</b> atirar / punt · <b>Mouse2</b> puxar / soltar · <b>E</b> pegar · <b>R</b> recarregar · <b>T</b> resetar
     </div>
     <div class="keys keys-mobile">
-      <b>Lado esquerdo</b> analógico (empurre até o topo para <b>Sprint</b>)<br>
-      <b>Lado direito</b> arraste para mirar · <b>ATIRAR</b> também mira ao arrastar<br>
-      <b>PULAR · AGACHAR · PEGAR · REC</b> no polegar direito
+      <b>Lado esquerdo</b> analógico (topo = <b>Sprint</b>) · <b>Lado direito</b> mirar · <b>GRAV/9MM</b> trocar arma<br>
+      <b>ATIRAR / PUNT</b> dispara (também mira ao arrastar) · <b>PUXAR / PEGAR</b> puxa e segura barris
     </div>
   </div>
 

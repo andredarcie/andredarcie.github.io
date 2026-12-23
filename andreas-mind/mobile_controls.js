@@ -21,7 +21,9 @@ export function createMobileControls({
   onFireDown,
   onFireUp,
   onReload,
-  onGrabToggle,
+  onGrabDown,
+  onGrabUp,
+  onSwitchWeapon,
   onResetProps,
   onAdjustSens,
   onTogglePause,
@@ -60,6 +62,7 @@ export function createMobileControls({
   const btnCrouch = rootEl.querySelector('#mBtnCrouch');
   const btnGrab   = rootEl.querySelector('#mBtnGrab');
   const btnReload = rootEl.querySelector('#mBtnReload');
+  const btnWeapon = rootEl.querySelector('#mBtnWeapon');
   const btnReset  = rootEl.querySelector('#mBtnReset');
   const btnPause  = rootEl.querySelector('#mBtnPause');
   const btnFull   = rootEl.querySelector('#mBtnFull');
@@ -277,13 +280,28 @@ export function createMobileControls({
     vibrate(8);
   }, { passive: false });
 
-  // ---- PEGAR / SOLTAR BARRIL (E) ----
+  // ---- PEGAR / PUXAR / SOLTAR BARRIL (E ou Gravity Gun Mouse2) ----
+  let grabTouchId = null;
   btnGrab.addEventListener('touchstart', e => {
     if (!state.active) return;
     e.preventDefault(); e.stopPropagation();
+    const t = e.changedTouches[0];
+    if (t) grabTouchId = t.identifier;
+    btnGrab.classList.add('pressed');
     vibrate(12);
-    onGrabToggle?.();
+    onGrabDown?.();
   }, { passive: false });
+  const endGrab = e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === grabTouchId) {
+        grabTouchId = null;
+        btnGrab.classList.remove('pressed');
+        onGrabUp?.();
+      }
+    }
+  };
+  btnGrab.addEventListener('touchend', endGrab, { passive: false });
+  btnGrab.addEventListener('touchcancel', endGrab, { passive: false });
 
   // ---- RECARREGAR (R) ----
   btnReload.addEventListener('touchstart', e => {
@@ -293,7 +311,7 @@ export function createMobileControls({
     onReload?.();
   }, { passive: false });
 
-  // ---- BARRA SUPERIOR (Reset, Sensibilidade, Fullscreen, Menu) ----
+  // ---- TROCAR ARMA (1 / 2: Gravity Gun <-> 9mm USP Match) ----
   const bindTap = (el, fn) => {
     if (!el) return;
     el.addEventListener('touchstart', e => {
@@ -306,6 +324,8 @@ export function createMobileControls({
       fn();
     });
   };
+
+  bindTap(btnWeapon, () => onSwitchWeapon?.());
 
   bindTap(btnReset, () => onResetProps?.());
   bindTap(btnPause, () => onTogglePause?.());
@@ -323,17 +343,24 @@ export function createMobileControls({
 
   if (state.enabled) show();
 
-  function updateContext({ holding }) {
+  function updateContext({ holding, weapon }) {
     if (!state.enabled) return;
+    const isGrav = weapon === 'gravgun';
     if (btnFire) {
-      btnFire.dataset.mode = holding ? 'throw' : 'fire';
+      btnFire.dataset.mode = (holding || isGrav) ? 'throw' : 'fire';
       const lbl = btnFire.querySelector('.m-lbl');
-      if (lbl) lbl.textContent = holding ? 'JOGAR' : 'ATIRAR';
+      if (lbl) lbl.textContent = holding ? 'LANÇAR' : isGrav ? 'PUNT' : 'ATIRAR';
     }
     if (btnGrab) {
       btnGrab.classList.toggle('toggled', !!holding);
       const lbl = btnGrab.querySelector('.m-lbl');
-      if (lbl) lbl.textContent = holding ? 'SOLTAR' : 'PEGAR';
+      if (lbl) lbl.textContent = holding ? 'SOLTAR' : isGrav ? 'PUXAR' : 'PEGAR';
+    }
+    if (btnWeapon) {
+      btnWeapon.textContent = isGrav ? '9MM' : 'GRAV';
+    }
+    if (btnReload) {
+      btnReload.style.opacity = isGrav ? '0.35' : '1';
     }
   }
 

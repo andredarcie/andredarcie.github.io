@@ -4,6 +4,7 @@ import { PISTOL, createPistolState, getPistolSpreadDeg, startReload, updatePisto
 import { createHL2Audio } from './audio.js';
 import { createHL2World } from './world.js';
 import { detectTouchDevice, createMobileControls } from './mobile_controls.js';
+import { createGravGunState, createGravGunViewmodel, gravPrimaryFire, gravSecondaryDown, gravSecondaryUp, gravDrop, updateGravGun } from './gravgun.js';
 
 // ---- DETECÇÃO DE DISPOSITIVO & RENDERER WEBGL À PROVA DE HARDWARE MOBILE ----
 const isMobile = detectTouchDevice();
@@ -141,12 +142,19 @@ const vmFlashLight = new THREE.PointLight(0xffcb66, 0, 5);
 vmFlashLight.position.set(0.14, -0.08, -0.45);
 camera.add(vmFlashLight);
 
+// ---- VIEWMODEL DA GRAVITY GUN (Zero Point Energy Field Manipulator) ----
+const ggVm = createGravGunViewmodel();
+camera.add(ggVm.root);
+ggVm.root.visible = false;
+
 // ---- ESTADO DO JOGO ----
 const sfx = createHL2Audio();
 const maxAniso = renderer.capabilities?.getMaxAnisotropy?.() || 1;
 const world = await createHL2World(scene, { maxAnisotropy: isMobile ? Math.min(2, maxAniso) : maxAniso });
 const player = createHL2Player(0, 0, 120, 0);
 const pistol = createPistolState();
+const gravgun = createGravGunState();
+let currentWeapon = 'pistol'; // 'pistol' | 'gravgun'
 const raycaster = new THREE.Raycaster();
 const keys = {};
 let locked = false;       // Pointer Lock (Desktop)
@@ -154,6 +162,16 @@ let mobilePlaying = false; // Sessão ativa no Mobile
 let swayX = 0, swayY = 0;
 
 function isPlaying() { return locked || mobilePlaying; }
+
+function switchWeapon(target) {
+  if (target === currentWeapon) return;
+  if (currentWeapon === 'gravgun') gravDrop(gravgun, sfx);
+  onTriggerRelease(pistol, performance.now() / 1000);
+  currentWeapon = target;
+  vmGroup.visible = currentWeapon === 'pistol';
+  ggVm.root.visible = currentWeapon === 'gravgun';
+  sfx.ensure();
+}
 
 // ---- HUD ----
 const overlayEl  = document.getElementById('overlay');
@@ -163,6 +181,7 @@ const auxBoxEl   = document.getElementById('auxBox');
 const auxFillEl  = document.getElementById('auxFill');
 const ammoClipEl = document.getElementById('hudClip');
 const ammoResEl  = document.getElementById('hudRes');
+const weaponLblEl = document.getElementById('hudWeaponLabel');
 const showposEl  = document.getElementById('showpos');
 const crossArcL  = document.getElementById('arcHealth');
 const crossArcR  = document.getElementById('arcAmmo');
@@ -201,6 +220,10 @@ const mobile = createMobileControls({
       world.throwHeld(camera, sfx);
       return;
     }
+    if (currentWeapon === 'gravgun') {
+      gravPrimaryFire(gravgun, performance.now() / 1000, camera, world, raycaster, player, sfx);
+      return;
+    }
     pistol.triggerDown = true;
     pistol.pendingTap = true;
   },
@@ -209,14 +232,25 @@ const mobile = createMobileControls({
   },
   onReload: () => {
     sfx.ensure();
-    startReload(pistol, sfx);
+    if (currentWeapon === 'pistol') startReload(pistol, sfx);
   },
-  onGrabToggle: () => {
+  onGrabDown: () => {
     sfx.ensure();
-    world.toggleHold(camera, raycaster);
+    if (currentWeapon === 'gravgun') {
+      gravSecondaryDown(gravgun, camera, world, raycaster, sfx);
+    } else {
+      world.toggleHold(camera, raycaster);
+    }
+  },
+  onGrabUp: () => {
+    if (currentWeapon === 'gravgun') gravSecondaryUp(gravgun);
+  },
+  onSwitchWeapon: () => {
+    switchWeapon(currentWeapon === 'pistol' ? 'gravgun' : 'pistol');
   },
   onResetProps: () => {
     sfx.ensure();
+    gravDrop(gravgun, sfx);
     world.spawnDefaultProps();
   },
   onAdjustSens: (delta) => {
@@ -280,25 +314,42 @@ document.addEventListener('mousemove', e => {
   applyLook(e.movementX, e.movementY, 1.0);
 });
 
+addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('mousedown', e => {
-  if (!locked || e.button !== 0) return;
-  if (world.isHolding()) {
-    world.throwHeld(camera, sfx);
-    return;
+  if (!locked) return;
+  if (e.button === 0) {
+    if (world.isHolding()) {
+      world.throwHeld(camera, sfx);
+      return;
+    }
+    if (currentWeapon === 'gravgun') {
+      gravPrimaryFire(gravgun, performance.now() / 1000, camera, world, raycaster, player, sfx);
+      return;
+    }
+    pistol.triggerDown = true;
+    pistol.pendingTap = true;
+  } else if (e.button === 2 && currentWeapon === 'gravgun') {
+    gravSecondaryDown(gravgun, camera, world, raycaster, sfx);
   }
-  pistol.triggerDown = true;
 });
 addEventListener('mouseup', e => {
-  if (e.button !== 0) return;
-  onTriggerRelease(pistol, performance.now() / 1000);
+  if (e.button === 0) onTriggerRelease(pistol, performance.now() / 1000);
+  if (e.button === 2) gravSecondaryUp(gravgun);
 });
+addEventListener('wheel', () => {
+  if (!locked) return;
+  switchWeapon(currentWeapon === 'pistol' ? 'gravgun' : 'pistol');
+}, { passive: true });
 
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (!isPlaying()) return;
-  if (e.code === 'KeyE' && !e.repeat) world.toggleHold(camera, raycaster);
-  if (e.code === 'KeyR' && !e.repeat) startReload(pistol, sfx);
-  if (e.code === 'KeyT' && !e.repeat) world.spawnDefaultProps();
+  if (e.code === 'Digit1' && !e.repeat) switchWeapon('gravgun');
+  if (e.code === 'Digit2' && !e.repeat) switchWeapon('pistol');
+  if (e.code === 'KeyQ'   && !e.repeat) switchWeapon(currentWeapon === 'pistol' ? 'gravgun' : 'pistol');
+  if (e.code === 'KeyE'   && !e.repeat) world.toggleHold(camera, raycaster);
+  if (e.code === 'KeyR'   && !e.repeat && currentWeapon === 'pistol') startReload(pistol, sfx);
+  if (e.code === 'KeyT'   && !e.repeat) { gravDrop(gravgun, sfx); world.spawnDefaultProps(); }
   if (e.code === 'BracketLeft')  player.sensitivity = Math.max(0.2, +(player.sensitivity - 0.25).toFixed(2));
   if (e.code === 'BracketRight') player.sensitivity = Math.min(12,  +(player.sensitivity + 0.25).toFixed(2));
   if (e.code === 'Space' || e.code === 'AltLeft' || e.code === 'AltRight') e.preventDefault();
@@ -367,10 +418,16 @@ function tick(nowMs) {
       null,
       (vel) => sfx.land(vel)
     );
-    updatePistol(pistol, dt, now, player, firePistolHitscan, sfx);
+    if (currentWeapon === 'pistol') {
+      updatePistol(pistol, dt, now, player, firePistolHitscan, sfx);
+    }
   }
-  world.updateWorld(dt, sfx, player, camera);
-  mobile.updateContext({ holding: world.isHolding() });
+  updateGravGun(gravgun, dt, currentWeapon === 'gravgun' && isPlaying(), camera, world, raycaster, sfx, player);
+  world.updateWorld(dt, sfx, player, camera, gravgun.heldProp);
+  mobile.updateContext({
+    holding: world.isHolding() || !!gravgun.heldProp,
+    weapon: currentWeapon,
+  });
 
   // Atualiza câmera (posição em metros + ViewPunch)
   const bobY = Math.sin(player.bobPhase * 2) * 0.014 * Math.min(1, Math.hypot(player.vx, player.vz) / 190);
@@ -398,12 +455,37 @@ function tick(nowMs) {
   if (vmFlash.visible) vmFlash.rotation.z = Math.random() * Math.PI;
   vmFlashLight.intensity = pistol.muzzleFlash > 0 ? 4.2 : 0;
 
+  // Atualiza viewmodel da Gravity Gun (garras articuladas + brilho do núcleo + recuo)
+  ggVm.root.position.set(0.18 + swayX + vmBobX, -0.175 + swayY - vmBobY, -0.32 + gravgun.recoil * 0.065);
+  ggVm.gun.rotation.set(gravgun.recoil * 0.14, 0, 0);
+  ggVm.core.rotation.y += dt * (1.8 + gravgun.glowIntensity * 2.2);
+  ggVm.core.rotation.x += dt * 1.1;
+  ggVm.coreLight.intensity = gravgun.flashTimer > 0 ? 6.0 : gravgun.glowIntensity;
+  ggVm.flashMesh.visible = gravgun.flashTimer > 0;
+  if (ggVm.flashMesh.visible) {
+    ggVm.flashMesh.rotation.z = Math.random() * Math.PI;
+    ggVm.flashMesh.scale.setScalar(0.85 + Math.random() * 0.45);
+  }
+  for (const c of ggVm.claws) {
+    const spread = 0.042 + gravgun.clawOpen * 0.022;
+    c.pivot.position.x = Math.cos(c.baseAngle) * spread;
+    c.pivot.position.y = -0.01 + Math.sin(c.baseAngle) * spread;
+    c.pivot.rotation.y = -gravgun.clawOpen * 0.24;
+  }
+
   // Atualiza HUD HL2 + telemetria cl_showpos
   const hSpeed = Math.hypot(player.vx, player.vz);
-  healthEl.textContent   = String(Math.round(player.health));
-  suitEl.textContent     = String(Math.round(player.suit));
-  ammoClipEl.textContent = String(pistol.clip);
-  ammoResEl.textContent  = String(pistol.reserve);
+  healthEl.textContent = String(Math.round(player.health));
+  suitEl.textContent   = String(Math.round(player.suit));
+  if (currentWeapon === 'gravgun') {
+    if (weaponLblEl) weaponLblEl.textContent = 'GRAV';
+    ammoClipEl.textContent = gravgun.heldProp ? 'HOLD' : '∞';
+    ammoResEl.textContent  = '';
+  } else {
+    if (weaponLblEl) weaponLblEl.textContent = '9MM';
+    ammoClipEl.textContent = String(pistol.clip);
+    ammoResEl.textContent  = String(pistol.reserve);
+  }
   auxBoxEl.style.opacity = player.aux < 99.5 ? '1' : '0';
   auxFillEl.style.width  = `${player.aux.toFixed(0)}%`;
   if (crossArcL) {
@@ -423,8 +505,8 @@ function tick(nowMs) {
       `vel:  ${hSpeed.toFixed(1).padStart(6)} HU/s  (${player.ducked ? 'DUCK' : player.sprinting ? 'SPRINT' : input.walk ? 'WALK' : 'NORM'})\n` +
       `pos:  ${player.x.toFixed(0)} ${player.y.toFixed(0)} ${player.z.toFixed(0)} HU\n` +
       `eye:  ${player.viewHeight.toFixed(0)} HU  |  ground: ${player.onGround ? '1' : '0'}\n` +
-      `cone: ${getPistolSpreadDeg(pistol).toFixed(2)}°  |  sens: ${player.sensitivity.toFixed(2)} (m_yaw 0.022)\n` +
-      `phys: Rapier3D WASM  |  barris: ${world.aliveBarrels()}  |  [E] grab  [T] reset`;
+      `arma: ${currentWeapon === 'gravgun' ? 'GRAVITY GUN (1500 HU/s)' : `9mm USP (${getPistolSpreadDeg(pistol).toFixed(2)}°)`}  |  [1/2/Q]\n` +
+      `phys: Rapier3D WASM  |  barris: ${world.aliveBarrels()}  |  [T] reset`;
   }
 
   renderer.render(scene, camera);
@@ -436,6 +518,8 @@ window.render_game_to_text = () => JSON.stringify({
   isMobile,
   locked,
   mobilePlaying,
+  weapon: currentWeapon,
+  gravHolding: !!gravgun.heldProp,
   player: {
     x: +player.x.toFixed(1), y: +player.y.toFixed(1), z: +player.z.toFixed(1),
     speedHU: +Math.hypot(player.vx, player.vz).toFixed(1),

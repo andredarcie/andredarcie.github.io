@@ -153,5 +153,45 @@ export function createHL2Audio() {
     playBuf(buf, Math.min(0.6, 0.2 + impactVel / 700), 1.0, 900, 'lowpass');
   }
 
-  return { ensure, pistolShot, dryFire, reload, metalHit, concreteHit, barrelHiss, explosion, footstep, land };
+  // Gravity Gun — Punt/Launch (sub-bass thump + descarga eletromagnética estilo HL2)
+  function gravPunt() {
+    const c = ensure(); if (!c) return;
+    const buf = noiseBuffer(0.36, (t, w) => {
+      const f = 320 * Math.exp(-t * 11) + 46;
+      const thump = Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 10) * 1.1;
+      const zap = (Math.sin(2 * Math.PI * (900 * Math.exp(-t * 18) + 180) * t) * 0.35 + w * 0.45) * Math.exp(-t * 22);
+      return Math.tanh((thump + zap) * 1.35);
+    });
+    playBuf(buf, 0.85, 0.96 + Math.random() * 0.08, 3600, 'lowpass');
+  }
+
+  // Gravity Gun — Captura de objeto (hum ascendente)
+  function gravPickup() {
+    const c = ensure(); if (!c) return;
+    const buf = noiseBuffer(0.22, (t, w) => {
+      const f = 135 + 145 * Math.min(1, t / 0.16);
+      const tone = (Math.sin(2 * Math.PI * f * t) * 0.6 + Math.sin(2 * Math.PI * f * 2 * t) * 0.25) * Math.exp(-t * 8);
+      return Math.tanh((tone + w * 0.08 * Math.exp(-t * 18)) * 1.1);
+    });
+    playBuf(buf, 0.48, 1.0, 2400, 'lowpass');
+  }
+
+  // Gravity Gun — Soltar objeto (hum descendente)
+  function gravDrop() {
+    const c = ensure(); if (!c) return;
+    const buf = noiseBuffer(0.18, (t) => {
+      const f = 220 * Math.exp(-t * 5) + 85;
+      return Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 12) * 0.55;
+    });
+    playBuf(buf, 0.42, 1.0, 1800, 'lowpass');
+  }
+
+  // Gravity Gun — Punt no ar vazio
+  function gravDryFire() {
+    const c = ensure(); if (!c) return;
+    const buf = noiseBuffer(0.14, (t, w) => (Math.sin(2 * Math.PI * 110 * t) * 0.5 + w * 0.2) * Math.exp(-t * 22));
+    playBuf(buf, 0.36, 1.0, 1200, 'lowpass');
+  }
+
+  return { ensure, pistolShot, dryFire, reload, metalHit, concreteHit, barrelHiss, explosion, footstep, land, gravPunt, gravPickup, gravDrop, gravDryFire };
 }

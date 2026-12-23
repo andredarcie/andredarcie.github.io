@@ -437,7 +437,7 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
   }
 
   // Empurrão físico do personagem (VPhysics player push): andar ou correr contra barris empurra e tomba!
-  function pushPropsWithPlayer(player, dt) {
+  function pushPropsWithPlayer(player, dt, ignoreProp = null) {
     const pxM = player.x * HU_TO_M;
     const pyBottomM = player.y * HU_TO_M;
     const pyTopM = (player.y + player.hullHeight) * HU_TO_M;
@@ -448,7 +448,7 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
     const pSpeedM = Math.hypot(pVxM, pVzM);
 
     for (const p of props) {
-      if (!p.alive || p === heldProp) continue;
+      if (!p.alive || p === heldProp || p === ignoreProp) continue;
       const t = p.body.translation();
       const propRadM = p.radiusHU * HU_TO_M;
       const propHalfHM = p.halfHHU * HU_TO_M;
@@ -514,9 +514,9 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
   }
 
   let physAccum = 0;
-  function updateWorld(dt, sfx, player, camera) {
+  function updateWorld(dt, sfx, player, camera, ignorePushProp = null) {
     // 1) Empurrão do personagem nos barris
-    pushPropsWithPlayer(player, dt);
+    pushPropsWithPlayer(player, dt, ignorePushProp);
 
     // 2) Objeto segurado na mão (mola suave estilo CPlayerPickupController do HL2)
     if (heldProp) {
@@ -587,7 +587,7 @@ export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
 
   return {
     solids, props, worldGroup,
-    damageProp, addBulletDecal, spawnParticle, updateWorld, spawnDefaultProps,
+    damageProp, explodeProp, addBulletDecal, spawnParticle, updateWorld, spawnDefaultProps,
     toggleHold, throwHeld,
     isHolding: () => !!heldProp,
     aliveBarrels: () => props.filter(p => p.alive && p.type === 'explosive_barrel').length,
