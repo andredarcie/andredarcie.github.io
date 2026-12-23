@@ -2,30 +2,49 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#141619">
 <title>Andreas Mind</title>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; }
-  html, body { width:100%; height:100%; overflow:hidden; background:#141619;
-    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; user-select:none; }
-  #c { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  * {
+    margin:0; padding:0; box-sizing:border-box;
+    -webkit-tap-highlight-color:transparent;
+    -webkit-touch-callout:none;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  html, body {
+    width:100%; height:100%; height:100dvh;
+    overflow:hidden; overscroll-behavior:none;
+    background:#141619; touch-action:none;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  #c { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
 
   /* HUD clássico Half-Life 2 (âmbar #f5b82e) */
   .hud-box {
-    position:fixed; bottom:20px; display:flex; align-items:baseline; gap:18px;
+    position:fixed;
+    bottom:calc(20px + env(safe-area-inset-bottom, 0px));
+    display:flex; align-items:baseline; gap:18px;
     padding:10px 18px; border-radius:8px; background:rgba(16,18,20,0.52);
     color:#f5b82e; text-shadow:0 0 8px rgba(245,184,46,0.35);
     pointer-events:none;
   }
-  #hudLeft { left:24px; }
-  #hudRight { right:24px; }
+  #hudLeft  { left:calc(24px + env(safe-area-inset-left, 0px)); }
+  #hudRight { right:calc(24px + env(safe-area-inset-right, 0px)); }
   .hud-item { display:flex; align-items:baseline; gap:8px; }
   .hud-label { font-size:11px; font-weight:700; letter-spacing:1.4px; opacity:0.85; }
   .hud-val { font-size:34px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
   .hud-sub { font-size:20px; font-weight:600; opacity:0.85; font-variant-numeric:tabular-nums; }
 
   #auxBox {
-    position:fixed; left:24px; bottom:84px; width:196px; padding:8px 12px;
+    position:fixed;
+    left:calc(24px + env(safe-area-inset-left, 0px));
+    bottom:calc(84px + env(safe-area-inset-bottom, 0px));
+    width:196px; padding:8px 12px;
     border-radius:8px; background:rgba(16,18,20,0.52); color:#f5b82e;
     pointer-events:none; transition:opacity .25s; opacity:0;
   }
@@ -35,7 +54,10 @@
 
   /* Telemetria estilo cl_showpos 1 */
   #showpos {
-    position:fixed; top:14px; right:16px; padding:8px 12px; border-radius:6px;
+    position:fixed;
+    top:calc(14px + env(safe-area-inset-top, 0px));
+    right:calc(16px + env(safe-area-inset-right, 0px));
+    padding:8px 12px; border-radius:6px;
     background:rgba(12,14,17,0.58); color:#e6ecf2; font:12px/1.45 ui-monospace,Consolas,monospace;
     white-space:pre; pointer-events:none;
   }
@@ -48,21 +70,188 @@
 
   /* Overlay de início / pausa */
   #overlay {
-    position:fixed; inset:0; z-index:10; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; gap:14px; padding:24px;
-    background:rgba(12,14,17,0.78); color:#eef2f6; text-align:center; cursor:pointer;
+    position:fixed; inset:0; z-index:30; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:14px;
+    padding:calc(20px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
+    background:rgba(12,14,17,0.82); color:#eef2f6; text-align:center; cursor:pointer;
   }
-  #overlay h1 { font-size:30px; letter-spacing:2px; color:#f5b82e; font-weight:800; }
-  #overlay p { max-width:520px; font-size:14px; color:#c8d0da; line-height:1.55; }
+  #overlay h1 { font-size:clamp(24px, 5vw, 32px); letter-spacing:2.4px; color:#f5b82e; font-weight:800; }
+  #overlay p { max-width:520px; font-size:clamp(12.5px, 2.8vw, 14px); color:#c8d0da; line-height:1.55; }
   #overlay .btn {
-    margin-top:6px; padding:12px 30px; border-radius:6px; border:2px solid #f5b82e;
-    background:rgba(245,184,46,0.16); color:#f5b82e; font-size:15px; font-weight:700;
+    margin-top:6px; padding:13px 34px; border-radius:8px; border:2px solid #f5b82e;
+    background:rgba(245,184,46,0.18); color:#f5b82e; font-size:15px; font-weight:700;
     letter-spacing:1.2px;
   }
   #overlay .keys {
-    margin-top:10px; font:12px/1.7 ui-monospace,Consolas,monospace; color:#9da8b5;
+    margin-top:8px; font:12px/1.7 ui-monospace,Consolas,monospace; color:#9da8b5;
   }
+  #overlay .keys-mobile { display:none; }
+  body.is-mobile #overlay .keys-desktop { display:none; }
+  body.is-mobile #overlay .keys-mobile  { display:block; }
   #overlay b { color:#f5b82e; }
+
+  /* ---- CONTROLES MOBILE FPS ---- */
+  #mobileHud {
+    position:fixed; inset:0; z-index:20;
+    pointer-events:none;
+    display:none;
+  }
+  #mobileHud.visible.playing { display:block; }
+
+  /* Dica fixa discreta do joystick esquerdo quando ocioso */
+  #mJoyHint {
+    position:fixed;
+    left:calc(32px + env(safe-area-inset-left, 0px));
+    bottom:calc(38px + env(safe-area-inset-bottom, 0px));
+    width:116px; height:116px; border-radius:50%;
+    border:2px dashed rgba(245,184,46,0.30);
+    background:radial-gradient(circle, rgba(245,184,46,0.08) 0%, rgba(12,14,17,0.18) 70%);
+    display:flex; align-items:center; justify-content:center;
+    color:rgba(245,184,46,0.55); font-size:10px; font-weight:700; letter-spacing:1.2px;
+    pointer-events:none; transition:opacity .15s;
+  }
+
+  /* Joystick flutuante ativo */
+  #mJoyBase {
+    position:fixed; width:124px; height:124px; border-radius:50%;
+    transform:translate(-50%, -50%);
+    border:2px solid rgba(245,184,46,0.55);
+    background:radial-gradient(circle, rgba(245,184,46,0.10) 0%, rgba(12,14,17,0.42) 100%);
+    box-shadow:0 0 18px rgba(0,0,0,0.35);
+    opacity:0; pointer-events:none; transition:opacity .08s;
+  }
+  #mJoyBase.active { opacity:1; }
+  #mJoyStick {
+    position:absolute; left:50%; top:50%;
+    width:52px; height:52px; border-radius:50%;
+    transform:translate(-50%, -50%);
+    background:radial-gradient(circle at 35% 30%, #ffd56b, #d89818);
+    border:2px solid rgba(255,244,210,0.85);
+    box-shadow:0 3px 12px rgba(0,0,0,0.45);
+  }
+  #mSprintTag {
+    position:absolute; left:50%; top:-24px; transform:translateX(-50%);
+    padding:2px 8px; border-radius:999px;
+    background:rgba(245,184,46,0.92); color:#141619;
+    font-size:10px; font-weight:800; letter-spacing:1px;
+    opacity:0; transition:opacity .12s;
+  }
+  #mSprintTag.on { opacity:1; }
+
+  /* Botões ergonômicos em arco para o polegar direito */
+  .m-btn {
+    position:fixed; pointer-events:auto; touch-action:none;
+    border-radius:50%;
+    border:2px solid rgba(245,184,46,0.52);
+    background:rgba(16,18,22,0.52);
+    color:#f5b82e;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:2px;
+    box-shadow:0 4px 16px rgba(0,0,0,0.38);
+    transition:transform .06s, background .08s, border-color .08s;
+  }
+  .m-btn .m-ico { font-size:18px; line-height:1; }
+  .m-btn .m-lbl { font-size:9px; font-weight:800; letter-spacing:0.8px; opacity:0.92; }
+  .m-btn.pressed, .m-btn.toggled {
+    background:rgba(245,184,46,0.34);
+    border-color:#ffd76e;
+    transform:scale(0.93);
+  }
+
+  /* Botão principal de TIRO (suporta arrastar para mirar simultaneamente!) */
+  #mBtnFire {
+    right:calc(24px + env(safe-area-inset-right, 0px));
+    bottom:calc(46px + env(safe-area-inset-bottom, 0px));
+    width:86px; height:86px;
+    border:2.5px solid rgba(245,184,46,0.88);
+    background:radial-gradient(circle, rgba(245,184,46,0.28) 0%, rgba(18,20,24,0.68) 100%);
+  }
+  #mBtnFire .m-ico { font-size:24px; }
+  #mBtnFire .m-lbl { font-size:10px; }
+  #mBtnFire[data-mode="throw"] {
+    border-color:#ff7c43;
+    background:radial-gradient(circle, rgba(255,124,67,0.35) 0%, rgba(22,16,16,0.72) 100%);
+    color:#ffd2b8;
+  }
+
+  #mBtnJump {
+    right:calc(122px + env(safe-area-inset-right, 0px));
+    bottom:calc(30px + env(safe-area-inset-bottom, 0px));
+    width:60px; height:60px;
+  }
+  #mBtnCrouch {
+    right:calc(124px + env(safe-area-inset-right, 0px));
+    bottom:calc(102px + env(safe-area-inset-bottom, 0px));
+    width:60px; height:60px;
+  }
+  #mBtnCrouch .m-lbl { font-size:8px; letter-spacing:0.3px; }
+  #mBtnGrab {
+    right:calc(68px + env(safe-area-inset-right, 0px));
+    bottom:calc(148px + env(safe-area-inset-bottom, 0px));
+    width:56px; height:56px;
+  }
+  #mBtnReload {
+    right:calc(14px + env(safe-area-inset-right, 0px));
+    bottom:calc(148px + env(safe-area-inset-bottom, 0px));
+    width:50px; height:50px;
+  }
+
+  /* Barra superior compacta de utilidades mobile */
+  #mTopBar {
+    position:fixed;
+    top:calc(10px + env(safe-area-inset-top, 0px));
+    left:calc(12px + env(safe-area-inset-left, 0px));
+    display:flex; gap:6px; pointer-events:auto;
+  }
+  .m-top-btn {
+    padding:7px 10px; border-radius:7px;
+    border:1.5px solid rgba(245,184,46,0.42);
+    background:rgba(14,16,20,0.62);
+    color:#f5b82e; font-size:11px; font-weight:700; letter-spacing:0.6px;
+    touch-action:none;
+  }
+  .m-top-btn:active { background:rgba(245,184,46,0.3); }
+
+  /* Ajustes responsivos no mobile para o HUD nunca colidir com joystick/botões */
+  body.is-mobile .hud-box {
+    bottom:auto;
+    top:calc(10px + env(safe-area-inset-top, 0px));
+    padding:5px 10px; gap:10px; border-radius:7px;
+  }
+  body.is-mobile .hud-label { font-size:9px; letter-spacing:1px; }
+  body.is-mobile .hud-val   { font-size:20px; }
+  body.is-mobile .hud-sub   { font-size:13px; }
+  body.is-mobile #hudLeft   { left:auto; right:calc(132px + env(safe-area-inset-right, 0px)); transform:none; }
+  body.is-mobile #hudRight  { right:calc(12px + env(safe-area-inset-right, 0px)); }
+  body.is-mobile #auxBox {
+    left:50%; bottom:auto;
+    top:calc(48px + env(safe-area-inset-top, 0px));
+    transform:translateX(-50%);
+    width:150px; padding:5px 8px;
+  }
+  body.is-mobile #showpos { display:none; }
+
+  /* Em retrato (celular em pé), posiciona HP/Suit abaixo da barra superior para não apertar */
+  @media (orientation: portrait) {
+    body.is-mobile #hudLeft {
+      left:calc(12px + env(safe-area-inset-left, 0px));
+      right:auto;
+      top:calc(48px + env(safe-area-inset-top, 0px));
+      transform:none;
+    }
+    body.is-mobile #hudRight {
+      top:calc(48px + env(safe-area-inset-top, 0px));
+    }
+    body.is-mobile #auxBox {
+      top:calc(86px + env(safe-area-inset-top, 0px));
+    }
+    #mBtnFire   { bottom:calc(62px + env(safe-area-inset-bottom, 0px)); }
+    #mBtnJump   { bottom:calc(46px + env(safe-area-inset-bottom, 0px)); }
+    #mBtnCrouch { bottom:calc(118px + env(safe-area-inset-bottom, 0px)); }
+    #mBtnGrab   { bottom:calc(164px + env(safe-area-inset-bottom, 0px)); }
+    #mBtnReload { bottom:calc(164px + env(safe-area-inset-bottom, 0px)); }
+    #mJoyHint   { bottom:calc(56px + env(safe-area-inset-bottom, 0px)); }
+  }
 </style>
 </head>
 <body>
@@ -81,7 +270,7 @@
   </div>
 
   <div id="hudLeft" class="hud-box">
-    <div class="hud-item"><span class="hud-label">HEALTH</span><span id="hudHealth" class="hud-val">100</span></div>
+    <div class="hud-item"><span class="hud-label">HP</span><span id="hudHealth" class="hud-val">100</span></div>
     <div class="hud-item"><span class="hud-label">SUIT</span><span id="hudSuit" class="hud-val">45</span></div>
   </div>
 
@@ -95,13 +284,41 @@
 
   <div id="showpos"></div>
 
+  <!-- Controles Touch Mobile -->
+  <div id="mobileHud" aria-hidden="true">
+    <div id="mTopBar">
+      <button id="mBtnPause"  class="m-top-btn" type="button">MENU</button>
+      <button id="mBtnFull"   class="m-top-btn" type="button">TELA</button>
+      <button id="mBtnReset"  class="m-top-btn" type="button">BARRIS</button>
+      <button id="mBtnSensDn" class="m-top-btn" type="button">S-</button>
+      <button id="mBtnSensUp" class="m-top-btn" type="button">S+</button>
+    </div>
+
+    <div id="mJoyHint">MOVER</div>
+    <div id="mJoyBase">
+      <div id="mSprintTag">SPRINT</div>
+      <div id="mJoyStick"></div>
+    </div>
+
+    <button id="mBtnFire"   class="m-btn" type="button"><span class="m-ico">◎</span><span class="m-lbl">ATIRAR</span></button>
+    <button id="mBtnJump"   class="m-btn" type="button"><span class="m-ico">▲</span><span class="m-lbl">PULAR</span></button>
+    <button id="mBtnCrouch" class="m-btn" type="button"><span class="m-ico">▼</span><span class="m-lbl">AGACHAR</span></button>
+    <button id="mBtnGrab"   class="m-btn" type="button"><span class="m-ico">✋</span><span class="m-lbl">PEGAR</span></button>
+    <button id="mBtnReload" class="m-btn" type="button"><span class="m-ico">↻</span><span class="m-lbl">REC</span></button>
+  </div>
+
   <div id="overlay">
     <h1>ANDREAS MIND</h1>
-    <p>Física e movimentação em primeira pessoa com constantes exatas do <b>Source SDK 2013</b> + física rígida real via <b>Rapier3D (Rust/WASM)</b>: movimento (190 / 320 / 150 / 63.3 HU/s), gravidade 600, fricção 4, air-strafe, mouse m_yaw 0.022, 9mm USP Match e barris físicos/explosivos de ~50 kg.</p>
-    <div class="btn">CLIQUE PARA JOGAR</div>
-    <div class="keys">
+    <p>Física e movimentação em primeira pessoa com constantes exatas do <b>Source SDK 2013</b> + física rígida real via <b>Rapier3D (Rust/WASM)</b>: movimento (190 / 320 / 150 / 63.3 HU/s), gravidade 600, fricção 4, air-strafe, 9mm USP Match e barris físicos/explosivos de ~50 kg.</p>
+    <div class="btn">TOQUE OU CLIQUE PARA JOGAR</div>
+    <div class="keys keys-desktop">
       <b>W A S D</b> mover · <b>Shift</b> sprint (320) · <b>Alt</b> walk (150) · <b>Ctrl/C</b> agachar (36 HU)<br>
       <b>Space</b> pular · <b>Mouse1</b> atirar / arremessar · <b>E</b> pegar/soltar barril · <b>R</b> recarregar · <b>T</b> resetar barris · <b>[ / ]</b> sens
+    </div>
+    <div class="keys keys-mobile">
+      <b>Lado esquerdo</b> analógico (empurre até o topo para <b>Sprint</b>)<br>
+      <b>Lado direito</b> arraste para mirar · <b>ATIRAR</b> também mira ao arrastar<br>
+      <b>PULAR · AGACHAR · PEGAR · REC</b> no polegar direito
     </div>
   </div>
 

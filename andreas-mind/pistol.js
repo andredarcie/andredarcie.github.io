@@ -26,6 +26,7 @@ export function createPistolState() {
     reloading: false,
     reloadTimer: 0,
     triggerDown: false,
+    pendingTap: false,
     triggerConsumed: false,
     // Animação do viewmodel
     kickBack: 0,
@@ -80,10 +81,12 @@ export function updatePistol(w, dt, now, player, onFire, sfx) {
   w.slideBack *= Math.exp(-dt * 26);
   if (w.muzzleFlash > 0) w.muzzleFlash = Math.max(0, w.muzzleFlash - dt);
 
-  // Disparo: clique novo usa FASTEST_REFIRE (0.10s); segurar gatilho usa AUTO_REFIRE (0.50s)
-  if (w.triggerDown && !w.reloading && now >= w.nextFire) {
+  // Disparo: clique/toque rápido usa FASTEST_REFIRE (0.10s) com latch para nunca perder toques rápidos; segurar usa AUTO_REFIRE (0.50s)
+  if ((w.triggerDown || w.pendingTap) && !w.reloading && now >= w.nextFire) {
+    const wasPendingTap = w.pendingTap;
+    w.pendingTap = false;
     if (w.clip <= 0) {
-      if (!w.triggerConsumed) {
+      if (!w.triggerConsumed || wasPendingTap) {
         w.triggerConsumed = true;
         w.nextFire = now + PISTOL.DRY_REFIRE;
         sfx?.dryFire();
@@ -91,8 +94,8 @@ export function updatePistol(w, dt, now, player, onFire, sfx) {
       }
       return;
     }
-    const isFreshClick = !w.triggerConsumed;
-    w.triggerConsumed = true;
+    const isFreshClick = !w.triggerConsumed || wasPendingTap;
+    w.triggerConsumed = w.triggerDown;
 
     w.clip--;
     w.shotsFired++;

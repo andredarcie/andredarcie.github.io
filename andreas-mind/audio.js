@@ -6,6 +6,8 @@
 export function createHL2Audio() {
   let ctx = null, master = null;
 
+  let unlocked = false;
+
   function ensure() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -19,6 +21,17 @@ export function createHL2Audio() {
       master.connect(comp).connect(ctx.destination);
     }
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    // Desbloqueio obrigatório no iOS Safari: toca 1 sample silencioso dentro do gesto do usuário
+    if (!unlocked && ctx) {
+      try {
+        const silent = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = silent;
+        src.connect(ctx.destination);
+        src.start(0);
+        unlocked = true;
+      } catch {}
+    }
     return ctx;
   }
 

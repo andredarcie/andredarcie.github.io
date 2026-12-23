@@ -3,34 +3,101 @@ import { HL2, HU_TO_M, HL2_VFOV, createHL2Player, stepHL2Movement } from './sour
 import { PISTOL, createPistolState, getPistolSpreadDeg, startReload, updatePistol, onTriggerRelease } from './pistol.js';
 import { createHL2Audio } from './audio.js';
 import { createHL2World } from './world.js';
+import { detectTouchDevice, createMobileControls } from './mobile_controls.js';
 
-// ---- RENDERER & CENA ----
+// ---- DETECÇÃO DE DISPOSITIVO & RENDERER WEBGL À PROVA DE HARDWARE MOBILE ----
+const isMobile = detectTouchDevice();
+if (isMobile) document.body.classList.add('is-mobile');
+const cpuCores = navigator.hardwareConcurrency || 4;
+const isLowEndMobile = isMobile && cpuCores <= 4;
+
 const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+function createSafeRenderer(canvasEl) {
+  const attempts = isMobile
+    ? [
+        { canvas: canvasEl, antialias: false, powerPreference: 'default', alpha: false, stencil: false, preserveDrawingBuffer: false },
+        { canvas: canvasEl, antialias: false, alpha: false },
+      ]
+    : [
+        { canvas: canvasEl, antialias: true, powerPreference: 'high-performance', alpha: false },
+        { canvas: canvasEl, antialias: false, alpha: false },
+      ];
+  let lastErr = null;
+  for (const opts of attempts) {
+    try {
+      return new THREE.WebGLRenderer(opts);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('WebGL indisponível neste dispositivo.');
+}
+
+const renderer = createSafeRenderer(canvas);
+const maxDpr = isLowEndMobile ? 1.25 : isMobile ? 1.5 : 2;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+// Sombras seguras em GPUs mobile (Adreno / Mali / Apple GPU)
+renderer.shadowMap.enabled = !isLowEndMobile;
+renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x88a4be);
 scene.fog = new THREE.Fog(0x88a4be, 45, 130);
 
-// Câmera com FOV vertical exato do Half-Life 2 (fov_desired = 75 em 4:3 -> Hor+ 90° em 16:9)
-const camera = new THREE.PerspectiveCamera(HL2_VFOV, window.innerWidth / window.innerHeight, 0.05, 160);
+// Câmera com FOV vertical exato do HL2 em landscape e ajuste automático em portrait (celular em pé)
+const camera = new THREE.PerspectiveCamera(HL2_VFOV, 1, 0.05, 160);
 scene.add(camera);
 
+function getViewportSize() {
+  const vv = window.visualViewport;
+  const w = Math.max(1, Math.round(vv ? vv.width : window.innerWidth));
+  const h = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
+  return { w, h };
+}
+
+function updateViewport() {
+  const { w, h } = getViewportSize();
+  const aspect = w / h;
+  camera.aspect = aspect;
+  // Em celulares na vertical (aspect < 1), garante pelo menos ~66° de FOV horizontal sem ficar claustrofóbico
+  if (aspect < 1) {
+    const minHFovRad = 66 * Math.PI / 180;
+    const neededVFovDeg = 2 * Math.atan(Math.tan(minHFovRad / 2) / aspect) * 180 / Math.PI;
+    camera.fov = Math.min(88, Math.max(HL2_VFOV, neededVFovDeg));
+  } else {
+    camera.fov = HL2_VFOV;
+  }
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+  renderer.setSize(w, h, false);
+}
+updateViewport();
+
+// Recuperação limpa caso o sistema operacional pause o contexto WebGL em segundo plano (iOS/Android)
+let contextLost = false;
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  contextLost = true;
+}, false);
+canvas.addEventListener('webglcontextrestored', () => {
+  contextLost = false;
+  updateViewport();
+}, false);
+
 // Iluminação limpa de greybox
-scene.add(new THREE.HemisphereLight(0xdceaff, 0x4b4e54, 0.82));
+scene.add(new THREE.HemisphereLight(0xdceaff, 0x4b4e54, 0.88));
 const sun = new THREE.DirectionalLight(0xfff5e2, 1.85);
 sun.position.set(16, 26, 12);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.castShadow = !isLowEndMobile;
+const shadowRes = isMobile ? 1024 : 2048;
+sun.shadow.mapSize.set(shadowRes, shadowRes);
 sun.shadow.camera.left = -22; sun.shadow.camera.right = 22;
 sun.shadow.camera.top  =  22; sun.shadow.camera.bottom = -22;
 sun.shadow.camera.near = 2;   sun.shadow.camera.far = 75;
-sun.shadow.bias = -0.0005;
+sun.shadow.bias = -0.0006;
 scene.add(sun);
 
 // ---- VIEWMODEL SIMPLES DA 9mm USP MATCH ----
@@ -44,7 +111,6 @@ const matFrame = new THREE.MeshStandardMaterial({ color: 0x202328, roughness: 0.
 const matComp  = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.45, metalness: 0.65 });
 const matFlash = new THREE.MeshBasicMaterial({ color: 0xffe47a, transparent: true, opacity: 0.92 });
 
-// Corpo/frame inferior + cabo inclinado
 const vmFrame = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.024, 0.20), matFrame);
 vmFrame.position.set(0, -0.012, -0.02);
 vmGun.add(vmFrame);
@@ -54,22 +120,18 @@ vmGrip.position.set(0, -0.068, 0.045);
 vmGrip.rotation.x = 0.22;
 vmGun.add(vmGrip);
 
-// Compensador frontal característico da USP Match do HL2
 const vmComp = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.044, 0.062), matComp);
 vmComp.position.set(0, 0.002, -0.145);
 vmGun.add(vmComp);
 
-// Ferrolho (slide) prateado que recua a cada disparo
 const vmSlide = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.030, 0.185), matSlide);
 vmSlide.position.set(0, 0.014, -0.022);
 vmGun.add(vmSlide);
 
-// Massa/alça de mira
 const vmSight = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.009, 0.010), matFrame);
 vmSight.position.set(0, 0.032, -0.108);
 vmGun.add(vmSight);
 
-// Muzzle flash
 const vmFlash = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), matFlash);
 vmFlash.position.set(0, 0.012, -0.205);
 vmFlash.visible = false;
@@ -81,37 +143,130 @@ camera.add(vmFlashLight);
 
 // ---- ESTADO DO JOGO ----
 const sfx = createHL2Audio();
-const world = await createHL2World(scene);
+const maxAniso = renderer.capabilities?.getMaxAnisotropy?.() || 1;
+const world = await createHL2World(scene, { maxAnisotropy: isMobile ? Math.min(2, maxAniso) : maxAniso });
 const player = createHL2Player(0, 0, 120, 0);
 const pistol = createPistolState();
 const raycaster = new THREE.Raycaster();
 const keys = {};
-let locked = false;
+let locked = false;       // Pointer Lock (Desktop)
+let mobilePlaying = false; // Sessão ativa no Mobile
 let swayX = 0, swayY = 0;
 
-// ---- HUD ----
-const overlayEl = document.getElementById('overlay');
-const healthEl  = document.getElementById('hudHealth');
-const suitEl    = document.getElementById('hudSuit');
-const auxBoxEl  = document.getElementById('auxBox');
-const auxFillEl = document.getElementById('auxFill');
-const ammoClipEl= document.getElementById('hudClip');
-const ammoResEl = document.getElementById('hudRes');
-const showposEl = document.getElementById('showpos');
-const crossArcR = document.getElementById('arcAmmo');
+function isPlaying() { return locked || mobilePlaying; }
 
-// ---- CONTROLES (Mouse Pointer Lock fiel ao m_yaw = 0.022) ----
+// ---- HUD ----
+const overlayEl  = document.getElementById('overlay');
+const healthEl   = document.getElementById('hudHealth');
+const suitEl     = document.getElementById('hudSuit');
+const auxBoxEl   = document.getElementById('auxBox');
+const auxFillEl  = document.getElementById('auxFill');
+const ammoClipEl = document.getElementById('hudClip');
+const ammoResEl  = document.getElementById('hudRes');
+const showposEl  = document.getElementById('showpos');
+const crossArcR  = document.getElementById('arcAmmo');
+const mobileHudEl = document.getElementById('mobileHud');
+
+function applyLook(dx, dy, scale = 1.0) {
+  const degToRad = Math.PI / 180;
+  const dYaw   = -dx * player.sensitivity * HL2.M_YAW * scale * degToRad;
+  const dPitch = -dy * player.sensitivity * HL2.M_PITCH * scale * degToRad;
+  player.yaw += dYaw;
+  player.pitch = Math.max(-89 * degToRad, Math.min(89 * degToRad, player.pitch + dPitch));
+  swayX = Math.max(-0.025, Math.min(0.025, swayX - dx * 0.00018));
+  swayY = Math.max(-0.020, Math.min(0.020, swayY + dy * 0.00018));
+}
+
+function toggleFullscreen() {
+  const docEl = document.documentElement;
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    (docEl.requestFullscreen || docEl.webkitRequestFullscreen)?.call(docEl)?.catch?.(() => {});
+  } else {
+    (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+  }
+}
+
+// ---- CONTROLES MOBILE ----
+const mobile = createMobileControls({
+  rootEl: mobileHudEl,
+  onLookDelta: (dx, dy) => {
+    // Escala calibrada para touch: 1 arrasto de meia tela ≈ 180° com sens padrão 3.0
+    applyLook(dx, dy, 2.6);
+  },
+  onFireDown: () => {
+    sfx.ensure();
+    if (world.isHolding()) {
+      world.throwHeld(camera, sfx);
+      return;
+    }
+    pistol.triggerDown = true;
+    pistol.pendingTap = true;
+  },
+  onFireUp: () => {
+    onTriggerRelease(pistol, performance.now() / 1000);
+  },
+  onReload: () => {
+    sfx.ensure();
+    startReload(pistol, sfx);
+  },
+  onGrabToggle: () => {
+    sfx.ensure();
+    world.toggleHold(camera, raycaster);
+  },
+  onResetProps: () => {
+    sfx.ensure();
+    world.spawnDefaultProps();
+  },
+  onAdjustSens: (delta) => {
+    player.sensitivity = Math.max(0.4, Math.min(10, +(player.sensitivity + delta).toFixed(2)));
+  },
+  onTogglePause: () => {
+    mobilePlaying = false;
+    mobile.setPlaying(false);
+    overlayEl.style.display = 'flex';
+  },
+  onFullscreen: toggleFullscreen,
+});
+
+function startMobileSession() {
+  sfx.ensure();
+  document.body.classList.add('is-mobile');
+  mobile.show();
+  mobilePlaying = true;
+  mobile.setPlaying(true);
+  overlayEl.style.display = 'none';
+  updateViewport();
+}
+
+// ---- CONTROLES DESKTOP (Mouse Pointer Lock fiel ao m_yaw = 0.022) ----
 canvas.addEventListener('click', () => {
   sfx.ensure();
+  if (mobile.state.enabled) {
+    if (!mobilePlaying) startMobileSession();
+    return;
+  }
   if (!locked) canvas.requestPointerLock?.();
 });
+
+overlayEl.addEventListener('touchstart', e => {
+  e.preventDefault();
+  startMobileSession();
+}, { passive: false });
+
 overlayEl.addEventListener('click', () => {
   sfx.ensure();
-  canvas.requestPointerLock?.();
+  if (mobile.state.enabled || !canvas.requestPointerLock) {
+    startMobileSession();
+    return;
+  }
+  canvas.requestPointerLock();
 });
+
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
-  overlayEl.style.display = locked ? 'none' : 'flex';
+  if (!mobilePlaying) {
+    overlayEl.style.display = locked ? 'none' : 'flex';
+  }
   if (!locked) {
     for (const k in keys) keys[k] = false;
     onTriggerRelease(pistol, performance.now() / 1000);
@@ -120,14 +275,7 @@ document.addEventListener('pointerlockchange', () => {
 
 document.addEventListener('mousemove', e => {
   if (!locked) return;
-  // Fórmula EXATA do Source Engine (in_mouse.cpp): delta_deg = movement * sensitivity * m_yaw(0.022)
-  const degToRad = Math.PI / 180;
-  const dYaw   = -e.movementX * player.sensitivity * HL2.M_YAW * degToRad;
-  const dPitch = -e.movementY * player.sensitivity * HL2.M_PITCH * degToRad;
-  player.yaw += dYaw;
-  player.pitch = Math.max(-89 * degToRad, Math.min(89 * degToRad, player.pitch + dPitch));
-  swayX = Math.max(-0.025, Math.min(0.025, swayX - e.movementX * 0.00018));
-  swayY = Math.max(-0.020, Math.min(0.020, swayY + e.movementY * 0.00018));
+  applyLook(e.movementX, e.movementY, 1.0);
 });
 
 addEventListener('mousedown', e => {
@@ -145,7 +293,7 @@ addEventListener('mouseup', e => {
 
 addEventListener('keydown', e => {
   keys[e.code] = true;
-  if (!locked) return;
+  if (!isPlaying()) return;
   if (e.code === 'KeyE' && !e.repeat) world.toggleHold(camera, raycaster);
   if (e.code === 'KeyR' && !e.repeat) startReload(pistol, sfx);
   if (e.code === 'KeyT' && !e.repeat) world.spawnDefaultProps();
@@ -155,15 +303,12 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 
-addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+addEventListener('resize', updateViewport);
+addEventListener('orientationchange', () => setTimeout(updateViewport, 120));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', updateViewport);
 
 // ---- HITSCAN DA PISTOLA COM SPREAD EXATO (VECTOR_CONE_1DEGREES .. 6DEGREES) ----
 function firePistolHitscan(spreadDeg) {
-  // Raio sai exatamente do centro da câmera com desvio uniforme dentro do cone
   const halfAngleRad = (spreadDeg * 0.5) * (Math.PI / 180);
   const r = Math.sqrt(Math.random()) * Math.tan(halfAngleRad);
   const theta = Math.random() * Math.PI * 2;
@@ -195,20 +340,26 @@ function firePistolHitscan(spreadDeg) {
 // ---- LOOP PRINCIPAL ----
 let last = performance.now();
 function tick(nowMs) {
+  requestAnimationFrame(tick);
+  if (contextLost) return;
+
   const dt = Math.min(0.05, Math.max(0.001, (nowMs - last) / 1000));
   last = nowMs;
   const now = nowMs / 1000;
 
+  const kbFwd   = (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0);
+  const kbRight = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0);
+
   const input = {
-    forward: (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0),
-    right:   (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0),
-    jump:    !!keys['Space'],
-    duck:    !!(keys['ControlLeft'] || keys['ControlRight'] || keys['KeyC']),
-    sprint:  !!(keys['ShiftLeft'] || keys['ShiftRight']),
+    forward: Math.max(-1, Math.min(1, kbFwd + mobile.state.forward)),
+    right:   Math.max(-1, Math.min(1, kbRight + mobile.state.right)),
+    jump:    !!(keys['Space'] || mobile.state.jump),
+    duck:    !!(keys['ControlLeft'] || keys['ControlRight'] || keys['KeyC'] || mobile.state.duck),
+    sprint:  !!(keys['ShiftLeft'] || keys['ShiftRight'] || mobile.state.sprint),
     walk:    !!(keys['AltLeft'] || keys['AltRight']),
   };
 
-  if (locked) {
+  if (isPlaying()) {
     stepHL2Movement(player, input, dt, world.solids,
       (side, spd) => sfx.footstep(side, spd),
       null,
@@ -217,6 +368,7 @@ function tick(nowMs) {
     updatePistol(pistol, dt, now, player, firePistolHitscan, sfx);
   }
   world.updateWorld(dt, sfx, player, camera);
+  mobile.updateContext({ holding: world.isHolding() });
 
   // Atualiza câmera (posição em metros + ViewPunch)
   const bobY = Math.sin(player.bobPhase * 2) * 0.014 * Math.min(1, Math.hypot(player.vx, player.vz) / 190);
@@ -246,8 +398,8 @@ function tick(nowMs) {
 
   // Atualiza HUD HL2 + telemetria cl_showpos
   const hSpeed = Math.hypot(player.vx, player.vz);
-  healthEl.textContent = String(Math.round(player.health));
-  suitEl.textContent   = String(Math.round(player.suit));
+  healthEl.textContent   = String(Math.round(player.health));
+  suitEl.textContent     = String(Math.round(player.suit));
   ammoClipEl.textContent = String(pistol.clip);
   ammoResEl.textContent  = String(pistol.reserve);
   auxBoxEl.style.opacity = player.aux < 99.5 ? '1' : '0';
@@ -256,20 +408,24 @@ function tick(nowMs) {
     const frac = pistol.clip / PISTOL.CLIP_SIZE;
     crossArcR.style.strokeDashoffset = String(42 * (1 - frac));
   }
-  showposEl.textContent =
-    `vel:  ${hSpeed.toFixed(1).padStart(6)} HU/s  (${player.ducked ? 'DUCK' : player.sprinting ? 'SPRINT' : input.walk ? 'WALK' : 'NORM'})\n` +
-    `pos:  ${player.x.toFixed(0)} ${player.y.toFixed(0)} ${player.z.toFixed(0)} HU\n` +
-    `eye:  ${player.viewHeight.toFixed(0)} HU  |  ground: ${player.onGround ? '1' : '0'}\n` +
-    `cone: ${getPistolSpreadDeg(pistol).toFixed(2)}°  |  sens: ${player.sensitivity.toFixed(2)} (m_yaw 0.022)\n` +
-    `phys: Rapier3D WASM  |  barris: ${world.aliveBarrels()}  |  [E] grab  [T] reset`;
+  if (!isMobile) {
+    showposEl.textContent =
+      `vel:  ${hSpeed.toFixed(1).padStart(6)} HU/s  (${player.ducked ? 'DUCK' : player.sprinting ? 'SPRINT' : input.walk ? 'WALK' : 'NORM'})\n` +
+      `pos:  ${player.x.toFixed(0)} ${player.y.toFixed(0)} ${player.z.toFixed(0)} HU\n` +
+      `eye:  ${player.viewHeight.toFixed(0)} HU  |  ground: ${player.onGround ? '1' : '0'}\n` +
+      `cone: ${getPistolSpreadDeg(pistol).toFixed(2)}°  |  sens: ${player.sensitivity.toFixed(2)} (m_yaw 0.022)\n` +
+      `phys: Rapier3D WASM  |  barris: ${world.aliveBarrels()}  |  [E] grab  [T] reset`;
+  }
 
   renderer.render(scene, camera);
-  requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
 
 window.render_game_to_text = () => JSON.stringify({
+  playing: isPlaying(),
+  isMobile,
   locked,
+  mobilePlaying,
   player: {
     x: +player.x.toFixed(1), y: +player.y.toFixed(1), z: +player.z.toFixed(1),
     speedHU: +Math.hypot(player.vx, player.vz).toFixed(1),

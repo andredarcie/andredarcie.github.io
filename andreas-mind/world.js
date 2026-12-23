@@ -3,7 +3,7 @@ import RAPIER from 'rapier';
 import { HU_TO_M, HL2 } from './source_physics.js';
 
 // Textura procedural estilo Valve Hammer Dev Texture (grade 64 HU / 128 HU)
-function makeDevTexture(bgHex, lineHex, accentHex, label = '') {
+function makeDevTexture(bgHex, lineHex, accentHex, label = '', maxAniso = 4) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const g = c.getContext('2d');
@@ -35,7 +35,7 @@ function makeDevTexture(bgHex, lineHex, accentHex, label = '') {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = Math.min(4, Math.max(1, maxAniso));
   return t;
 }
 
@@ -62,7 +62,7 @@ function makeLabelTexture(text, sub = '') {
   return t;
 }
 
-export async function createHL2World(scene) {
+export async function createHL2World(scene, { maxAnisotropy = 4 } = {}) {
   await RAPIER.init();
   // Gravidade exata do HL2 convertida para metros: -600 * 0.01905 = -11.43 m/s²
   const physWorld = new RAPIER.World({ x: 0, y: -HL2.GRAVITY * HU_TO_M, z: 0 });
@@ -75,9 +75,9 @@ export async function createHL2World(scene) {
   const worldGroup = new THREE.Group();
   scene.add(worldGroup);
 
-  const texGray   = makeDevTexture('#4c5056', '#d0d5dc', '#7f8792', '128 HU');
-  const texOrange = makeDevTexture('#b46224', '#ffe2c2', '#f0a050', 'MEASURE');
-  const texFloor  = makeDevTexture('#393d42', '#9aa2ad', '#5e6570', '');
+  const texGray   = makeDevTexture('#4c5056', '#d0d5dc', '#7f8792', '128 HU', maxAnisotropy);
+  const texOrange = makeDevTexture('#b46224', '#ffe2c2', '#f0a050', 'MEASURE', maxAnisotropy);
+  const texFloor  = makeDevTexture('#393d42', '#9aa2ad', '#5e6570', '', maxAnisotropy);
 
   const matFloor  = new THREE.MeshStandardMaterial({ map: texFloor, roughness: 0.88 });
   const matWall   = new THREE.MeshStandardMaterial({ map: texGray, roughness: 0.85 });
