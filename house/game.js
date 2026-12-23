@@ -15,7 +15,9 @@ import { setupSunlight } from './sunlight.js';
 
 import { createWalker } from './walking.js';
 
-const BUILD = 34;
+import { streetscape, streetAt, streets, hillsideForest } from './street.js';
+
+const BUILD = 37;
 
 // ============================================================
 //  DADOS DA PLANTA  (metros da planta, medidos direto na house.jpeg)
@@ -145,7 +147,7 @@ renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xc9d9e6, 45, 150);           // névoa de distância (a vizinhança some suave no fim da rua)
+scene.fog = new THREE.Fog(0xc9d9e6, 53, 215);           // névoa de distância (a vizinhança some suave no fim da rua)
 
 // FOV pela proporção da tela: ~90° na horizontal, como o olho enxerga um cômodo.
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.05, 300);
@@ -908,6 +910,9 @@ function quad(x0,z0,x1,z1, y00,y10,y01,y11, mat){
 // -1,10 no canto leste -> rampa quase linear ao longo de x.
 const sideY = x => -0.02 - 0.108*x;
 const CALC = 2.00;
+function garageApronY(x,z){
+  return THREE.MathUtils.lerp(lotY(15)+.031,sideY(x)+.01,(z-OPP_Z)/2);
+}
 // Somente o corredor entre o portão e a porta da sala é rebaixado.
 const yard = ROOMS.find(r=>r.k==='yard');
 const entry = {
@@ -932,19 +937,19 @@ const matCalc = std(withSet(T_CONC, { color:0xe4dfd4, roughness:1.0 }));
 // ============================================================
 //  RUA (BUILD 20): leito de 7 m em asfalto gasto (remendos, trincas, manchas
 //  de óleo), sarjetas, guias de 15 cm, calçadas de concreto com juntas nos
-//  dois lados, faixa amarela tracejada. Tudo acompanha o declive (sideY).
+//  dois lados, sem faixa central. Tudo acompanha o declive (sideY).
 // ============================================================
 const roadY = x => sideY(x) - 0.15;
 const ST_Z0 = -9.0, OPP_Z = -11.0;           // borda do leito do outro lado · alinhamento dos lotes da frente
-const RX0 = -34, RX1 = 110;                  // R. São Felipe termina na curva leste (-34) e desce para oeste (+110)
+const RX0 = -17, RX1 = 85;
 const T_ROAD = pbr(TB, 12, (g, gh, gr, s)=>{
-  g.fillStyle = '#4d4c49'; g.fillRect(0,0,s,s);
+  g.fillStyle = '#605d55'; g.fillRect(0,0,s,s);
   gr.fillStyle = gray(220); gr.fillRect(0,0,s,s);
   blotches(g, s, 60, 0.02, 0.10, ()=> gray(rnd(40,95), rnd(0.10,0.25)));
   for(let i=0;i<12;i++){                                     // remendos
     const x = Math.random()*s, y = Math.random()*s, w = rnd(0.03,0.12)*s, h = rnd(0.03,0.09)*s, v = Math.random() < 0.5 ? 50 : 84;
     wrapRect(s, x, y, w, h, (X,Y,W,Hh)=>{
-      g.fillStyle = gray(v, 0.9); g.fillRect(X,Y,W,Hh);
+      g.fillStyle = gray(v, .27); g.fillRect(X,Y,W,Hh);
       gh.strokeStyle = gray(50); gh.lineWidth = 2*px(s); gh.strokeRect(X,Y,W,Hh);
     });
   }
@@ -952,7 +957,7 @@ const T_ROAD = pbr(TB, 12, (g, gh, gr, s)=>{
   specks(gh, s, 48000, 0.4*px(s), 1.3*px(s), ()=> gray(rnd(60,210), 0.5));
   for(let i=0;i<30;i++){                                     // trincas
     let x = Math.random()*s, y = Math.random()*s;
-    g.strokeStyle = 'rgba(20,20,22,.7)'; gh.strokeStyle = gray(10);
+    g.strokeStyle = 'rgba(20,20,22,.31)'; gh.strokeStyle = gray(10);
     g.lineWidth = gh.lineWidth = rnd(1, 2.5)*px(s);
     g.beginPath(); gh.beginPath(); g.moveTo(x,y); gh.moveTo(x,y);
     for(let k=0;k<8;k++){ x += rnd(-30,30)*px(s); y += rnd(-30,30)*px(s); g.lineTo(x,y); gh.lineTo(x,y); }
@@ -967,7 +972,7 @@ const T_SIDE = pbr(TS, 1.5, (g, gh, gr, s)=>{
   specks(g, s, 5000, 0.5, 1.4*px(s)*2, ()=> gray(rnd(100,190), 0.35));
   specks(gh, s, 5000, 0.5, 1.4*px(s)*2, ()=> gray(rnd(40,220), 0.5));
   const j = Math.max(2, 5*px(s)*2);                          // junta de dilatação a cada 1,50
-  g.fillStyle = 'rgba(70,66,60,.75)'; g.fillRect(0,0,s,j); g.fillRect(0,0,j,s);
+  g.fillStyle = 'rgba(70,66,60,.43)'; g.fillRect(0,0,s,j); g.fillRect(0,0,j,s);
   gh.fillStyle = gray(20); gh.fillRect(0,0,s,j); gh.fillRect(0,0,j,s);
   blotches(g, s, 8, 0.03, 0.1, ()=> 'rgba(60,55,45,.12)');
 }, 2.0, false);
@@ -984,42 +989,70 @@ const T_GATE = pbr(TS, 1.0, (g, gh, gr, s)=>{
   }
 }, 2.5, false);
 const decal = m => Object.assign(m, { polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2 });
-const matSide   = std(withSet(T_SIDE, { roughness:0.95 }));
+const matSide   = std(withSet(T_SIDE, {color:0xc3bdb3,roughness:0.95}));
 const matCurb   = std(withSet(T_CONC, { color:0xdcd7cd, roughness:1.0, side:THREE.DoubleSide }));
 const matRoad   = std(withSet(T_ROAD, { roughness:1.0 }));
 const matGutter = decal(std(withSet(T_CONC, { color:0xc2bdb2, roughness:1.0 })));
-const matPaint  = decal(std({ color:0xd5ae3a, roughness:0.75 }));
+
 const flat = (x0,z0,x1,z1,yf,mat)=> quad(x0,z0,x1,z1, yf(x0),yf(x1),yf(x0),yf(x1), mat);
-flat(RX0,-CALC, RX1,0, sideY, matSide);                                        // nossa calçada
-flat(RX0,OPP_Z, RX1,ST_Z0, sideY, matSide);                                    // calçada da frente
-quad(RX0,-CALC-0.001, RX1,-CALC-0.001, sideY(RX0),sideY(RX1),roadY(RX0),roadY(RX1), matCurb);   // guias
-quad(RX0,ST_Z0+0.001, RX1,ST_Z0+0.001, sideY(RX0),sideY(RX1),roadY(RX0),roadY(RX1), matCurb);
-flat(RX0,ST_Z0, RX1,-CALC, roadY, matRoad);                                    // asfalto
-flat(RX0,-CALC-0.30, RX1,-CALC, x=> roadY(x)+0.002, matGutter);                // sarjetas
-flat(RX0,ST_Z0, RX1,ST_Z0+0.30, x=> roadY(x)+0.002, matGutter);
-// Esquina leste (R. São Simão Pedro) virando para +Z e conectando à R. das Sennas nos fundos (z 36..43)
-flat(-34,-11, -26,44, roadY, matRoad);
-flat(-34,36, 90,43, roadY, matRoad);
+// Poeira acumulada ao longo da sarjeta. Largura variável e grãos em escala de centímetros.
+function gutterDust(){
+  const c=cnv(2048,128), g=c.getContext('2d'), pixels=g.createImageData(c.width,c.height);
+  let seed=2389;
+  const noise=()=> (seed=seed*16807%2147483647)/2147483647;
+  for(let x=0;x<c.width;x++){
+    const t=x/c.width*Math.PI*2;
+    const spread=27+11*Math.sin(3*t)+7*Math.sin(8*t)+4*Math.sin(27*t)+3*Math.cos(53*t)+noise()*9;
+    for(let y=0;y<128;y++){
+      const i=4*(y*c.width+x),grain=noise(),v=122+grain*101;
+      const fade=Math.max(0,1-y/(spread*(1+noise()*.94)));
+      pixels.data.set([v,v*.89,v*.71,fade*(65+grain*134)],i);
+    }
+  }
+  g.putImageData(pixels,0,0);
+  const map=tex(c,true);
+  map.wrapT=THREE.ClampToEdgeWrapping;
+  return std({map,roughness:1,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+}
+const dust=gutterDust();
+for(const {z} of streets){
+  const a=z-3.5,b=z+3.5;
+  flat(RX0,a,RX1,b,roadY,matRoad);
+  for(const [edge,sign] of [[a,-1],[b,1]]){
+    flat(RX0,Math.min(edge,edge+sign*2),RX1,Math.max(edge,edge+sign*2),sideY,matSide);
+    quad(RX0,edge,RX1,edge,sideY(RX0),sideY(RX1),roadY(RX0),roadY(RX1),matCurb);
+    flat(RX0,Math.min(edge,edge-sign*.26),RX1,Math.max(edge,edge-sign*.26),x=>roadY(x)+.003,matGutter);
+    if(z===-5.5){
+      const strip=flat(RX0,Math.min(edge,edge-sign*1.28),RX1,Math.max(edge,edge-sign*1.28),x=>roadY(x)+.006,dust);
+      const {position,uv}=strip.geometry.attributes;
+      for(let i=0;i<4;i++)uv.setXY(i,position.getX(i)/(sign>0?18:21),1-Math.abs(position.getZ(i)-edge)/1.28);
+    }
+  }
+}
+streetscape({world,road:matRoad,curb:matCurb,paving:matSide,gutter:matGutter,soil:std(withSet(T_GROUND,{color:0xe2c584,roughness:1})),sideY,roadY});
 // Serras e pastos ondulados reais de Divinolândia ao redor do bairro (com textura de pasto + relevo suave)
+function terrainHeight(x,z){
+  const inTownX = Math.max(0, Math.abs(x - 16) - 44);
+  const inTownZ = Math.max(0, Math.abs(z - 14) - 36);
+  const d = Math.hypot(inTownX, inTownZ);
+  const blend = Math.min(1, Math.max(0, d-42) / 39);
+  const wave = Math.sin(x*0.028 + 0.7)*Math.cos(z*0.024 - 0.4)*8.5
+             + Math.sin(x*0.062 - z*0.048)*3.8
+             + Math.cos(x*0.017 + z*0.021)*10.0;
+  // A mata (-X) sobe suavemente e de forma orgânica atrás da curva da R. São Simão Pedro
+  const baseY=sideY(Math.max(-54,Math.min(99,x)))-.54;
+  const ridge=THREE.MathUtils.smoothstep(x,104,153)*(13+wave*.46)+THREE.MathUtils.smoothstep(x,142,184)*(12+wave*.51);
+  return baseY+ridge+blend*blend*(3+Math.max(0,wave)*.42)+THREE.MathUtils.smoothstep(-x,57,96)*(6+wave*.33);
+}
 (function buildDivinolandiaHills(){
-  const g = new THREE.PlaneGeometry(360, 360, 72, 72);
+  const g = new THREE.PlaneGeometry(400,400,80,80);
   g.rotateX(-Math.PI/2);
   const p = g.attributes.position, uv = g.attributes.uv, col = [];
   const c = new THREE.Color();
   for(let i = 0; i < p.count; i++){
     const x = p.getX(i), z = p.getZ(i);
     uv.setXY(i, x * 0.08, z * 0.08);
-    const inTownX = Math.max(0, Math.abs(x - 16) - 44);
-    const inTownZ = Math.max(0, Math.abs(z - 14) - 36);
-    const d = Math.hypot(inTownX, inTownZ);
-    const blend = Math.min(1, d / 58);
-    const wave = Math.sin(x*0.028 + 0.7)*Math.cos(z*0.024 - 0.4)*8.5
-               + Math.sin(x*0.062 - z*0.048)*3.8
-               + Math.cos(x*0.017 + z*0.021)*10.0;
-    // Pasto leste (-X) sobe suavemente e de forma orgânica atrás da curva da R. São Simão Pedro
-    const eastSlope = x < -36 ? Math.min(8.5, (-36 - x) * 0.11) * (0.7 + 0.3 * Math.sin(z * 0.055 + 0.5)) : 0;
-    const baseY = sideY(Math.max(-36, Math.min(80, x))) - 0.52;
-    const h = baseY + blend * blend * (7.5 + Math.max(0, wave)) + eastSlope;
+    const h=terrainHeight(x,z);
     p.setY(i, h);
     const n = 0.5 + 0.5 * Math.sin(x*0.085 + z*0.065) * Math.cos(x*0.04 - z*0.05);
     c.setHSL(0.24 + n*0.045, 0.28 + n*0.14, 0.34 + n*0.10);
@@ -2394,7 +2427,7 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
   const pave = std(withSet(T_CONC, { color:0xd2cdc2, roughness:1.0 }));
   const lawn = std(withSet(T_GROUND, { roughness:1.0 }));
 
-  const scrubSoil = std(withSet(T_GROUND, { color:0xafa07a, roughness:1.0 }));
+  const scrubSoil = std(withSet(T_CONC,{color:0xb59a79,roughness:1}));
   // Textura de blocos de concreto cinza aparente (3 fiadas) para a muretinha dos terrenos vazios.
   const blockGray = (()=>{
     const c = cnv(256, 128), g = c.getContext('2d');
@@ -2439,7 +2472,7 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
     }
     return std({ map: tex(c, true, 0.85), roughness: 0.72 });
   })();
-  const terracottaWall = std(withSet(T_EXT, { color:0xb85c52, roughness:0.94, aoMap:null }));
+  const terracottaWall = std(withSet(T_EXT, { color:0xb76762, roughness:0.94, aoMap:null }));
   const peachWall  = std(withSet(T_EXT,   { color:0xe8d3b8, roughness:0.94, aoMap:null }));
   const creamWall  = std(withSet(T_EXT,   { color:0xeee8dc, roughness:0.94, aoMap:null }));
   const oldGrayWall= std(withSet(T_MURO,  { color:0xa8a39a, roughness:0.97, aoMap:null }));
@@ -2456,6 +2489,7 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
     g.fillText(num, 64, 34);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.12), std({ map: tex(c, true), roughness: 0.4 }));
     m.position.set(x, y, z); m.rotation.y = rotY;
+    m.scale.x=-1;
     m.userData.noMerge = true;
     world.add(m);
   };
@@ -2466,7 +2500,28 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
     const za = zs, zb = zs + dz * 20;
     const zMin = Math.min(za, zb), zMax = Math.max(za, zb);
     const y0 = sideY(x0) + 0.04, y1 = sideY(x1) + 0.04;
-    quad(x0, zMin, x1, zMax, y0, y1, y0 - 0.45, y1 - 0.45, scrubSoil);
+    if(x0===-14)flat(x0,-2,x1,0,x=>sideY(x)+.009,scrubSoil);
+    const top=dz>0?0:.45;
+    quad(x0,zMin,x1,zMax,y0-top,y1-top,y0-.45+top,y1-.45+top,scrubSoil);
+    // Touceiras de capim seco, com maior densidade junto à mureta.
+    const blades=[],colors=[],tint=new THREE.Color();
+    for(let i=0;i<w*(HQ?660:205);i++){
+      const x=range(x0,x1),v=.19+19.75*R()**1.4,z=zs+dz*v,y=sideY(x)+.03-.45*v/20;
+      const patch=.47+.2*Math.sin(.64*x+.44*z)+.14*Math.cos(1.43*x-z*.52)+.19*R();
+      const h=(.05+patch**2*.51)*range(.55,1.35);
+      tint.setHSL(.105+.13*patch,range(.26,.52),range(.29,.52));
+      for(let j=0;j<4;j++){
+        const a=j*1.59+i,dx=.018*Math.cos(a),dd=.018*Math.sin(a);
+        blades.push(x-dx,y,z-dd,x+dx,y,z+dd,x+.063+dd*6,y+h*range(.56,1),z-dx*5);
+        for(const k of [.32,.4,1.12])colors.push(tint.r*k,tint.g*k,tint.b*k);
+      }
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(blades,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    geo.computeVertexNormals();
+    const grass=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
+    grass.userData.noMerge=true;grass.receiveShadow=true;world.add(grass);
     // Muretinha contínua de blocos cinza (~40 cm acima da calçada) seguindo o declive exato da rua
     const len = Math.hypot(w, y1 - y0);
     const ang = Math.atan2(y1 - y0, w);
@@ -2476,7 +2531,14 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
     curb.castShadow = true; curb.receiveShadow = true;
     world.add(curb);
     const dens = HQ ? 0.65 : 0.35;
-    const count = Math.round(w * 1.4);
+    const count = Math.round(w * .86);
+    if(x0===-14){
+      for(let i=0;i<62;i++){
+        const x=range(-13.92,-.18),z=range(.25,2.65);
+        if(x<-7 && i%3)continue;
+        clump(x,sideY(x)+.028-.0225*z,z,range(.19,.68),range(.15,.49));
+      }
+    }
     for(let i = 0; i < count; i++){
       const lx = x0 + range(0.5, w - 0.5), lz = zs + dz * range(0.8, 17.5);
       const u = (lx - x0) / w;
@@ -2486,14 +2548,16 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
     }
   }
 
-  // lote em x0..x0+10; rua no alinhamento zs; o lote cresce na direção dz (+1/-1)
+  // As fachadas são definidas numa grade de 10 unidades, escalada à testada do lote.
   function lot(x0, zs, dz, opt){
-    const gy = lotY(x0 + 5);
-    const lowY = Math.min(sideY(x0), sideY(x0+10)) - 0.6;
+    const width=opt.width??10;
+    const X=u=>x0+u*width/10;
+    const gy = lotY(X(5));
+    const lowY = sideY(X(10))-.6;
     // caixa em coordenadas do lote: u = 0..10 (x), v = 0..20 (da rua pra dentro)
     const B = (u0,u1,v0,v1,y0,y1,mat,r)=>{
       const za = zs + dz*v0, zb = zs + dz*v1;
-      return box(x0+(u0+u1)/2, (y0+y1)/2, (za+zb)/2, u1-u0, y1-y0, Math.abs(zb-za), mat, false, r);
+      return box(X((u0+u1)/2), (y0+y1)/2, (za+zb)/2, X(u1)-X(u0), y1-y0, Math.abs(zb-za), mat, false, r);
     };
     // ---- casa ----
     const depth = opt.depth || range(9.5, 13.0);
@@ -2515,23 +2579,32 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
     // telhado de duas águas ou platibanda moderna
     const zA = Math.min(zs+dz*v0, zs+dz*v1), zB = Math.max(zs+dz*v0, zs+dz*v1);
     const zc = (zA+zB)/2, OV = 0.55;
-    if(opt.lowHouse){
+    if(opt.longEaves){
+      // A cumeeira acompanha a divisa comprida e o beiral fica de frente para o terreno.
+      const left=X(ua)-.39,right=X(ub)+.55,center=(left+right)/2;
+      const first=world.children.length;
+      pitchedRoof(-zB-.48,-zA+.44,left,right,center,gy+hh+PITCH*(center-left),
+        [-zA,-zB].map(x=>({x,za:X(ua),zb:X(ub)})),gy+hh,gableMat);
+      const turn=new THREE.Matrix4().makeRotationY(Math.PI/2);
+      for(let i=first;i<world.children.length;i++)world.children[i].applyMatrix4(turn);
+      B(ub+.49,ub+.57,v0-.44,v1+.48,gy+hh-.115,gy+hh+.032,creamWall,.005);
+    }else if(opt.lowHouse){
       // Casa #156: platibanda limpa creme + telhado baixo recuado (altura quase rente ao nosso muro).
       B(ua, ub, v0, v1, gy+hh, gy+hh+0.34, creamWall, 0.004);
       B(ua+0.25, ub-0.25, v0+0.3, v1-0.3, gy+hh+0.12, gy+hh+0.38, matRoof, 0);
       // Friso horizontal e janelinha estreita na fachada lateral encostada no nosso muro
       B(0.16, 0.22, v0+0.4, v0+1.3, gy+hh-0.55, gy+hh-0.22, nGlass, 0);
     } else {
-      pitchedRoof(x0+Math.max(0.2, ua-OV), x0+Math.min(9.8, ub+OV), zA-OV, zB+OV, zc, gy+hh+PITCH*(zc-zA),
-        [{x:x0+ua-0.003, za:zA, zb:zB}, {x:x0+ub+0.003, za:zA, zb:zB}], gy+hh, gableMat);
+      pitchedRoof(X(Math.max(0.2, ua-OV)), X(Math.min(9.8, ub+OV)), zA-OV, zB+OV, zc, gy+hh+PITCH*(zc-zA),
+        [{x:X(ua)-0.003, za:zA, zb:zB}, {x:X(ub)+0.003, za:zA, zb:zB}], gy+hh, gableMat);
     }
     // ---- esquadrias: marco + vidro escuro + encontro das folhas + peitoril ----
     const fr = opt.frameMat || pick(FRAMES);
     const win = (face, a, y0, w, h, isDoor)=>{
       let x, z, nx = 0, nz = 0;
-      if(face === 'front'){ x = x0 + a; z = zs + dz*v0; nz = -dz; }
-      else if(face === 'back'){ x = x0 + a; z = zs + dz*v1; nz = dz; }
-      else { z = zs + dz*a; x = x0 + (face === 'left' ? ua : ub); nx = face === 'left' ? -1 : 1; }
+      if(face === 'front'){ x=X(a); z=zs+dz*v0; nz=-dz; }
+      else if(face === 'back'){ x=X(a); z=zs+dz*v1; nz=dz; }
+      else { z=zs+dz*a; x=X(face==='left'?ua:ub); nx=face==='left'?-1:1; }
       const put = (off, ww, h2, th, yb, mat)=>{
         if(nz) box(x, yb+h2/2, z + nz*off, ww, h2, th, mat, false, 0.004);
         else   box(x + nx*off, yb+h2/2, z, th, h2, ww, mat, false, 0.004);
@@ -2559,13 +2632,14 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
       }
     }
     for(let v = v0+2.5; v < v1-1.0; v += 3.2){
-      win(gapL ? 'left' : 'right', v, gy+1.1, 1.0, 1.0);
+      if(opt.longEaves)win('right',v,gy+1.87,1.24,.57);
+      else win(gapL ? 'left' : 'right', v, gy+1.1, 1.0, 1.0);
       if(two) win(gapL ? 'left' : 'right', v, gy+3.95, 1.0, 1.0);
     }
     win('back', ua+2.0, gy+1.0, 1.20, 1.10); win('back', ub-2.0, gy+1.6, 0.60, 0.50);
     // ---- muro da frente com portão da garagem e social ----
     const mh = opt.mh || range(1.95, 2.25);
-    const low = opt.lowFence !== undefined ? opt.lowFence : R() < 0.28;
+    const low = opt.lowFence ?? false;
     const gate = opt.gateMat || pick(GATES);
     const gL = opt.gL !== undefined ? opt.gL : R() < 0.5;
     const holes = opt.holes || (gL ? [[0.4, 4.4], [5.4, 6.4]] : [[3.2, 4.2], [5.4, 9.4]]);
@@ -2574,13 +2648,27 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
       if(a - cu > 0.01){
         if(low){
           B(cu, a, 0, 0.19, lowY, gy+1.15, mm, 0.006);
-          B(cu, a, 0.07, 0.12, gy+1.15, gy+mh, gate, 0.004);
+          for(let t=cu+.04;t<a;t+=.12)B(t,t+.023,.073,.101,gy+1.15,gy+mh,gate,0);
+          B(cu,a,.062,.11,gy+mh-.05,gy+mh,gate,.002);
         } else B(cu, a, 0, 0.19, lowY, gy+mh, mm, 0.006);
         B(cu, a, -0.015, 0.205, gy+(low ? 1.15 : mh), gy+(low ? 1.19 : mh+0.04), MUROS[2], 0.006);
       }
       if(b > a){
         B(a, b, 0, 0.19, lowY, gy, mm, 0);
-        if(opt.horizGate){
+        if(opt.openGarage && b-a>3){cu=b;continue;}
+        if(opt.stonePillar && b-a<2){
+          // Folha social entreaberta para dentro, com chapa inferior e barras.
+          const angle=.86;
+          const panel=(u,y,w,h)=>{
+            const part=box(X(a)+u*Math.cos(angle),gy+y,zs-.11-u*Math.sin(angle),w,h,.048,whiteMetal,false,.004);
+            part.rotation.y=angle;
+          };
+          panel(.57,.55,1.12,.86);
+          for(const y of [.13,1,2.28])panel(.57,y,1.13,.054);
+          for(const u of [.036,1.105])panel(u,1.22,.058,2.23);
+          for(let j=1;j<9;j++)panel(.036+.118*j,1.63,.022,1.28);
+          B(.94,2.31,.05,1.72,gy,gy+.103,creamWall,.005);
+        }else if(opt.horizGate){
           // Portão branco de ripas horizontais (como o #156 ao lado da nossa casa!)
           const gh = Math.min(2.2, mh + 0.04);
           B(a, a + 0.09, 0.06, 0.12, gy, gy + gh, whiteMetal, 0.004);
@@ -2592,7 +2680,7 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
           }
         } else if(opt.barGate){
           // Portão branco de grades verticais vazadas (como o #167 em frente na R. São Felipe!)
-          const gh = Math.min(2.2, mh + 0.04);
+          const gh = opt.stonePillar?2.34:Math.min(2.2,mh+.04);
           B(a, b, 0.06, 0.12, gy, gy + 0.34, whiteMetal, 0.004);
           B(a, b, 0.06, 0.12, gy + gh - 0.22, gy + gh, whiteMetal, 0.004);
           B(a, a + 0.10, 0.06, 0.12, gy, gy + gh, whiteMetal, 0.004);
@@ -2602,8 +2690,12 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
             const u = a + ((b - a) * k) / bars;
             B(u - 0.016, u + 0.016, 0.075, 0.105, gy + 0.34, gy + gh - 0.22, whiteMetal, 0.002);
           }
-          // Detalhe assimétrico de chapa branca no canto superior esquerdo do portão largo (#167)
-          if(b - a > 4.0) B(a + 0.10, a + 1.05, 0.065, 0.115, gy + gh - 0.85, gy + gh - 0.22, whiteMetal, 0.002);
+          if(opt.stonePillar && b-a>4){
+            B(b-1.08,b-.09,.062,.119,gy+.33,gy+1.04,whiteMetal,.005);
+            B(a,b,-.03,.02,gy+gh,gy+gh+.09,whiteMetal,.004);
+          }
+          // Chapa superior oposta à chapa inferior.
+          if(opt.stonePillar && b-a>4) B(a + 0.10, a + 1.05, 0.065, 0.115, gy + gh - 0.85, gy + gh - 0.22, whiteMetal, 0.002);
         } else {
           B(a, b, 0.07, 0.12, gy, gy+Math.min(2.2, mh+0.05), gate, 0.004);
         }
@@ -2614,33 +2706,68 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
       // Pilar largo de pedra bege entre o portão social (direita) e o portão de garagem (esquerda) da #167 + rampa cinza-escuro.
       const px0 = opt.pillarX !== undefined ? opt.pillarX : 2.35;
       B(px0, px0 + 1.05, -0.04, 0.26, gy, gy+2.68, beigeStone, 0.006);
+      // Varanda coberta, viga e nicho envidraçado da entrada.
+      B(.14,9.89,.12,4.22,gy+2.91,gy+3.012,creamWall,.007);
+      B(3.38,9.91,-.04,.38,gy+2.83,gy+3.12,mm,.006);
+      B(.01,3.4,.004,.366,gy+2.84,gy+3.11,creamWall,.004);
+      B(2.26,3.64,-.068,.32,gy+2.48,gy+3.64,beigeStone,.006);
+      B(.04,9.93,-.114,.04,gy+2.38,gy+2.49,whiteMetal,.004);
+      B(2.44,3.35,-.075,-.047,gy+.46,gy+2.38,nGlass,.004);
+      B(2.44,3.35,-.24,.02,gy+.47,gy+.53,beigeStone,.002);
+      cyl(.11,.076,.205,14,creamWall,X(2.9),gy+.635,zs+.159);
+      clump(X(2.9),gy+.732,zs+.163,.49,.204);
+      B(2.44,3.35,-.282,-.269,gy+.53,gy+2.38,greenGlass,0);
+      B(3.41,3.61,-.067,.19,gy,gy+2.44,whiteMetal,.005);
+      B(9.38,9.6,-.067,.19,gy,gy+2.44,whiteMetal,.005);
+      B(.82,1.03,-.067,.19,gy,gy+2.44,whiteMetal,.005);
+      B(9.57,9.88,.04,.35,gy+2.4,gy+2.9,mm,.005);
+      B(6.2,6.31,.04,.13,gy+2.42,gy+2.94,matMetal,.005);
+      cyl(.074,.134,.145,12,matBronze,X(6.25),gy+2.665,zs+.081);
+      for(const y of [.38,2.104])B(3.69,9.31,.034,.072,gy+y,gy+y+.042,whiteMetal,.002);
       const darkConc = std(withSet(T_CONC, { color: 0x6c7175, roughness: 0.92 }));
-      flat(x0, zs, x0 + 10, zs + 2.0, x => sideY(x) + 0.015, darkConc);
+      // Cunha de acesso entre a soleira horizontal e a calçada em declive.
+      const ramp=new THREE.PlaneGeometry(10,2,16,8);
+      ramp.rotateX(-Math.PI/2);
+      const {position,uv}=ramp.attributes;
+      for(let i=0;i<position.count;i++){
+        const x=x0+5+position.getX(i),v=1+position.getZ(i);
+        position.setXYZ(i,x,THREE.MathUtils.lerp(gy,sideY(x),v/2)+.013,zs+v);
+        uv.setXY(i,x,zs+v);
+      }
+      ramp.computeVertexNormals();
+      const driveway=new THREE.Mesh(ramp,darkConc);
+      driveway.receiveShadow=true;world.add(driveway);
+      quad(x0+10,zs,x0+10,zs+2,gy,gy,sideY(x0+10),sideY(x0+10),matCurb);
+      B(3.58,9.48,.38,4.22,gy+2.887,gy+2.91,matDark,0);
+      B(3.58,9.48,4.13,4.16,gy,gy+2.64,oldGrayWall,0);
+      B(2.36,3.54,-.096,-.084,gy,gy+.47,mm,0);
+      B(2.36,3.54,-.096,-.084,gy+2.39,gy+2.59,mm,0);
     }
     // ---- divisas ----
     if(!opt.noLeft) B(0, 0.2, 0.19, 19.8, lowY, gy+2.2, mm, 0);
     if(opt.back)    B(0, 10, 19.8, 20, lowY, gy+2.2, mm, 0);
+    if(opt.longEaves){
+      B(9.82,10,.18,19.8,lowY,gy+1.62,peachWall,.004);
+      B(9.79,10.03,.18,19.8,gy+1.62,gy+1.67,creamWall,.004);
+    }
     // ---- plantas: arbustos no recuo, árvore no fundo ----
     const dens = HQ ? 0.6 : 0.35;
-    shrub(x0 + range(1.0, 3.0), zs + dz*1.1, range(0.30, 0.45), gy, dens);
-    shrub(x0 + range(6.5, 9.0), zs + dz*1.2, range(0.28, 0.42), gy, dens);
+    shrub(X(range(1.0, 3.0)), zs + dz*1.1, range(0.30, 0.45), gy, dens);
+    shrub(X(opt.openGarage ? range(.7, 1.25) : range(6.5, 9.0)), zs + dz*1.2, range(0.28, 0.42), gy, dens);
     if(opt.grove){
       // Bosque denso de árvores altas atrás da casa bege isolada na curva leste.
       for(const [ox, oz, h] of [[2.5, 16.5, 6.2], [5.8, 17.8, 7.0], [8.5, 16.2, 5.8], [1.2, 19.2, 6.5]]){
-        tree(x0 + ox, zs + dz*oz, h, gy, 0.75);
+        tree(X(ox), zs + dz*oz, h, gy, 0.75);
       }
     } else if(HQ && v1 + 3.0 < 19.0 && R() < 0.55){
-      tree(x0 + range(2.5, 7.5), zs + dz*(v1 + range(2.0, 3.5)), range(3.5, 5.0), gy, 0.5);
+      tree(X(range(2.5, 7.5)), zs + dz*(v1 + range(2.0, 3.5)), range(3.5, 5.0), gy, 0.5);
     }
   }
 
   // ---- RUA SÃO FELIPE (Divinolândia - SP): lado da nossa casa (sul, zs = 0, dz = +1) ----
-  // x=-16..0 (~1,6 a 2 lotes): SÓ TERRA/CAPIM com muretinha de blocos cinza na calçada!
-  emptyLot(-16, 0, 1, 16);
-  // x=-26..-16: casa isolada bege-pêssego com telhado cerâmico e bosque denso atrás
-  lot(-26, 0, 1, { wallMat: peachWall, muroMat: peachWall, gateMat: GATES[1], two: false, hh: 3.1, depth: 11.0, gapL: false, back: true, grove: true });
-  // x=-34..-26: mais terra/mato aberto até a esquina da R. São Simão Pedro!
-  emptyLot(-34, 0, 1, 8);
+  // Entre a casa e a última térrea da subida ficam cerca de 14 m livres.
+  emptyLot(-14,0,1,14);
+  lot(-24,0,1,{wallMat:peachWall,muroMat:peachWall,gateMat:GATES[1],two:false,hh:3.28,depth:11,gapL:false,back:true,grove:true,lowFence:false,longEaves:true});
   // x=10..20: casa #156 (vizinha da churrasqueira — térrea moderna creme de platibanda baixa + portão branco horizontal)
   lot(10, 0, 1, { noLeft: true, back: true, lowHouse: true, wallMat: creamWall, muroMat: creamWall, gateMat: whiteMetal, horizGate: true, gL: true, depth: 12.2 });
   // Pilar cinza #156 com plaquinha "156" + calçada cerâmica bege + árvore jovem frondosa + lixeirinha branca aramada
@@ -2651,7 +2778,8 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
     const beigeTile = std(withSet(T_CONC, { color: 0xd9c6a3, roughness: 0.85 }));
     flat(10, -CALC, 20, 0, x => sideY(x) + 0.012, beigeTile);
     box(13.0, sideY(13.0) + 0.015, -1.35, 0.78, 0.024, 0.78, matSoil, false, 0);
-    tree(13.0, -1.35, 4.3, sideY(13.0), 1.55);
+    tree(13.0,-1.35,4.3,sideY(13.0),1.55);
+    for(const [x,z] of [[13,-1.35],[21.2,-9.8],[25.9,-1.2]])addCollider(x-.12,x+.12,z-.12,z+.12);
     // Lixeirinha branca aramada (cesto vazado de barras finas, como na foto real da #156)
     const bx = 10.7, by = sideY(bx), bz = -1.42;
     cyl(0.018, 0.018, 0.92, 8, whiteMetal, bx, by + 0.46, bz);
@@ -2666,34 +2794,55 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
       box(bx + k * 0.10, by + 1.04, bz + 0.16, 0.012, 0.24, 0.012, whiteMetal, false, 0);
     }
   }
-  // x=20..30: casa com telhado claro/bege (visível no satélite) + casas descendo a ladeira
-  lot(20, 0, 1, { back: true, two: false, wallMat: creamWall, muroMat: creamWall, gateMat: whiteMetal });
-  for(const x0 of (HQ ? [30, 40, 50] : [30])) lot(x0, 0, 1, { back: true, two: false });
+  // Limites aproximados na imagem aérea, medidos a partir do lote marcado.
+  lot(20,0,1,{width:8,back:true,two:false,wallMat:peachWall,horizGate:true});
+  lot(28,0,1,{width:8,back:true,two:false,wallMat:creamWall,muroMat:creamWall,gateMat:whiteMetal});
+  emptyLot(36,0,1,8);
+  for(const x of [44,52,68,81])lot(x,0,1,{width:x===81?7:8,back:true,two:false});
+  emptyLot(60,0,1,8);
+  emptyLot(76,0,1,5);
 
   // ---- RUA SÃO FELIPE: outro lado da rua (norte, zs = OPP_Z, dz = -1) ----
   // x=0..10: casa #167 bem em frente — portão largo de garagem à esquerda, pilar de pedra bege, portão social, plaquinha "167" e parabólica!
   lot(0, OPP_Z, -1, {
     wallMat: terracottaWall, muroMat: terracottaWall, gateMat: whiteMetal, barGate: true,
     holes: [[1.0, 2.2], [3.6, 9.4]], pillarX: 2.4,
-    two: false, mh: 2.20, stonePillar: true, depth: 10.5
+    two:false,mh:2.4,stonePillar:true,v0:4.2,depth:9,hh:3.36
   });
   {
     const gy167 = lotY(5);
-    housePlaque('167', 0.52, gy167 + 1.72, OPP_Z + 0.02, 0);
+    housePlaque('167',.52,gy167+2.19,OPP_Z+.021,0);
     // Antena parabólica branca no telhado da #167 (visível na foto real!)
-    cyl(0.018, 0.018, 0.55, 8, matMetal, 3.8, gy167 + 4.35, OPP_Z - 5.2);
+    cyl(.018,.018,.92,8,matMetal,3.8,gy167+4.16,OPP_Z-5.2);
     const dish = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 10, 0, Math.PI*2, 0, Math.PI*0.42), whiteMetal);
     dish.position.set(3.8, gy167 + 4.65, OPP_Z - 5.2);
     dish.rotation.set(0.95, 0.4, 0);
     dish.userData.noMerge = true;
     world.add(dish);
   }
-  // x=-10..0: sobrado bege-creme com sacada coberta de vidro verde e muro de cerâmica com círculos + gradil branco
-  lot(-10, OPP_Z, -1, { wallMat: peachWall, muroMat: circleTile, gateMat: whiteMetal, barGate: true, two: true, balcony: true, lowFence: true, mh: 2.25, gL: false, depth: 11.5 });
+  // Lote de esquina em frente ao terreno vazio: sobrado bege-creme com sacada coberta de vidro verde e muro de cerâmica com círculos + gradil branco
+  lot(-16, OPP_Z, -1, { width:16, holes:[[2.14,2.94],[3.32,6.47]], hh:5.45, wallMat: peachWall, muroMat: circleTile, gateMat: whiteMetal, barGate: true, two: true, balcony: true, lowFence: true, mh: 2.25, gL: false, depth: 11.5 });
   // x=10..20: casa à esquerda de #167 com muro cinza envelhecido + caixinha amarela de luz + poste norte + cipreste denso
-  lot(10, OPP_Z, -1, { wallMat: creamWall, muroMat: oldGrayWall, gateMat: GATES[1], two: false, mh: 2.05, gL: true, depth: 10.5 });
+  lot(10,OPP_Z,-1,{wallMat:creamWall,muroMat:oldGrayWall,gateMat:GATES[1],two:false,mh:2.05,
+    holes:[[3.35,4.32],[5.55,9.54]],openGarage:true,v0:5.05,depth:10.5});
   {
     const cy = lotY(11.3), syN = sideY(10.2);
+    for(const dx of [-.67,.12,.83]){
+      for(let j=0;j<5;j++){
+        const r=.52-.086*j;
+        leaves(11.84+dx*(1+j*.08),cy+2.25+.54*j,OPP_Z-.95,r,.68,r,HQ?410:175,.17,.29,.19);
+      }
+    }
+    // Escurecimento irregular do reboco sob a capa do muro.
+    const canvas=cnv(512,256),ctx=canvas.getContext('2d');
+    for(let i=0;i<850;i++){
+      const x=range(0,512),h=range(16,84)*(.9+.4*Math.cos(x*.12));
+      const grad=ctx.createLinearGradient(0,0,0,h);
+      grad.addColorStop(0,'#291f17aa');grad.addColorStop(1,'#493f2400');
+      ctx.fillStyle=grad;ctx.fillRect(x,0,range(.4,3.1),h);
+    }
+    const stain=new THREE.Mesh(new THREE.PlaneGeometry(3.16,2),std({map:tex(canvas,true),transparent:true,depthWrite:false}));
+    stain.position.set(11.6,lotY(15)+1.048,OPP_Z+.006);world.add(stain);
     // Caixinha amarela de medição + hidrômetro no muro cinza + poste norte (como em real_north_167.png!)
     box(10.35, syN + 1.48, OPP_Z + 0.04, 0.22, 0.28, 0.10, yellowBox, false, 0.004);
     box(11.05, syN + 0.92, OPP_Z + 0.03, 0.30, 0.24, 0.06, whiteMetal, false, 0.004);
@@ -2705,41 +2854,117 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
       leaves(11.3 + (k%2 ? 0.12 : -0.12), yk, OPP_Z - 1.1 + (k%3 - 1)*0.10, rk, 0.52, rk, HQ ? 520 : 220, 0.12, 0.30, 0.19);
     }
   }
-  // x=20..30: garagem aberta de concreto aparente com portão branco basculante levantado + GRANDE árvore frondosa
-  lot(20, OPP_Z, -1, { muroMat: oldGrayWall, gateMat: whiteMetal, two: false, depth: 10.5 });
+  lot(20,OPP_Z,-1,{muroMat:oldGrayWall,gateMat:whiteMetal,two:false,depth:10.5});
   {
-    const gyG = lotY(24);
-    // Portão branco basculante levantado na garagem de concreto (detalhe icônico de real_west_downhill.png!)
-    const tiltGate = new THREE.Mesh(boxGeo(3.6, 0.05, 1.85, 0.005, 1), whiteMetal);
-    tiltGate.position.set(22.4, gyG + 1.95, OPP_Z + 0.45);
-    tiltGate.rotation.x = 0.38;
-    tiltGate.castShadow = true; tiltGate.receiveShadow = true;
-    world.add(tiltGate);
+    const base=lotY(15),cx=17.55;
+    for(const x of [15.53,19.57]){
+      box(x,base+1.22,OPP_Z-2.42,.21,2.53,5.12,oldGrayWall,false,.006);
+      box(x,base+1.15,OPP_Z-.14,.105,2.31,.072,matDark,false);
+    }
+    box(cx,base+2.49,OPP_Z-2.4,4.33,.276,5.24,oldGrayWall,false);
+    box(cx,base+1.2,OPP_Z-4.98,3.9,2.4,.06,matBasalt,false);
+    const angle=.62;
+    function gatePanel(d,y,w,h,depth,mat){
+      const gate=box(cx,base+2.29-d*Math.sin(angle)+y*Math.cos(angle),
+        OPP_Z-.18+d*Math.cos(angle)+y*Math.sin(angle),w,h,depth,mat,false,.008);
+      gate.rotation.x=angle;
+    }
+    gatePanel(.44,0,3.82,.046,2.16,whiteMetal);
+    for(const d of [-.6,.16,1.41])gatePanel(d,.014,3.86,.086,.064,whiteMetal);
+    for(let i=0;i<17;i++)gatePanel(-.55+i*.123,.027,3.79,.014,.018,matTrim);
+    const apron=std(withSet(T_CONC,{color:0xa39988,roughness:.96}));
+    for(let i=0;i<8;i++){
+      const a=15.45+i*4.21/8,b=a+4.21/8;
+      quad(a,OPP_Z,b,ST_Z0,garageApronY(a,OPP_Z),garageApronY(b,OPP_Z),garageApronY(a,ST_Z0),garageApronY(b,ST_Z0),apron);
+    }
+    addCollider(15.62,19.46,OPP_Z,OPP_Z+1.09);
   }
-  tree(21.2, OPP_Z + 1.2, 7.0, sideY(21.2), 1.65);
-  if(HQ){
-    for(const x0 of [30, 40, 50]) lot(x0, OPP_Z, -1, { two: false });
+  tree(21.2,OPP_Z+1.2,6.75,sideY(21.2),1.55);
+  for(const [dx,dz,h,r] of [[-1.45,0,4.42,2.23],[.65,.2,3.54,2.14],[1.33,-.36,5.55,2.24],
+    [-1.13,-.28,6.22,2.07],[.58,.14,6.76,1.9],[.32,1.04,4.95,2.06]]){
+    leaves(21.2+dx,sideY(21.2)+h,OPP_Z+1.2+dz,r,r*.95,r,HQ?2800:1000,.205,.263,.19);
   }
+  tree(25.9,-1.2,2.47,sideY(25.9),1.2);
+  // Continuação lateral do lote de esquina até a transversal.
+  flat(-22.5,-30.5,-16,-11,x=>sideY(x)+.02,lawn);
+  for(let i=0;i<3;i++){
+    const x=-22.25+i*2.5;
+    box(x,sideY(x)+.42,-11.1,2.5,1.34,.19,circleTile,false);
+    for(let j=0;j<19;j++)box(x-1.18+j*.13,sideY(x)+1.5,-11.1,.022,.82,.022,whiteMetal,false);
+    box(x,sideY(x)+1.92,-11.1,2.5,.05,.05,whiteMetal,false);
+  }
+  emptyLot(30,OPP_Z,-1,13);
+  for(const x of [43,51,59,67,75])lot(x,OPP_Z,-1,{width:8,two:false});
   // Placa de rua preta na esquina leste (R. São Felipe / R. São Simão Pedro)
   {
-    const sx = -25.2, sy = sideY(sx);
+    const sx = -22.1, sy = sideY(sx);
     cyl(0.025, 0.025, 2.6, 8, matDark, sx, sy + 1.3, -1.55);
-    box(sx, sy + 2.48, -1.55, 0.52, 0.22, 0.025, matDark, false, 0.004);
+    const c=cnv(512,112),g=c.getContext('2d');
+    g.fillStyle='#26303b';g.fillRect(0,0,512,112);
+    g.strokeStyle='#faf5eb';g.lineWidth=4;g.strokeRect(5,5,502,102);
+    g.fillStyle='#fff';g.textAlign='center';g.font='bold 62px Arial';g.fillText('R. São Felipe',256,78);
+    const face=std({map:tex(c,true),roughness:.65});
+    box(sx,sy+2.48,-1.55,.93,.211,.036,matDark,false,.004);
+    for(const k of [-1,1]){
+      const plaque=new THREE.Mesh(new THREE.PlaneGeometry(.92,.2),face);
+      plaque.position.set(sx,sy+2.48,-1.55+.02*k);plaque.rotation.y=k===1?0:Math.PI;
+      plaque.scale.x=-1;plaque.userData.noMerge=true;world.add(plaque);
+    }
   }
-  // No alto do pasto leste (-X < -42): arbustos/árvores esparsas e 2 casas brancas modernas no topo da colina
-  for(const [tx, tz, h] of [[-46, -4, 4.8], [-55, 14, 5.5], [-48, 28, 5.2], [-62, -16, 6.0]]){
-    tree(tx, tz, h, sideY(-36) + 2.5, 0.65);
+  hillsideForest({world,ground:terrainHeight,cnv,tex,cyl,bark:matTrunk,hq:HQ});
+  // Horizonte do vale. Volumes leves para a ocupação distante, sem interiores.
+  const crown=std({vertexColors:true,roughness:1});
+  function thicket(x,y,z,size){
+    const base=range(.228,.291),color=new THREE.Color();
+    for(let i=0;i<8;i++){
+      const geo=new THREE.IcosahedronGeometry(size*range(.36,.72),1);
+      const pos=geo.attributes.position,colors=[];
+      for(let j=0;j<pos.count;j++){
+        const a=pos.getX(j),b=pos.getY(j),c=pos.getZ(j);
+        const noise=Math.sin(6*a+4*c)*Math.cos(8*b-3*c);
+        const scale=1+.26*noise;
+        pos.setXYZ(j,a*scale,b*scale,c*scale);
+        color.setHSL(base,.34,.12+.064*noise+.11*b/size);
+        colors.push(color.r,color.g,color.b);
+      }
+      geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      geo.computeVertexNormals();
+      const m=new THREE.Mesh(geo,crown);
+      m.position.set(x+range(-.59,.59)*size,y+range(.18,.63)*size,z+range(-.57,.57)*size);
+      m.scale.y=range(.78,1.21);world.add(m);
+    }
   }
-  for(const [hx, hz] of [[-58, -6], [-64, 6]]){
-    const hy = sideY(-36) + 3.2;
-    box(hx, hy + 2.4, hz, 8.5, 4.8, 7.0, creamWall, false, 0.01);
-    box(hx, hy + 5.0, hz, 8.9, 0.35, 7.4, oldGrayWall, false, 0.01);
-    box(hx + 4.26, hy + 3.1, hz, 0.05, 1.4, 3.6, nGlass, false, 0);
+  for(let row=0;row<6;row++)for(let i=0;i<15;i++){
+    const x=106+row*7+range(-1.4,1.4),z=-43+i*5.5+range(-1,1);
+    const y=terrainHeight(x,z)+range(-.6,.38);
+    if(row===0||R()<(row<3 ? .67:.29)){
+      thicket(x,y-.47,z,range(1.25,3.32));
+      continue;
+    }
+    const w=range(3.6,5.1),h=range(1.75,3.18);
+    box(x,y+h/2-1.8,z,4.7,h+3.6,w,pick(EXT),false,0);
+    for(const k of [-1,1]){
+      box(x,y+h+.19,z+k*w*.25,5.14,.18,w*.58,matRidge,false,0).rotation.x=k*.32;
+      box(x-2.36,y+h-1.13,z+k*.92,.036,.78,.84,nGlass,false,0);
+    }
   }
-
-  // ---- FUNDOS (R. das Sennas): lotes vazios atrás da casa + 2 sobrados modernos brancos/cinzas de platibanda ----
-  for(const [hx, hz] of [[-18, 42], [12, 43]]){
+  // Rua São Tiago e fundos da São Felipe.
+  for(const x of [-10,0,10,20,40,50,60,70]){
+    const y=lotY(x+5);
+    box(x+5,y+1.26,-49,8.55,3.86,9.75,pick(EXT),false);
+    pitchedRoof(x+.35,x+9.65,-54.3,-43.7,-49,y+4.92,[],y+3.19,EXTG[1]);
+    box(x+5,y+2,-44.11,3.8,1.05,.04,nGlass,false);
+    box(x+5,y+.68,-41.64,10,2.6,.19,pick(MUROS),false);
+    box(x+3,y+1,-41.53,4,2.03,.06,pick(GATES),false);
+  }
+  for(let i=0;i<90;i++){
+    const x=range(-28,83),z=range(21,33);
+    clump(x,sideY(x)-.08,z,range(.32,1.32),.45);
+  }
+  // ---- FUNDOS (R. das Sennas) ----
+  for(const [hx, hz] of [[-31,52],[47,52],[58,52],[70,52]]){
     const hy = lotY(hx + 5) - 0.6;
+    box(hx+4.5,hy-.58,hz,10,1.16,13.9,pave,false);
     box(hx + 4.5, hy + 2.9, hz, 9.2, 5.8, 8.0, creamWall, false, 0.01);
     box(hx + 4.5, hy + 5.95, hz, 9.6, 0.35, 8.4, oldGrayWall, false, 0.01);
     box(hx + 4.5, hy + 3.8, hz - 4.02, 4.6, 1.5, 0.06, nGlass, false, 0);
@@ -2756,7 +2981,7 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
   const matPole  = std(withSet(T_CONC, { color:0xbcb8b0, roughness:0.9 }));
   const matWire  = std({ color:0x18191b, roughness:0.6 });
   const matInsul = std({ color:0x9fb6a4, roughness:0.2 });
-  const POLES = [-26.0, 9.60, 40.2, 71.0, 102.0];
+  const POLES = [-22.7, 9.60, 40.2, 71.0, 86.5];
   const PZ = -1.70;
   for(const px_ of POLES){
     const b = sideY(px_);
@@ -2775,7 +3000,7 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
     const A = new THREE.Vector3(ax,ay,az), Bv = new THREE.Vector3(bx,by,bz);
     const C = A.clone().lerp(Bv, 0.5); C.y -= sag*2;
     const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(A, C, Bv), 28, r, 5, false), mat);
-    m.castShadow = true; m.receiveShadow = false; m.userData.room = null; world.add(m);
+    m.castShadow = false; m.receiveShadow = false; m.userData.room = null; world.add(m);
   };
   for(let i=0;i<POLES.length-1;i++){
     const a = POLES[i], b = POLES[i+1], ya = sideY(a), yb = sideY(b);
@@ -2790,10 +3015,24 @@ const lotY = xc => sideY(xc) + 0.56;            // o nosso lote (centro x 5) dá
 
   // ---- carro estacionado sob a grande árvore descendo a rua (como no Street View) + bueiros ----
   const tilt = Math.atan(0.108);
-  car(19.5, roadY(19.5), -7.95, -Math.PI/2, -tilt, carPaint(0x282b30));
-  [[5.0,-5.5],[33.0,-5.5]].forEach(([x,z])=>
-    cyl(0.32, 0.32, 0.04, 24, matDark, x, roadY(x)+0.004, z));
-  box(10.0, roadY(10.0)+0.004, -2.18, 0.90, 0.012, 0.30, matDark, false, 0);
+  car(19.5,roadY(19.5),-7.95,Math.PI/2,tilt,carPaint(0x42494c));
+  car(46,roadY(46),-7.98,Math.PI/2,tilt,carPaint(0xdddeda));
+  car(53,roadY(53),-7.94,Math.PI/2,tilt,carPaint(0xa02e32));
+  for(const x of [19.5,46,53])addCollider(x-2.17,x+2.17,-8.84,-7.06);
+  for(const x of POLES)addCollider(x-.11,x+.11,PZ-.11,PZ+.11);
+  for(const x of [5,33]){
+    const y=roadY(x),z=-5.5;
+    cyl(.32,.32,.018,32,matDark,x,y-.006,z).rotation.z=-tilt;
+    cyl(.288,.288,.012,32,oldGrayWall,x,y+.002,z).rotation.z=-tilt;
+    for(let i=-5;i<=5;i++){
+      const d=i*.043;
+      box(x+d,y+.008-d*.108,z,.015,.005,2*Math.sqrt(.065-d*d),matDark,false).rotation.z=-tilt;
+    }
+  }
+  for(const x of [-8,10,39]){
+    box(x,roadY(x)+.005,-2.18,.81,.012,.29,matDark,false).rotation.z=-tilt;
+    for(let i=-7;i<=7;i++)box(x+i*.05,roadY(x+i*.05)+.014,-2.18,.019,.011,.274,oldGrayWall,false);
+  }
 })();
 
 // ============================================================
@@ -3118,7 +3357,7 @@ const renderBathMirrors=finishRooms({
 // ---- folhas: um único InstancedMesh pra todas as plantas ----
 (function(){
   if(!LEAVES.length) return;
-  const mat = std({ map:T_LEAF, alphaTest:0.5, side:THREE.DoubleSide, roughness:0.65 });
+  const mat = std({ map:T_LEAF, alphaTest:0.26, side:THREE.DoubleSide, roughness:0.65 });
   const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, LEAVES.length);
   const o = new THREE.Object3D();
   LEAVES.forEach((L, i)=>{
@@ -3128,7 +3367,7 @@ const renderBathMirrors=finishRooms({
     o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, L.c);
   });
   im.castShadow = true; im.receiveShadow = true;
-  im.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking:THREE.RGBADepthPacking, map:T_LEAF, alphaTest:0.5 });
+  im.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking:THREE.RGBADepthPacking, map:T_LEAF, alphaTest:0.26 });
   world.add(im);
 })();
 
@@ -3337,6 +3576,8 @@ if(new URLSearchParams(location.search).has('subida')){
   Object.assign(player, {x:5.87,z:11.87,yaw:-1.63,pitch:-.046});
 } else {
   const views={
+    mata:[-27,-5.5,-Math.PI/2,.12],rua:[4,-5.55,-1.57,.045],descida:[5,-5.5,1.57,-.12],frente:[5,-4.35,Math.PI,.054],
+    esquina:[-28,-5.34,1.47,-.13],fachada:[10,-8,-.52,.077],
     quintal:[6.88,16.71,-1.005,-.14], escritorio:[6,5.48,-2.65,-.23],
     garagem:[.89,-.58,.34,-.296], infantil:[4.53,6.65,-1.08,-.28],
     lavanderia:[8.86,12.74,-2.13,-.23], churrasqueira:[7.18,13.53,1.87,-.22],
@@ -3358,6 +3599,14 @@ function floorYAt(x,z){
   if(overEntry(x,z)){
     for(let i=entrySteps.length-1;i>=0;i--) if(z>=entrySteps[i].z) return entrySteps[i].y;
     return THREE.MathUtils.lerp(sideY(x),entry.bottom,Math.min(1,z/entry.gateEnd));
+  }
+  const pavement=streetAt(x,z);
+  if(pavement){
+    if(x>=15.45 && x<=19.66 && z>=OPP_Z && z<=ST_Z0)return garageApronY(x,z);
+    if(x>=0 && x<=10 && z>=OPP_Z && z<=ST_Z0){
+      return THREE.MathUtils.lerp(lotY(5),sideY(x),(z-OPP_Z)/2)+.013;
+    }
+    return pavement.road?roadY(x):sideY(x);
   }
   if(z < 0){
     if(z >= -CALC || (z <= ST_Z0 && z >= OPP_Z)) return sideY(x);        // calçadas
@@ -3390,6 +3639,8 @@ function roomNameAt(x,z){
   if(overEntry(x,z) && z>=entry.first) return 'Front Steps';
   const r = roomAt(x,z);
   if(r) return r.name;
+  const street=streetAt(x,z);
+  if(street)return street.road?street.name:'Sidewalk';
   if(z < 0 && (z >= -CALC || (z <= ST_Z0 && z >= OPP_Z))) return 'Sidewalk';
   if(z < 0 && z > ST_Z0) return 'Street';
   if(z < 0 || x < 0 || x > 10 || z > ZMAX) return "Neighbor's Lot";
@@ -3413,13 +3664,15 @@ function resolve(px,pz,dx,dz){
       }
     }
   }
-  // noclip: anda pelo bairro todo; paredes ligadas: rua e calçadas livres, dentro do lote preso nele
-  const street = nz < 0.05;
-  const xlo = noclip ? -60 : street ? -60 : 0.25, xhi = noclip ? 70 : street ? 70 : 9.75;
-  const zlo = noclip ? -35 : OPP_Z + 0.25,       zhi = noclip ? 45 : ZMAX - 0.25;
-  nx = Math.max(xlo, Math.min(xhi, nx));
-  nz = Math.max(zlo, Math.min(zhi, nz));
-  return [nx,nz];
+  if(!noclip){
+    const canWalk=(x,z)=>streetAt(x,z)||(x>=.25&&x<=9.75&&z>=0&&z<=ZMAX-.25);
+    if(!canWalk(nx,nz)){
+      if(canWalk(px,nz))nx=px;
+      else if(canWalk(nx,pz))nz=pz;
+      else return [px,pz];
+    }
+  }
+  return [Math.max(-60,Math.min(100,nx)),Math.max(-45,Math.min(46,nz))];
 }
 
 // ---- teclado ----
@@ -3534,7 +3787,7 @@ function cycleExposure(){
 const walker=createWalker(player,resolve,walkingYAt,surfaceAt);
 function surfaceAt(x,z){
   if(overEntry(x,z) && z>=entry.first-.13)return 'stairs';
-  if(z < -CALC && z > ST_Z0)return 'asphalt';
+  if(streetAt(x,z)?.road)return 'asphalt';
   const room=roomAt(x,z);
   if(room?.k==='backyard'){
     if(x>=2.05 && x<=6.25 && z>=16.23 && z<=19.18)return 'deck';

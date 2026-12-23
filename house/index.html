@@ -120,7 +120,7 @@
   <div id="stick"><div id="nub"></div></div>
 
   <div id="overlay">
-    <div id="build">BUILD 34</div>
+    <div id="build">BUILD 37</div>
     <h1>House Walkthrough</h1>
     <div class="sub">A faithful 3D walk-through of the floor plan</div>
     <button id="startbtn" disabled>Preparing the house…</button>
@@ -134,9 +134,9 @@
 
   <script>
     if (freshPage) {
-      const suffix = '?v=34&request=' + requestId;
+      const suffix = '?v=37&request=' + requestId;
       const imports = {three: './lib/three.module.min.js' + suffix};
-      for (const file of ['./lighting.js', './finishes.js', './rooms.js', './suite.js', './dolphin.js', './sunlight.js', './walking.js']) {
+      for (const file of ['./lighting.js', './finishes.js', './rooms.js', './suite.js', './dolphin.js', './sunlight.js', './walking.js', './street.js']) {
         imports[file] = file + suffix;
       }
       const map = document.createElement('script');
