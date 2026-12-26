@@ -1,6 +1,6 @@
 window.__VAGAS__ = {
-  "atualizadoEm": "2026-12-25T17:13:57.055Z",
-  "totalAnalisado": 5200,
+  "atualizadoEm": "2026-12-26T16:21:54.590Z",
+  "totalAnalisado": 5198,
   "vagas": [
     {
       "id": "remotar:178016",
@@ -3240,19 +3240,6 @@ window.__VAGAS__ = {
       "fonte": "Sólides Vagas"
     },
     {
-      "id": "remotar:174116",
-      "titulo": "Analista de Tecnologia I - Designer Conversacional/Canais Digitais",
-      "empresa": "Algar",
-      "area": "Marketing e criação",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-27",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de marketing e criação. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://algar.gupy.io/job/eyJqb2JJZCI6MTI5NTUwNDEsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/174116",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:174113",
       "titulo": "Analista de Governança de TI Sênior (4845)",
       "empresa": "Keep Simple",
@@ -3367,19 +3354,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://grupoescalar.inhire.app/vagas/b95aed57-d2d1-42a0-b081-de2673389ec8/vendedora-consultora-comercial",
       "fonteUrl": "https://remotar.com.br/job/173741",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:173688",
-      "titulo": "Gerente de Projetos",
-      "empresa": "THERA CONSULTING",
-      "area": "Outras áreas",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-26",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de outras áreas. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://jobs.recrutei.com.br/thera-consulting/vacancy/167250-gerente-de-projetos?utm_source=remotar",
-      "fonteUrl": "https://remotar.com.br/job/173688",
       "fonte": "Remotar"
     },
     {
@@ -3513,19 +3487,6 @@ window.__VAGAS__ = {
       "fonte": "Remotar"
     },
     {
-      "id": "remotar:173485",
-      "titulo": "Consultor Executivo de Vendas",
-      "empresa": "BM VAGAS",
-      "area": "Vendas e comercial",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-25",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://jobs.recrutei.com.br/bm-vagas/vacancy/167095-consultor-executivo-de-vendas-home-office?utm_source=remotar",
-      "fonteUrl": "https://remotar.com.br/job/173485",
-      "fonte": "Remotar"
-    },
-    {
       "id": "remotar:173482",
       "titulo": "Analista de Customer Success (CS) Pleno",
       "empresa": "ICON Solutions do Brasil",
@@ -3601,19 +3562,6 @@ window.__VAGAS__ = {
       "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
       "candidatura": "https://skyone.inhire.app/vagas/26c84ab3-4583-4d9b-97d8-4c10635c5c98/especialista-comercial-vaga-inclusiva-para-pcds",
       "fonteUrl": "https://remotar.com.br/job/173395",
-      "fonte": "Remotar"
-    },
-    {
-      "id": "remotar:173361",
-      "titulo": "Executivo de Contas B2B",
-      "empresa": "Grupo Bancobrás",
-      "area": "Vendas e comercial",
-      "local": "Brasil",
-      "publicadoEm": "2026-11-24",
-      "expiraEm": "",
-      "resumo": "Vaga remota em português na área de vendas e comercial. Confira as atividades e os requisitos no anúncio original.",
-      "candidatura": "https://bancorbras.gupy.io/job/eyJqb2JJZCI6MTI5Mzc0MTgsInNvdXJjZSI6InJlbW90YXIifQ==?jobBoardSource=remotar",
-      "fonteUrl": "https://remotar.com.br/job/173361",
       "fonte": "Remotar"
     },
     {
@@ -6373,6 +6321,19 @@ window.__VAGAS__ = {
       "fonte": "Sólides Vagas"
     },
     {
+      "id": "remotar:137246",
+      "titulo": "Vaga de Atendimento Ao Cliente e Assistente Administrativo",
+      "empresa": "Lailton Jewelry",
+      "area": "Atendimento e suporte",
+      "local": "Brasil",
+      "publicadoEm": "2026-05-09",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de atendimento e suporte. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://remotar.com.br/job/137246",
+      "fonteUrl": "https://remotar.com.br/job/137246",
+      "fonte": "Remotar"
+    },
+    {
       "id": "solides:837660",
       "titulo": "Consultor - Gerenciamento de Serviços de TI",
       "empresa": "Empresa confidencial",
@@ -6384,6 +6345,19 @@ window.__VAGAS__ = {
       "candidatura": "https://vagas.solides.com.br/vaga/837660",
       "fonteUrl": "https://vagas.solides.com.br/",
       "fonte": "Sólides Vagas"
+    },
+    {
+      "id": "remotar:134708",
+      "titulo": "Consultor de Relacionamento",
+      "empresa": "Eureca",
+      "area": "Atendimento e suporte",
+      "local": "São Paulo - SP",
+      "publicadoEm": "2026-04-16",
+      "expiraEm": "",
+      "resumo": "Vaga remota em português na área de atendimento e suporte. Confira as atividades e os requisitos no anúncio original.",
+      "candidatura": "https://form.respondi.app/rahjYsF9",
+      "fonteUrl": "https://remotar.com.br/job/134708",
+      "fonte": "Remotar"
     },
     {
       "id": "solides:795778",
