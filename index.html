@@ -1,1227 +1,538 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>André N. Darcie, software engineer</title>
-  <meta name="description" content="André N. Darcie, senior software engineer and computer scientist. Backend systems, tools, experiments, writing, and a few small games.">
-  <meta name="author" content="André N. Darcie">
-  <meta property="og:title" content="André N. Darcie, software engineer">
-  <meta property="og:description" content="Senior software engineer and computer scientist. Projects, writing, and a few small games.">
+  <title>André Darcie — Engenharia de software e arquitetura .NET</title>
+  <meta name="description" content="André Darcie, engenheiro de software sênior na NTT DATA. Arquitetura de sistemas distribuídos, APIs, C# e .NET. Projetos e artigos técnicos.">
+  <meta name="author" content="André Nicolau Darcie">
+  <meta property="og:title" content="André Darcie — Senior Software Engineer">
+  <meta property="og:description" content="Arquitetura de software, APIs e sistemas distribuídos em C# e .NET.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://andredarcie.github.io/">
-  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="img/favicon/favicon-16x16.png">
-  <link rel="apple-touch-icon" href="img/favicon/apple-icon.png">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#edf1ef" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#141b1e" media="(prefers-color-scheme: dark)">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Source+Serif+4:opsz,wght@8..60,400..600&display=swap">
-  <style>
-    :root {
-      color-scheme: light dark;
-      --bg: #edf1ef;
-      --surface: #f9fbfa;
-      --line: #cfd8d4;
-      --line-strong: #a9b7b1;
-      --ink: #1c2830;
-      --muted: #52616a;
-      --accent: #3d6a4c;
-      --accent-ink: #ffffff;
-      --accent-soft: rgba(61, 106, 76, 0.1);
-      --topo: rgba(61, 106, 76, 0.2);
-      --topo-index: rgba(61, 106, 76, 0.46);
-      --display: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
-      --radius: 10px;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #141b1e;
-        --surface: #1a2327;
-        --line: #2b373b;
-        --line-strong: #44545a;
-        --ink: #e2e8e5;
-        --muted: #9eaca6;
-        --accent: #8fc39d;
-        --accent-ink: #10201a;
-        --accent-soft: rgba(143, 195, 157, 0.12);
-        --topo: rgba(143, 195, 157, 0.15);
-        --topo-index: rgba(143, 195, 157, 0.38);
-      }
-    }
-    * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after { transition-duration: 0.01ms !important; }
-    }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: var(--serif);
-      font-size: 1.0625rem;
-      line-height: 1.65;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-    }
-    a { color: inherit; }
-    :focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 3px;
-      border-radius: 4px;
-    }
-    .skip {
-      position: absolute;
-      left: 1rem;
-      top: -3rem;
-      background: var(--accent);
-      color: var(--accent-ink);
-      font-family: var(--display);
-      padding: 0.5rem 0.9rem;
-      border-radius: 6px;
-      text-decoration: none;
-      z-index: 10;
-    }
-    .skip:focus { top: 1rem; }
-    .wrap {
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 4vw, 2rem) 4rem;
-    }
-
-    /* Hero: a live topographic map */
-    .hero {
-      position: relative;
-      min-height: 100vh;
-      min-height: 100svh;
-      display: flex;
-      align-items: flex-end;
-      overflow: hidden;
-      background: var(--bg);
-      touch-action: pan-y;
-    }
-    .hero::after {
-      content: "";
-      position: absolute;
-      inset: auto 0 0 0;
-      height: 22%;
-      background: linear-gradient(to bottom, transparent, var(--bg));
-      pointer-events: none;
-    }
-    .topo {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .hero-inner {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 6rem clamp(1rem, 4vw, 2.5rem) clamp(2.5rem, 7vh, 4.5rem);
-      display: grid;
-      grid-template-columns: 1fr minmax(0, 25rem);
-      align-items: end;
-      gap: 2rem 3rem;
-    }
-    @media (max-width: 820px) {
-      .hero-inner { grid-template-columns: 1fr; }
-    }
-    h1 {
-      font-family: var(--display);
-      font-size: clamp(3.6rem, 12.5vw, 10rem);
-      font-weight: 750;
-      font-variation-settings: "opsz" 96;
-      line-height: 0.84;
-      letter-spacing: -0.05em;
-      margin: 0;
-      /* halo, the way map labels stay readable over contour lines */
-      text-shadow: 0 0 2px var(--bg), 0 0 8px var(--bg), 0 0 22px var(--bg);
-    }
-    h1 span { display: block; }
-    h1 span + span { color: var(--accent); padding-left: 0.42em; }
-    .cartouche {
-      background: color-mix(in srgb, var(--surface) 88%, transparent);
-      -webkit-backdrop-filter: blur(6px);
-      backdrop-filter: blur(6px);
-      border: 1px solid var(--line-strong);
-      outline: 1px solid var(--line);
-      outline-offset: 4px;
-      border-radius: 4px;
-      padding: 1.3rem 1.4rem 1.1rem;
-      margin: 5px;
-    }
-    .lede {
-      color: var(--ink);
-      font-size: clamp(1.05rem, 2.2vw, 1.18rem);
-      line-height: 1.55;
-      margin: 0 0 1.1rem;
-      text-wrap: pretty;
-    }
-    .hint {
-      display: flex;
-      align-items: center;
-      gap: 0.7rem;
-      margin: 1rem 0 0;
-      padding-top: 0.85rem;
-      border-top: 1px solid var(--line);
-      font-family: var(--display);
-      font-size: 0.82rem;
-      line-height: 1.35;
-      color: var(--muted);
-    }
-    .hint svg { flex: none; color: var(--ink); }
-    .lede strong { color: var(--ink); font-weight: 600; }
-    .jump {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.25rem 1.4rem;
-      font-family: var(--display);
-      font-size: 0.98rem;
-    }
-    .jump a {
-      text-decoration: none;
-      color: var(--ink);
-      padding: 0.35rem 0;
-      background: linear-gradient(var(--accent), var(--accent)) left bottom / 0 2px no-repeat;
-      transition: background-size .2s ease, color .2s ease;
-    }
-    .jump a:hover { color: var(--accent); background-size: 100% 2px; }
-
-    /* Sections */
-    section { margin-top: clamp(3.5rem, 8vw, 5rem); scroll-margin-top: 1.5rem; }
-    .sec-head {
-      display: flex;
-      align-items: baseline;
-      gap: 0.8rem;
-      margin: 0 0 1.4rem;
-      padding-bottom: 0.7rem;
-      border-bottom: 1px solid var(--line);
-    }
-    .sec-head h2 {
-      font-family: var(--display);
-      font-size: clamp(1.6rem, 3.6vw, 2.1rem);
-      font-weight: 650;
-      letter-spacing: -0.02em;
-      line-height: 1.1;
-      margin: 0;
-      text-wrap: balance;
-    }
-    /* summit marker, the same symbol the hero map uses for its peak */
-    .sec-head h2::before {
-      content: "";
-      display: inline-block;
-      width: 0.5em;
-      height: 0.44em;
-      margin-right: 0.4em;
-      vertical-align: 0.1em;
-      background: var(--accent);
-      clip-path: polygon(50% 0, 100% 100%, 0 100%);
-    }
-    .sec-head .rule { flex: 1; }
-    .sec-head .count {
-      font-family: var(--display);
-      font-size: 0.95rem;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* About */
-    .about p {
-      max-width: 38em;
-      margin: 0 0 1.1rem;
-      text-wrap: pretty;
-    }
-    .about p.lead { font-size: 1.25rem; line-height: 1.5; }
-    .about p.detail { color: var(--muted); }
-    .about strong { color: var(--ink); font-weight: 600; }
-
-    /* Subsection */
-    .subhead {
-      display: flex;
-      align-items: baseline;
-      gap: 0.5rem;
-      font-family: var(--display);
-      font-size: 1.05rem;
-      font-weight: 600;
-      color: var(--ink);
-      margin: 2.2rem 0 0.9rem;
-    }
-    .subhead .count { color: var(--muted); font-weight: 400; font-size: 0.9rem; }
-    .subhead .ext {
-      margin-left: auto;
-      font-weight: 400;
-      font-size: 0.9rem;
-      color: var(--muted);
-      text-decoration: none;
-    }
-    .subhead .ext:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-    .langhead {
-      display: flex;
-      align-items: baseline;
-      gap: 0.6rem;
-      margin: 2.6rem 0 0.4rem;
-      font-family: var(--display);
-      font-size: 1.3rem;
-      font-weight: 650;
-      letter-spacing: -0.01em;
-    }
-    .langhead .count { color: var(--muted); font-size: 0.9rem; font-weight: 400; }
-    .langhead .rule { flex: 1; height: 1px; background: var(--line); align-self: center; }
-
-    /* Card grid */
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-      gap: 1rem;
-    }
-    .card {
-      display: flex;
-      flex-direction: column;
-      text-decoration: none;
-      color: inherit;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 1.1rem 1.15rem 1rem;
-      transition: border-color .18s ease, box-shadow .18s ease;
-    }
-    .card:hover {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent);
-    }
-    .card:hover .card-title { color: var(--accent); }
-    /* screenshot of the project running, bled to the card's edges */
-    .card-shot {
-      display: block;
-      width: calc(100% + 2.3rem);
-      height: auto;
-      aspect-ratio: 16 / 10;
-      object-fit: cover;
-      margin: -1.1rem -1.15rem 0.95rem;
-      border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
-      border-bottom: 1px solid var(--line);
-      background: var(--line);
-    }
-    .card-title {
-      font-family: var(--display);
-      font-weight: 650;
-      font-size: 1.12rem;
-      letter-spacing: -0.01em;
-      line-height: 1.25;
-      margin-bottom: 0.35rem;
-      transition: color .18s ease;
-    }
-    .card-desc { color: var(--muted); font-size: 0.95rem; line-height: 1.5; flex: 1; }
-    .card-tag {
-      margin-top: 0.9rem;
-      font-family: var(--display);
-      font-size: 0.8rem;
-      font-weight: 500;
-      color: var(--accent);
-      background: var(--accent-soft);
-      align-self: flex-start;
-      padding: 0.15rem 0.55rem;
-      border-radius: 999px;
-    }
-    /* card with a second link: the title stretches over the whole card, the extra link sits on top */
-    .card-stretched { position: relative; }
-    .card-stretched .card-title { text-decoration: none; }
-    .card-stretched .card-title::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: var(--radius);
-    }
-    .card-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      margin-top: 0.9rem;
-    }
-    .card-foot .card-tag { margin-top: 0; }
-    .card-link {
-      position: relative;
-      z-index: 1;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      font-family: var(--display);
-      font-size: 0.8rem;
-      font-weight: 500;
-      color: var(--accent);
-      text-decoration: none;
-      border: 1px solid var(--accent);
-      border-radius: 999px;
-      padding: 0.2rem 0.7rem;
-      transition: background-color .18s ease, color .18s ease;
-    }
-    .card-link:hover { background: var(--accent); color: var(--accent-ink); }
-
-    /* Prototypes: a compact index instead of a wall of cards */
-    #prototypes-panel .grid {
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-      gap: 0 2.4rem;
-    }
-    #prototypes-panel .card {
-      background: none;
-      border: 0;
-      border-top: 1px solid var(--line);
-      border-radius: 0;
-      padding: 0.85rem 0;
-      box-shadow: none;
-    }
-    #prototypes-panel .card-title { font-size: 1.02rem; margin-bottom: 0.15rem; }
-    #prototypes-panel .card-desc { font-size: 0.92rem; }
-    #prototypes-panel .card-tag { display: none; }
-    .card-title .via { color: var(--muted); font-weight: 400; }
-
-    /* Writing */
-    .posts {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      columns: 2;
-      column-gap: 3rem;
-    }
-    @media (max-width: 680px) { .posts { columns: 1; } }
-    .posts li {
-      break-inside: avoid;
-      display: flex;
-      gap: 0.9rem;
-      align-items: baseline;
-      line-height: 1.4;
-      padding: 0.45rem 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .posts .yr {
-      font-family: var(--display);
-      font-size: 0.85rem;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-      flex: none;
-      width: 2.6rem;
-    }
-    .posts a {
-      text-decoration: none;
-      color: var(--ink);
-      text-wrap: pretty;
-    }
-    .posts a:hover {
-      color: var(--accent);
-      text-decoration: underline;
-      text-decoration-thickness: 1px;
-      text-underline-offset: 3px;
-    }
-
-    /* Games reveal */
-    .games-note { color: var(--muted); margin: 0 0 1.3rem; max-width: 38em; }
-    .reveal-btn {
-      font-family: var(--display);
-      font-size: 1rem;
-      font-weight: 600;
-      color: var(--accent-ink);
-      background: var(--accent);
-      border: 1px solid var(--accent);
-      border-radius: 999px;
-      padding: 0.7rem 1.3rem;
-      min-height: 44px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.55rem;
-      transition: filter .18s ease;
-    }
-    .reveal-btn:hover { filter: brightness(1.08); }
-    .reveal-btn[aria-expanded="true"] {
-      color: var(--ink);
-      background: transparent;
-      border-color: var(--line-strong);
-    }
-    .reveal-btn .arrow { display: inline-block; transition: transform .2s ease; }
-    .reveal-btn[aria-expanded="true"] .arrow { transform: rotate(90deg); }
-    #games-panel, #prototypes-panel { margin-top: 1.6rem; }
-    #games-panel[hidden], #prototypes-panel[hidden] { display: none; }
-
-    /* Category filter */
-    .filters {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.45rem;
-      margin: 0 0 1.4rem;
-    }
-    .filters .flabel {
-      font-family: var(--display);
-      font-size: 0.92rem;
-      color: var(--muted);
-      margin-right: 0.4rem;
-    }
-    .filters .flabel b { color: var(--ink); font-weight: 600; }
-    .chip {
-      font-family: var(--display);
-      font-size: 0.9rem;
-      color: var(--ink);
-      background: transparent;
-      border: 1px solid var(--line-strong);
-      padding: 0.4rem 0.9rem;
-      min-height: 36px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: color .15s, border-color .15s, background .15s;
-    }
-    .chip:hover { border-color: var(--accent); color: var(--accent); }
-    .chip[aria-pressed="true"] {
-      color: var(--accent-ink);
-      background: var(--accent);
-      border-color: var(--accent);
-      font-weight: 600;
-    }
-
-    /* Inline link list */
-    .linklist {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.2rem 1.4rem;
-      font-family: var(--display);
-      font-size: 1rem;
-    }
-    .linklist a {
-      text-decoration: none;
-      color: var(--ink);
-      padding: 0.3rem 0;
-    }
-    .linklist a:hover {
-      color: var(--accent);
-      text-decoration: underline;
-      text-underline-offset: 4px;
-    }
-
-    footer {
-      margin-top: 4.5rem;
-      padding-top: 1.4rem;
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      font-family: var(--display);
-      font-size: 0.92rem;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem 1rem;
-      justify-content: space-between;
-    }
-    footer a { color: var(--muted); }
-    footer a:hover { color: var(--accent); }
-  </style>
+  <link rel="icon" type="image/svg+xml" href="img/home/mark.svg">
+  <meta name="theme-color" content="#f8f8f5">
+  <link rel="stylesheet" href="css/home.css">
+  <script>
+    try {
+      if (localStorage.getItem('darcie-night') === '1') document.documentElement.classList.add('night');
+    } catch {}
+    document.documentElement.classList.add('js');
+  </script>
+  <script src="home.js" defer></script>
 </head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="hero">
-    <canvas class="topo" aria-hidden="true"></canvas>
-    <div class="hero-inner">
-      <h1><span>André N.</span> <span>Darcie</span></h1>
-      <div class="cartouche">
-        <p class="lede">Senior software engineer and computer scientist. I build <strong>backend systems and distributed APIs</strong> for a living, and tools, experiments and the occasional small game for fun.</p>
-        <nav class="jump" aria-label="Sections">
-          <a href="#about">About</a>
-          <a href="#projects">Projects</a>
-          <a href="#writing">Writing</a>
-          <a href="#games">Games</a>
-          <a href="#prototypes">Prototypes</a>
-          <a href="#links">Links</a>
-        </nav>
-        <p class="hint">
-          <svg width="64" height="10" viewBox="0 0 64 10" aria-hidden="true"><path d="M1 1v8h62V1M32 5v4" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M1 6h31" stroke="currentColor" stroke-width="3"/></svg>
-          <span>This map is drawn live. Move your pointer, or drag a finger, to raise the ground.</span>
-        </p>
-      </div>
+<body id="home">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <path id="out" d="M5 19 19 5M6 5h13v13" fill="none" stroke="currentColor" stroke-width="1.85"/>
+      <path id="down" d="M12 3v18M5 14l7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.85"/>
+    </defs>
+  </svg>
+  <a class="skip" href="#main"><span data-en="Skip to content">Pular para o conteúdo</span></a>
+  <header class="bar bound">
+    <a class="brand" href="#home" aria-label="André Darcie">
+      <svg viewBox="0 0 48 34" aria-hidden="true"><path d="M0 32 15 2h8l15 30h-9L19 12 9 32zM24 2h9a15 15 0 0 1 0 30h-6l-3-7h9a8 8 0 1 0 0-16h-5.5z" fill="currentColor"/></svg>
+    </a>
+    <nav id="nav" aria-label="Menu">
+      <a href="#experience"><span data-en="Experience">Experiência</span></a>
+      <a href="#projects"><span data-en="Projects">Projetos</span></a>
+      <a href="#writing"><span data-en="Writing">Artigos</span></a>
+      <a href="#about"><span data-en="About">Sobre</span></a>
+    </nav>
+    <div class="tools">
+      <button id="language" class="js-only" aria-label="Read in English" lang="en">EN</button>
+      <button id="theme" class="icon js-only" aria-label="Modo escuro" data-label="Dark mode" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="moon" d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>
+          <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+        </svg>
+      </button>
+      <a href="mailto:andrendarcie@gmail.com" class="contact"><span data-en="Contact">Contato</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+      <button class="menu icon js-only" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span></span></button>
     </div>
   </header>
-
-  <div class="wrap">
-
-    <main id="main">
-    <section id="about" class="about">
-      <div class="sec-head">
-        <h2>About</h2>
-        <span class="rule"></span>
+  <main class="bound" id="main">
+    <section class="hero" aria-labelledby="name">
+      <div class="intro">
+        <p class="role" lang="en">Senior Software Engineer</p>
+        <h1 id="name">André Darcie<span>.</span></h1>
+        <p class="lede"><span data-en="I design distributed systems and APIs in <strong>C# and .NET</strong>. At NTT DATA, I work on the architecture of financial services for XP Investimentos.">Projeto sistemas distribuídos e APIs em <strong>C# e .NET</strong>. Na NTT DATA, trabalho na arquitetura de serviços financeiros para a XP Investimentos.</span></p>
+        <div class="actions">
+          <a class="primary" href="#projects"><span data-en="View projects">Ver projetos</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#down"/></svg></a>
+          <a class="icon" href="https://github.com/andredarcie" target="_blank" rel="noopener" aria-label="GitHub">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.59.11.8-.25.8-.56v-2.17c-3.28.71-3.97-1.39-3.97-1.39-.54-1.37-1.31-1.73-1.31-1.73-1.07-.73.08-.72.08-.72 1.18.08 1.8 1.21 1.8 1.21 1.05 1.81 2.76 1.29 3.44.99.11-.77.42-1.29.75-1.59-2.62-.3-5.38-1.31-5.38-5.83 0-1.29.46-2.34 1.21-3.17-.12-.3-.53-1.5.12-3.13 0 0 .99-.32 3.24 1.21a11.28 11.28 0 0 1 5.9 0c2.25-1.53 3.24-1.21 3.24-1.21.65 1.63.24 2.83.12 3.13.75.83 1.21 1.88 1.21 3.17 0 4.53-2.77 5.52-5.4 5.82.43.37.8 1.09.8 2.2v3.25c0 .31.21.68.81.56A11.7 11.7 0 0 0 12 .6Z"/></svg>
+        </a>
+          <a class="icon" href="https://www.linkedin.com/in/andr%C3%A9-n-darcie-8b64817b/" target="_blank" rel="noopener" aria-label="LinkedIn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.86-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.33V8.99h3.41v1.57h.05c.48-.9 1.64-1.86 3.37-1.86 3.61 0 4.28 2.38 4.28 5.47zM5.32 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.1 20.45H3.54V8.99H7.1zM22.22 0H1.77A1.75 1.75 0 0 0 0 1.73v20.54A1.75 1.75 0 0 0 1.77 24h20.45A1.75 1.75 0 0 0 24 22.27V1.73A1.75 1.75 0 0 0 22.22 0Z"/></svg>
+        </a>
+        </div>
       </div>
-      <p class="lead">I'm a software engineer and computer scientist who loves fusing the humanities with the exact sciences, and art with technology.</p>
-      <p class="detail">By day I'm a <strong>senior engineer at NTT Data</strong>, working at <strong>XP Investimentos</strong> (Brazil's largest brokerage) on the card-benefits area: high-impact financial products built on microservices and distributed APIs, with a focus on scalability, observability, resilience and software quality. Before that, at Exato Digital, I worked remotely on KYC and background-check solutions for clients like Grupo Globo, GetNinjas, QuintoAndar, B3, Stone and Huawei.</p>
-      <p class="detail">I hold a BSc in Computer Science and a postgraduate degree in Applied Data Science from PUC Minas, and spent three years in CNPq-funded scientific research. On the side I teach and consult on <strong>C# and .NET</strong>, founded the "Clube de Leitura nas Montanhas" book club, live as a digital nomad, and build the tools, experiments and small games gathered below.</p>
+      <figure class="drawing">
+        <button type="button" class="blueprint js-only" aria-haspopup="dialog" aria-label="Explorar as camadas em um exemplo de criação de pedidos" data-label="Explore the layers in an order creation example">
+          <svg id="system" viewBox="0 0 640 534" aria-hidden="true"></svg>
+          <span class="figure-label"><span>Fig. 01</span> <span data-en="Explore the C# architecture">Explorar arquitetura em C#</span>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3H3v5m9-5h5v5M3 12v5h5m9-5v5h-5"/></svg>
+          </span>
+        </button>
+        <noscript><a href="https://github.com/andredarcie/my-code-codex/blob/main/Arquitetura/N-camadas.md">Arquitetura em camadas no My Code Codex ↗</a></noscript>
+      </figure>
     </section>
 
-    <section id="projects">
-      <div class="sec-head">
-        <h2>Projects</h2>
-        <span class="rule"></span>
-        <span class="count">9</span>
+    <section class="split" id="experience">
+      <h2><span data-en="Experience">Experiência</span></h2>
+      <div>
+        <article class="job">
+          <header>
+            <h3>NTT DATA <span class="slash">/</span> XP Investimentos</h3>
+            <span class="now"><span data-en="Current">Atual</span></span>
+          </header>
+          <h4><span data-en="Senior software engineer">Engenheiro de software sênior</span></h4>
+          <p><span data-en="I work on card benefits at XP. I review code and help decide where business rules belong and how services communicate.">Trabalho com os benefícios do cartão da XP. Reviso código e participo das decisões sobre onde ficam as regras de negócio e como os microsserviços se integram.</span></p>
+          <p><span data-en="Part of my job is to anticipate what happens when an integration fails and how we’ll diagnose the cause in production.">Parte do meu trabalho é antecipar o que acontece quando uma integração falha e como vamos identificar a causa em produção.</span></p>
+        </article>
+        <article class="job">
+          <header><h3>Exato Digital</h3></header>
+          <h4><span data-en="Software development">Desenvolvimento de software</span></h4>
+          <p><span data-en="I built identity verification (KYC) and background check solutions for clients including Grupo Globo, B3, QuintoAndar, GetNinjas, Stone and Huawei.">Desenvolvi soluções de verificação de identidade (KYC) e de antecedentes para clientes como Grupo Globo, B3, QuintoAndar, GetNinjas, Stone e Huawei.</span></p>
+        </article>
       </div>
+    </section>
 
-      <div class="subhead"><span>Tools &amp; experiments</span><span class="count">1</span></div>
-      <div class="grid">
-        <div class="card card-stretched">
-          <img class="card-shot" src="img/previews/tiny-rpg-studio.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-          <a class="card-title" href="https://andredarcie.github.io/tiny-rpg-studio/" target="_blank" rel="noopener">Tiny RPG Studio</a>
-          <div class="card-desc">A web game engine with a large user community, with over 60 games created and shared.</div>
-          <div class="card-foot">
-            <span class="card-tag">Engine</span>
-            <a class="card-link" href="https://youtube.com/shorts/Fz1bWdtWqrc" target="_blank" rel="noopener" aria-label="Watch the Tiny RPG Studio trailer on YouTube"><svg width="8" height="10" viewBox="0 0 8 10" aria-hidden="true"><path d="M0 0l8 5-8 5z" fill="currentColor"/></svg>Trailer</a>
+    <section class="split" id="projects">
+      <header class="work-heading">
+        <h2><span data-en="Projects">Projetos</span></h2>
+        <div class="views js-only" role="group" aria-label="Exibição de projetos" data-label="Projects view">
+          <button type="button" aria-controls="portfolio" aria-pressed="true" value="gallery">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z"/></svg>
+            <span data-en="Gallery">Galeria</span>
+          </button>
+          <button type="button" aria-controls="portfolio" aria-pressed="false" value="list">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 2h16M0 8h16M0 14h16"/></svg>
+            <span data-en="List">Lista</span>
+          </button>
+        </div>
+      </header>
+      <div id="portfolio">
+        <article class="work">
+          <h3><a href="https://andredarcie.github.io/backend-dotnet-ai-agent-benchmark/" target="_blank" rel="noopener">
+            <span class="study js-only" aria-hidden="true">
+              <svg id="cards" viewBox="50 -120 440 240" aria-hidden="true"></svg>
+              <span>Fig. 02</span>
+            </span>
+            <span class="project-name">Backend .NET Benchmark<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></span>
+          </a></h3>
+          <p><span data-en="How do you evaluate a credit card API built by an AI agent? I gave each model the same .NET 10, PostgreSQL and Kafka spec. The evaluator combines Roslyn code analysis with contract tests against the running API.">Como avaliar uma API de cartão criada por um agente de IA? Dei a cada modelo a mesma especificação em .NET 10, PostgreSQL e Kafka. O avaliador combina análise de código com Roslyn e testes de contrato contra a API em execução.</span></p>
+          <div class="related"><a href="https://github.com/andredarcie/backend-dotnet-ai-agent-benchmark" target="_blank" rel="noopener"><span data-en="Code and criteria">Código e critérios</span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></div>
+        </article>
+        <article class="work">
+          <h3><a href="https://andredarcie.github.io/my-code-codex/" target="_blank" rel="noopener">
+            <span class="study js-only" aria-hidden="true">
+              <svg id="codex" viewBox="50 -120 440 240" aria-hidden="true"></svg>
+              <span>Fig. 03</span>
+            </span>
+            <span class="project-name">My Code Codex<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></span>
+          </a></h3>
+          <p><span data-en="My guide to backend decisions in .NET. I use order creation to explore layer boundaries, data consistency and how to handle duplicate messages.">Meu guia de decisões de backend em .NET. Uso a criação de um pedido para discutir as fronteiras entre camadas, a consistência dos dados e o que fazer quando uma mensagem chega duas vezes.</span></p>
+          <div class="related"><a href="https://andredarcie.github.io/my-code-codex/mensageria/outbox-idempotencia.html" target="_blank" rel="noopener"><span data-en="Outbox and idempotency">Outbox e idempotência</span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a><button type="button" id="simulate" aria-haspopup="dialog" class="js-only"><span data-en="Simulate failure">Simular falha</span></button></div>
+        </article>
+        <article class="work">
+          <h3><a href="https://andredarcie.github.io/arch-pull/" target="_blank" rel="noopener">
+            <span class="study js-only" aria-hidden="true">
+              <svg id="network" viewBox="50 -120 440 240" aria-hidden="true"></svg>
+              <span>Fig. 04</span>
+            </span>
+            <span class="project-name">ArchPull<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></span>
+          </a></h3>
+          <p><span data-en="I built an app for practicing architectural decisions. Developers answer short challenges, review mistakes and can sync their progress by signing in with GitHub.">Desenvolvi um aplicativo para praticar decisões de arquitetura. O usuário responde a desafios curtos, revisa os erros e pode sincronizar o progresso com sua conta do GitHub.</span></p>
+          <div class="related"><a href="https://github.com/andredarcie/arch-pull" target="_blank" rel="noopener"><span data-en="Source code">Repositório</span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></div>
+        </article>
+        <article class="work">
+          <h3><a href="https://curso-dev-senior.vercel.app/" target="_blank" rel="noopener">
+            <span class="study js-only" aria-hidden="true">
+              <svg id="desk" viewBox="50 -120 440 240" aria-hidden="true"></svg>
+              <span>Fig. 05</span>
+            </span>
+            <span class="project-name">Curso Dev do André<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></span>
+          </a></h3>
+          <p><span data-en="My software engineering course starts with object-oriented design and SOLID, then moves into architecture and distributed systems.">Material das minhas aulas de engenharia de software. A sequência começa com orientação a objetos e SOLID e avança até arquitetura e sistemas distribuídos.</span></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="split" id="writing">
+      <h2><span data-en="Writing">Artigos</span></h2>
+      <div>
+        <ul class="essays featured">
+          <li lang="pt-BR"><time>2025</time><a href="https://dev.to/andredarcie/quando-nao-usar-microservicospt-br-4him" target="_blank" rel="noopener">Quando NÃO usar microserviços<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+          <li lang="pt-BR"><time>2025</time><a href="https://dev.to/andredarcie/como-modelar-microservicos-corretamente-pt-br-1gog" target="_blank" rel="noopener">Como modelar microserviços corretamente?<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+          <li lang="en"><time>2026</time><a href="https://dev.to/andredarcie/tdd-is-no-longer-optional-in-the-world-of-ai-agents-5b1e" target="_blank" rel="noopener">TDD Is No Longer Optional in the World of AI Agents<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+        </ul>
+        <details class="archive">
+          <summary><span data-en="All articles">Todos os artigos</span> <small>44</small></summary>
+          <div class="search js-only">
+            <input type="search" aria-label="Buscar artigos" data-label="Search articles" placeholder="Buscar por título ou ano" data-hint="Search by title or year">
+            <select aria-label="Idioma do artigo" data-label="Article language">
+              <option value="" data-en="All languages">Todos os idiomas</option>
+              <option value="pt-BR">Português</option>
+              <option value="en">English</option>
+            </select>
           </div>
-        </div>
+          <output></output>
+          <ul class="essays">
+            <li lang="en"><time>2026</time><a href="https://dev.to/andredarcie/making-of-tiny-rpg-studio-45oh" target="_blank" rel="noopener">Making of Tiny RPG Studio<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="en"><time>2026</time><a href="https://dev.to/andredarcie/tdd-is-no-longer-optional-in-the-world-of-ai-agents-5b1e" target="_blank" rel="noopener">TDD Is No Longer Optional in the World of AI Agents<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="en"><time>2023</time><a href="https://dev.to/andredarcie/introducing-open-video-game-data-a-new-approach-to-evaluating-games-1ak5" target="_blank" rel="noopener">Introducing Open Video Game Data<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="en"><time>2023</time><a href="https://dev.to/andredarcie/python-in-one-page-40bl" target="_blank" rel="noopener">Python in one page<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2026</time><a href="https://dev.to/andredarcie/o-minimo-que-voce-precisa-saber-para-desenvolver-software-com-ia-1dc9" target="_blank" rel="noopener">O mínimo que você precisa saber para desenvolver software com IA<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2026</time><a href="https://dev.to/andredarcie/a-ia-nao-vai-pensar-por-voce-e-isso-e-uma-coisa-boa-5jj" target="_blank" rel="noopener">A IA não vai pensar por você. E isso é uma coisa boa.<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2026</time><a href="https://dev.to/andredarcie/claude-fable-5-me-permitiu-criar-gta-em-apenas-um-prompt-j2o" target="_blank" rel="noopener">Claude Fable 5 me permitiu criar GTA em apenas um prompt.<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2026</time><a href="https://dev.to/andredarcie/ideias-valem-muito-menos-do-que-voce-imagina-pt-br-38c9" target="_blank" rel="noopener">Ideias Valem Muito Menos do Que Você Imagina<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2026</time><a href="https://dev.to/andredarcie/agentes-de-ia-exigem-tdd-o-passo-a-passo-necessario-para-aplicar-na-pratica-pt-br-p21" target="_blank" rel="noopener">Agentes de IA exigem TDD: o passo a passo para aplicar na prática<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2026</time><a href="https://dev.to/andredarcie/qwen35-rodando-localmente-super-rapido-e-com-otima-qualidade-1ee8" target="_blank" rel="noopener">Qwen3.5 rodando localmente: super rápido e com ótima qualidade<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2026</time><a href="https://dev.to/andredarcie/com-ia-ou-sem-ia-os-problemas-sao-os-mesmos-de-sempre-5h4" target="_blank" rel="noopener">A IA fez o trabalho de vários membros da minha equipe<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2025</time><a href="https://dev.to/andredarcie/gone-home-o-jogo-que-destruiu-as-regras-e-construiu-um-novo-sentido-para-videogames-pt-br-4mfn" target="_blank" rel="noopener">Gone Home: o jogo que destruiu as regras dos videogames<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2025</time><a href="https://dev.to/andredarcie/entenda-ddd-de-uma-vez-por-todas-na-implementacao-pt-br-3776" target="_blank" rel="noopener">Entenda DDD de uma vez por todas, na implementação<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2025</time><a href="https://dev.to/andredarcie/como-modelar-microservicos-corretamente-pt-br-1gog" target="_blank" rel="noopener">Como modelar microserviços corretamente?<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2025</time><a href="https://dev.to/andredarcie/quando-nao-usar-microservicospt-br-4him" target="_blank" rel="noopener">Quando NÃO usar microserviços<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2025</time><a href="https://dev.to/andredarcie/me-obriguei-a-assistir-a-250-filmes-classicos-do-cinema-e-aqui-esta-o-que-aprendi-pt-br-31b5" target="_blank" rel="noopener">Me obriguei a assistir a 250 filmes clássicos do cinema<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2024</time><a href="https://dev.to/andredarcie/o-futuro-do-blazor-15d2" target="_blank" rel="noopener">O Futuro do Blazor<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2024</time><a href="https://dev.to/andredarcie/minha-conclusao-ao-conhecer-os-design-patterns-pt-br-37op" target="_blank" rel="noopener">Minha conclusão ao conhecer os "Design Patterns"<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2024</time><a href="https://dev.to/andredarcie/primeiros-meses-como-nomade-digital-pt-br-42g" target="_blank" rel="noopener">Primeiros Meses como Nômade Digital<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2024</time><a href="https://dev.to/andredarcie/computacao-nao-depende-da-existencia-de-computadores-pt-br-1i9c" target="_blank" rel="noopener">Computação não depende da existência de computadores<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2024</time><a href="https://dev.to/andredarcie/como-falhar-como-desenvolvedor-de-games-pt-br-3435" target="_blank" rel="noopener">Como falhar como desenvolvedor de games<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2024</time><a href="https://dev.to/andredarcie/a-diferenca-entre-desenvolvedor-junior-pleno-e-senior-na-minha-opiniao-pt-br-659" target="_blank" rel="noopener">A diferença entre desenvolvedor júnior, pleno e sênior<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2023</time><a href="https://dev.to/andredarcie/criamos-uma-nova-forma-de-avaliar-jogos-open-video-game-data-pt-br-49j3" target="_blank" rel="noopener">Criamos uma nova forma de avaliar jogos: Open Video Game Data<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2023</time><a href="https://dev.to/andredarcie/aplicacoes-que-podem-ser-criadas-com-net-pt-br-300i" target="_blank" rel="noopener">Aplicações que podem ser criadas com .NET<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2023</time><a href="https://dev.to/andredarcie/validando-formularios-com-blazor-pt-br-2lnb" target="_blank" rel="noopener">Validação de formulários com Blazor<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2023</time><a href="https://dev.to/andredarcie/como-ter-um-console-de-jogos-mudou-minha-vida-pt-br-3ehl" target="_blank" rel="noopener">Como ter um console de jogos trabalhando home-office mudou minha vida<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2023</time><a href="https://dev.to/andredarcie/novidades-no-net-8-preview-3-pt-br-478p" target="_blank" rel="noopener">Novidades no .NET 8 Preview 3<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2023</time><a href="https://dev.to/andredarcie/minha-jornada-de-uma-decada-pelo-net-4kme" target="_blank" rel="noopener">Minha jornada de uma década pelo .NET<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2023</time><a href="https://dev.to/andredarcie/meu-primeiro-ano-na-realidade-virtual-vr-pt-br-52m4" target="_blank" rel="noopener">Meu primeiro ano na Realidade Virtual - VR<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2023</time><a href="https://dev.to/andredarcie/como-realizar-o-deploy-de-uma-aplicacao-aspnet-no-heroku-pt-br-5cd7" target="_blank" rel="noopener">Como realizar o deploy de uma aplicação ASP.NET no Heroku<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2023</time><a href="https://dev.to/andredarcie/como-adicionar-banco-de-dados-em-uma-aplicacao-net-7-pt-br-mi9" target="_blank" rel="noopener">Como adicionar banco de dados em uma aplicação .NET 7<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2023</time><a href="https://dev.to/andredarcie/blazor-united-o-futuro-do-net-303l" target="_blank" rel="noopener">Blazor United o futuro do .NET<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2023</time><a href="https://dev.to/andredarcie/o-ciclo-de-vida-do-playstation-vr-2375" target="_blank" rel="noopener">O ciclo de vida do Playstation VR<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2026</time><a href="https://www.tabnews.com.br/andredarcie/usar-tdd-deixou-de-ser-opcional-no-mundo-dos-agentes-de-ia" target="_blank" rel="noopener">Usar TDD deixou de ser opcional no mundo dos agentes de IA<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2025</time><a href="https://www.tabnews.com.br/andredarcie/duvida-experiencia-com-microservices-e-essencial-para-um-backend-pleno-senior-com-base-no-que-o-mercado-exige" target="_blank" rel="noopener">[Dúvida] Experiência com Microservices é essencial para um backend pleno/sênior?<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2024</time><a href="https://www.tabnews.com.br/andredarcie/finalmente-a-i-a-deixou-de-ser-apenas-um-chat-e-aprendeu-a-usar-o-computador" target="_blank" rel="noopener">Finalmente, a I.A. deixou de ser apenas um chat e aprendeu a usar o computador!<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2024</time><a href="https://www.tabnews.com.br/andredarcie/ajude-a-votar-proposta-de-lei-para-incentivo-ao-home-office-atraves-de-beneficios-fiscais" target="_blank" rel="noopener">Ajude a votar! Proposta de Lei para Incentivo ao Home Office<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2024</time><a href="https://www.tabnews.com.br/andredarcie/computacao-nao-depende-da-existencia-de-computadores" target="_blank" rel="noopener">Computação não depende da existência de computadores<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2024</time><a href="https://www.tabnews.com.br/andredarcie/como-falhar-como-desenvolvedor-de-games" target="_blank" rel="noopener">Como falhar como desenvolvedor de games<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2024</time><a href="https://www.tabnews.com.br/andredarcie/a-diferenca-entre-desenvolvedor-junior-pleno-e-senior-na-minha-opiniao" target="_blank" rel="noopener">A diferença entre desenvolvedor júnior, pleno e sênior na minha opinião<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2023</time><a href="https://www.tabnews.com.br/andredarcie/criamos-uma-nova-forma-de-avaliar-jogos-open-video-game-data" target="_blank" rel="noopener">Pitch: Criamos uma nova forma de avaliar jogos: Open Video Game Data<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2023</time><a href="https://www.tabnews.com.br/andredarcie/como-ter-um-console-de-jogos-trabalhando-home-office-mudou-minha-vida" target="_blank" rel="noopener">Como ter um console de jogos trabalhando home-office mudou minha vida<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2023</time><a href="https://www.tabnews.com.br/andredarcie/meu-primeiro-ano-na-realidade-virtual-vr" target="_blank" rel="noopener">Meu primeiro ano na Realidade Virtual - VR<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+            <li lang="pt-BR"><time>2023</time><a href="https://www.tabnews.com.br/andredarcie/blazor-united-o-futuro-do-net-pt-br" target="_blank" rel="noopener">Blazor United o futuro do .NET<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></li>
+          </ul>
+          <p class="sources"><a href="https://dev.to/andredarcie" target="_blank" rel="noopener">Dev.to<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a> <a href="https://www.tabnews.com.br/andredarcie" target="_blank" rel="noopener">TabNews<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></p>
+        </details>
       </div>
+    </section>
 
-      <div class="subhead"><span>Data, guides &amp; sites</span><span class="count">7</span></div>
-      <div class="grid">
-        <a class="card" href="https://www.openvideogamedata.com/" target="_blank" rel="noopener">
-          <img class="card-shot" src="img/previews/openvideogamedata.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-          <div class="card-title">OpenVideoGameData</div>
-          <div class="card-desc">Open platform to organize, enrich and discover video-game data (~500k social views).</div>
-          <span class="card-tag">Platform</span>
-        </a>
-        <a class="card" href="https://andredarcie.github.io/my-life-data/" target="_blank" rel="noopener">
-          <img class="card-shot" src="img/previews/my-life-data.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-          <div class="card-title">My Life Data</div>
-          <div class="card-desc">Personal archive of the books, films and games I've consumed.</div>
-          <span class="card-tag">Data</span>
-        </a>
-        <a class="card" href="https://andredarcie.github.io/my-code-codex/" target="_blank" rel="noopener">
-          <img class="card-shot" src="img/previews/my-code-codex.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-          <div class="card-title">My Code Codex</div>
-          <div class="card-desc">Personal .NET development guide: patterns, architecture, best practices.</div>
-          <span class="card-tag">Guide</span>
-        </a>
-        <a class="card" href="https://andredarcie.github.io/blog/" target="_blank" rel="noopener">
-          <img class="card-shot" src="img/previews/blog.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-          <div class="card-title">Blog</div>
-          <div class="card-desc">My personal blog.</div>
-          <span class="card-tag">Site</span>
-        </a>
-        <a class="card" href="https://andredarcie.github.io/my-skills/" target="_blank" rel="noopener">
-          <img class="card-shot" src="img/previews/my-skills.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-          <div class="card-title">My Skills</div>
-          <div class="card-desc">Skills for AI agents that apply software engineering best practices.</div>
-          <span class="card-tag">Site</span>
-        </a>
-        <a class="card" href="https://curso-dev-senior.vercel.app/" target="_blank" rel="noopener">
-          <img class="card-shot" src="img/previews/curso.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-          <div class="card-title">Curso Dev do André</div>
-          <div class="card-desc">Software engineering course in slide decks: OOP, SOLID, architecture, distributed systems.</div>
-          <span class="card-tag">Course</span>
-        </a>
-        <a class="card" href="journey/">
-          <img class="card-shot" src="img/previews/journey.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-          <div class="card-title">Um ano subindo o litoral</div>
-          <div class="card-desc">An interactive map of a 2024 journey through Brazil's Northeast, built from a personal photo archive.</div>
-          <span class="card-tag">Data</span>
-        </a>
+    <section class="split" id="about">
+      <h2><span data-en="About">Sobre</span></h2>
+      <div class="bio">
+        <p><span data-en="I’m André Nicolau Darcie, a computer scientist with a postgraduate degree in Applied Data Science from PUC Minas. I spent three years doing undergraduate research funded by CNPq.">Sou André Nicolau Darcie, cientista da computação com pós-graduação em Ciência de Dados Aplicada pela PUC Minas. Fiz iniciação científica durante três anos com apoio do CNPq.</span></p>
+        <p><span data-en="I also teach and consult on C# and .NET. I started Clube de Leitura nas Montanhas to read technical books with others. In my spare time, I make games and document the history of my hometown, Divinolândia.">Também dou aulas e presto consultoria em C# e .NET. Fundei o Clube de Leitura nas Montanhas para estudar livros técnicos com outras pessoas. Nas horas livres, crio jogos e registro a história de Divinolândia, minha cidade natal.</span></p>
+        <div class="related"><a href="https://github.com/clube-de-leitura-nas-montanhas/agenda" target="_blank" rel="noopener"><span data-en="Book club schedule">Agenda do clube de leitura</span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></div>
       </div>
+    </section>
 
-      <div class="subhead"><span>Videos</span><span class="count">1</span></div>
-      <div class="grid">
-        <div class="card card-stretched">
-          <img class="card-shot" src="img/previews/lendas-divinolandia.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-          <a class="card-title" href="lendas-divinolandia/index.html">Lendas de Divinolândia</a>
-          <div class="card-desc">Tall tales and a retelling of a 1994 UFO report from my hometown, brought to life with Divino City, my game that rebuilds the real town.</div>
-          <div class="card-foot">
-            <span class="card-tag">Series</span>
-            <a class="card-link" href="https://www.youtube.com/shorts/AHecszJ_et8" target="_blank" rel="noopener" aria-label="Watch episode 4 of Lendas de Divinolândia on YouTube"><svg width="8" height="10" viewBox="0 0 8 10" aria-hidden="true"><path d="M0 0l8 5-8 5z" fill="currentColor"/></svg>Episode 4</a>
+    <section class="split" id="archive">
+      <h2><span data-en="Other work">Outros trabalhos</span></h2>
+      <div>
+        <details id="personal">
+          <summary><span data-en="Personal projects">Projetos pessoais</span> <small>7</small></summary>
+          <ul class="directory">
+            <li>
+              <a href="https://www.openvideogamedata.com/" target="_blank" rel="noopener">OpenVideoGameData<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="An open platform for cataloging and discovering video games.">Plataforma aberta de catalogação e descoberta de jogos.</span></p>
+            </li>
+            <li>
+              <a href="https://andredarcie.github.io/my-skills/" target="_blank" rel="noopener">My Skills<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Software engineering practices for AI agents.">Práticas de engenharia para agentes de IA.</span></p>
+            </li>
+            <li>
+              <a href="https://andredarcie.github.io/tiny-rpg-studio/" target="_blank" rel="noopener">Tiny RPG Studio<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="An RPG engine for the browser with over 60 community games.">Motor de RPG no navegador com mais de 60 jogos da comunidade.</span></p><div class="related"><a href="https://youtube.com/shorts/Fz1bWdtWqrc" target="_blank" rel="noopener">Trailer<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></div>
+            </li>
+            <li>
+              <a href="https://andredarcie.github.io/my-life-data/" target="_blank" rel="noopener">My Life Data<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="My personal library of books, films and games.">Acervo pessoal de livros, filmes e jogos.</span></p>
+            </li>
+            <li>
+              <a href="journey/" target="_blank" rel="noopener">Um ano subindo o litoral<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="An interactive map of my 2024 journey through northeastern Brazil.">Mapa interativo da minha viagem pelo Nordeste em 2024.</span></p>
+            </li>
+            <li>
+              <a href="lendas-divinolandia/index.html" target="_blank" rel="noopener">Lendas de Divinolândia<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Stories from my hometown told inside Divino City.">Histórias da minha cidade contadas dentro do jogo Divino City.</span></p><div class="related"><a href="https://www.youtube.com/shorts/AHecszJ_et8" target="_blank" rel="noopener"><span data-en="Episode 4">Episódio 4</span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></div>
+            </li>
+            <li>
+              <a href="https://andredarcie.github.io/blog/" target="_blank" rel="noopener">Blog<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Personal essays on programming, reading and travel.">Textos sobre programação, leituras e viagens.</span></p>
+            </li>
+          </ul>
+        </details>
+        <details class="archive" id="games">
+          <summary><span data-en="Games">Jogos</span> <small>7</small></summary>
+          <div class="search js-only">
+            <input type="search" aria-label="Buscar jogos" data-label="Search games" placeholder="Buscar jogos" data-hint="Search games">
+            <select aria-label="Gênero" data-label="Genre">
+              <option value="" data-en="All genres">Todos os gêneros</option>
+              <option value="horror" data-en="Horror">Terror</option>
+              <option value="adventure" data-en="Adventure">Aventura</option>
+              <option value="action" data-en="Action">Ação</option>
+              <option value="narrative" data-en="Narrative">Narrativa</option>
+              <option value="sim" data-en="Simulation">Simulação</option>
+              <option value="strategy" data-en="Strategy">Estratégia</option>
+            </select>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="writing">
-      <div class="sec-head">
-        <h2>Writing</h2>
-        <span class="rule"></span>
-        <span class="count">44</span>
-      </div>
-
-      <div class="subhead"><span>Blog</span><a href="https://andredarcie.github.io/blog/" target="_blank" rel="noopener" class="ext">andredarcie.github.io/blog ↗</a></div>
-
-      <div class="langhead"><span>English</span><span class="count">4</span><span class="rule"></span></div>
-      <div class="subhead"><span>Dev.to</span><span class="count">4</span><a href="https://dev.to/andredarcie" target="_blank" rel="noopener" class="ext">dev.to/andredarcie ↗</a></div>
-      <ul class="posts">
-        <li><span class="yr">2026</span><a href="https://dev.to/andredarcie/making-of-tiny-rpg-studio-45oh" target="_blank" rel="noopener">Making of Tiny RPG Studio</a></li>
-        <li><span class="yr">2026</span><a href="https://dev.to/andredarcie/tdd-is-no-longer-optional-in-the-world-of-ai-agents-5b1e" target="_blank" rel="noopener">TDD Is No Longer Optional in the World of AI Agents</a></li>
-        <li><span class="yr">2023</span><a href="https://dev.to/andredarcie/introducing-open-video-game-data-a-new-approach-to-evaluating-games-1ak5" target="_blank" rel="noopener">Introducing Open Video Game Data</a></li>
-        <li><span class="yr">2023</span><a href="https://dev.to/andredarcie/python-in-one-page-40bl" target="_blank" rel="noopener">Python in one page</a></li>
-      </ul>
-
-      <div class="langhead"><span>Português</span><span class="count">40</span><span class="rule"></span></div>
-      <div class="subhead"><span>Dev.to</span><span class="count">29</span><a href="https://dev.to/andredarcie" target="_blank" rel="noopener" class="ext">dev.to/andredarcie ↗</a></div>
-      <ul class="posts">
-        <li><span class="yr">2026</span><a href="https://dev.to/andredarcie/o-minimo-que-voce-precisa-saber-para-desenvolver-software-com-ia-1dc9" target="_blank" rel="noopener">O mínimo que você precisa saber para desenvolver software com IA</a></li>
-        <li><span class="yr">2026</span><a href="https://dev.to/andredarcie/a-ia-nao-vai-pensar-por-voce-e-isso-e-uma-coisa-boa-5jj" target="_blank" rel="noopener">A IA não vai pensar por você. E isso é uma coisa boa.</a></li>
-        <li><span class="yr">2026</span><a href="https://dev.to/andredarcie/claude-fable-5-me-permitiu-criar-gta-em-apenas-um-prompt-j2o" target="_blank" rel="noopener">Claude Fable 5 me permitiu criar GTA em apenas um prompt.</a></li>
-        <li><span class="yr">2026</span><a href="https://dev.to/andredarcie/ideias-valem-muito-menos-do-que-voce-imagina-pt-br-38c9" target="_blank" rel="noopener">Ideias Valem Muito Menos do Que Você Imagina</a></li>
-        <li><span class="yr">2026</span><a href="https://dev.to/andredarcie/agentes-de-ia-exigem-tdd-o-passo-a-passo-necessario-para-aplicar-na-pratica-pt-br-p21" target="_blank" rel="noopener">Agentes de IA exigem TDD: o passo a passo para aplicar na prática</a></li>
-        <li><span class="yr">2026</span><a href="https://dev.to/andredarcie/qwen35-rodando-localmente-super-rapido-e-com-otima-qualidade-1ee8" target="_blank" rel="noopener">Qwen3.5 rodando localmente: super rápido e com ótima qualidade</a></li>
-        <li><span class="yr">2026</span><a href="https://dev.to/andredarcie/com-ia-ou-sem-ia-os-problemas-sao-os-mesmos-de-sempre-5h4" target="_blank" rel="noopener">A IA fez o trabalho de vários membros da minha equipe</a></li>
-        <li><span class="yr">2025</span><a href="https://dev.to/andredarcie/gone-home-o-jogo-que-destruiu-as-regras-e-construiu-um-novo-sentido-para-videogames-pt-br-4mfn" target="_blank" rel="noopener">Gone Home: o jogo que destruiu as regras dos videogames</a></li>
-        <li><span class="yr">2025</span><a href="https://dev.to/andredarcie/entenda-ddd-de-uma-vez-por-todas-na-implementacao-pt-br-3776" target="_blank" rel="noopener">Entenda DDD de uma vez por todas, na implementação</a></li>
-        <li><span class="yr">2025</span><a href="https://dev.to/andredarcie/como-modelar-microservicos-corretamente-pt-br-1gog" target="_blank" rel="noopener">Como modelar microserviços corretamente?</a></li>
-        <li><span class="yr">2025</span><a href="https://dev.to/andredarcie/quando-nao-usar-microservicospt-br-4him" target="_blank" rel="noopener">Quando NÃO usar microserviços</a></li>
-        <li><span class="yr">2025</span><a href="https://dev.to/andredarcie/me-obriguei-a-assistir-a-250-filmes-classicos-do-cinema-e-aqui-esta-o-que-aprendi-pt-br-31b5" target="_blank" rel="noopener">Me obriguei a assistir a 250 filmes clássicos do cinema</a></li>
-        <li><span class="yr">2024</span><a href="https://dev.to/andredarcie/o-futuro-do-blazor-15d2" target="_blank" rel="noopener">O Futuro do Blazor</a></li>
-        <li><span class="yr">2024</span><a href="https://dev.to/andredarcie/minha-conclusao-ao-conhecer-os-design-patterns-pt-br-37op" target="_blank" rel="noopener">Minha conclusão ao conhecer os "Design Patterns"</a></li>
-        <li><span class="yr">2024</span><a href="https://dev.to/andredarcie/primeiros-meses-como-nomade-digital-pt-br-42g" target="_blank" rel="noopener">Primeiros Meses como Nômade Digital</a></li>
-        <li><span class="yr">2024</span><a href="https://dev.to/andredarcie/computacao-nao-depende-da-existencia-de-computadores-pt-br-1i9c" target="_blank" rel="noopener">Computação não depende da existência de computadores</a></li>
-        <li><span class="yr">2024</span><a href="https://dev.to/andredarcie/como-falhar-como-desenvolvedor-de-games-pt-br-3435" target="_blank" rel="noopener">Como falhar como desenvolvedor de games</a></li>
-        <li><span class="yr">2024</span><a href="https://dev.to/andredarcie/a-diferenca-entre-desenvolvedor-junior-pleno-e-senior-na-minha-opiniao-pt-br-659" target="_blank" rel="noopener">A diferença entre desenvolvedor júnior, pleno e sênior</a></li>
-        <li><span class="yr">2023</span><a href="https://dev.to/andredarcie/criamos-uma-nova-forma-de-avaliar-jogos-open-video-game-data-pt-br-49j3" target="_blank" rel="noopener">Criamos uma nova forma de avaliar jogos: Open Video Game Data</a></li>
-        <li><span class="yr">2023</span><a href="https://dev.to/andredarcie/aplicacoes-que-podem-ser-criadas-com-net-pt-br-300i" target="_blank" rel="noopener">Aplicações que podem ser criadas com .NET</a></li>
-        <li><span class="yr">2023</span><a href="https://dev.to/andredarcie/validando-formularios-com-blazor-pt-br-2lnb" target="_blank" rel="noopener">Validação de formulários com Blazor</a></li>
-        <li><span class="yr">2023</span><a href="https://dev.to/andredarcie/como-ter-um-console-de-jogos-mudou-minha-vida-pt-br-3ehl" target="_blank" rel="noopener">Como ter um console de jogos trabalhando home-office mudou minha vida</a></li>
-        <li><span class="yr">2023</span><a href="https://dev.to/andredarcie/novidades-no-net-8-preview-3-pt-br-478p" target="_blank" rel="noopener">Novidades no .NET 8 Preview 3</a></li>
-        <li><span class="yr">2023</span><a href="https://dev.to/andredarcie/minha-jornada-de-uma-decada-pelo-net-4kme" target="_blank" rel="noopener">Minha jornada de uma década pelo .NET</a></li>
-        <li><span class="yr">2023</span><a href="https://dev.to/andredarcie/meu-primeiro-ano-na-realidade-virtual-vr-pt-br-52m4" target="_blank" rel="noopener">Meu primeiro ano na Realidade Virtual - VR</a></li>
-        <li><span class="yr">2023</span><a href="https://dev.to/andredarcie/como-realizar-o-deploy-de-uma-aplicacao-aspnet-no-heroku-pt-br-5cd7" target="_blank" rel="noopener">Como realizar o deploy de uma aplicação ASP.NET no Heroku</a></li>
-        <li><span class="yr">2023</span><a href="https://dev.to/andredarcie/como-adicionar-banco-de-dados-em-uma-aplicacao-net-7-pt-br-mi9" target="_blank" rel="noopener">Como adicionar banco de dados em uma aplicação .NET 7</a></li>
-        <li><span class="yr">2023</span><a href="https://dev.to/andredarcie/blazor-united-o-futuro-do-net-303l" target="_blank" rel="noopener">Blazor United o futuro do .NET</a></li>
-        <li><span class="yr">2023</span><a href="https://dev.to/andredarcie/o-ciclo-de-vida-do-playstation-vr-2375" target="_blank" rel="noopener">O ciclo de vida do Playstation VR</a></li>
-      </ul>
-
-      <div class="subhead"><span>TabNews</span><span class="count">11</span><a href="https://www.tabnews.com.br/andredarcie" target="_blank" rel="noopener" class="ext">tabnews.com.br/andredarcie ↗</a></div>
-      <ul class="posts">
-        <li><span class="yr">2026</span><a href="https://www.tabnews.com.br/andredarcie/usar-tdd-deixou-de-ser-opcional-no-mundo-dos-agentes-de-ia" target="_blank" rel="noopener">Usar TDD deixou de ser opcional no mundo dos agentes de IA</a></li>
-        <li><span class="yr">2025</span><a href="https://www.tabnews.com.br/andredarcie/duvida-experiencia-com-microservices-e-essencial-para-um-backend-pleno-senior-com-base-no-que-o-mercado-exige" target="_blank" rel="noopener">[Dúvida] Experiência com Microservices é essencial para um backend pleno/sênior?</a></li>
-        <li><span class="yr">2024</span><a href="https://www.tabnews.com.br/andredarcie/finalmente-a-i-a-deixou-de-ser-apenas-um-chat-e-aprendeu-a-usar-o-computador" target="_blank" rel="noopener">Finalmente, a I.A. deixou de ser apenas um chat e aprendeu a usar o computador!</a></li>
-        <li><span class="yr">2024</span><a href="https://www.tabnews.com.br/andredarcie/ajude-a-votar-proposta-de-lei-para-incentivo-ao-home-office-atraves-de-beneficios-fiscais" target="_blank" rel="noopener">Ajude a votar! Proposta de Lei para Incentivo ao Home Office</a></li>
-        <li><span class="yr">2024</span><a href="https://www.tabnews.com.br/andredarcie/computacao-nao-depende-da-existencia-de-computadores" target="_blank" rel="noopener">Computação não depende da existência de computadores</a></li>
-        <li><span class="yr">2024</span><a href="https://www.tabnews.com.br/andredarcie/como-falhar-como-desenvolvedor-de-games" target="_blank" rel="noopener">Como falhar como desenvolvedor de games</a></li>
-        <li><span class="yr">2024</span><a href="https://www.tabnews.com.br/andredarcie/a-diferenca-entre-desenvolvedor-junior-pleno-e-senior-na-minha-opiniao" target="_blank" rel="noopener">A diferença entre desenvolvedor júnior, pleno e sênior na minha opinião</a></li>
-        <li><span class="yr">2023</span><a href="https://www.tabnews.com.br/andredarcie/criamos-uma-nova-forma-de-avaliar-jogos-open-video-game-data" target="_blank" rel="noopener">Pitch: Criamos uma nova forma de avaliar jogos: Open Video Game Data</a></li>
-        <li><span class="yr">2023</span><a href="https://www.tabnews.com.br/andredarcie/como-ter-um-console-de-jogos-trabalhando-home-office-mudou-minha-vida" target="_blank" rel="noopener">Como ter um console de jogos trabalhando home-office mudou minha vida</a></li>
-        <li><span class="yr">2023</span><a href="https://www.tabnews.com.br/andredarcie/meu-primeiro-ano-na-realidade-virtual-vr" target="_blank" rel="noopener">Meu primeiro ano na Realidade Virtual - VR</a></li>
-        <li><span class="yr">2023</span><a href="https://www.tabnews.com.br/andredarcie/blazor-united-o-futuro-do-net-pt-br" target="_blank" rel="noopener">Blazor United o futuro do .NET</a></li>
-      </ul>
-    </section>
-
-    <section id="games">
-      <div class="sec-head">
-        <h2>Games</h2>
-        <span class="rule"></span>
-      </div>
-      <p class="games-note">Making small games is a hobby of mine.</p>
-      <button type="button" id="reveal" class="reveal-btn" aria-expanded="false" aria-controls="games-panel">
-        <span class="arrow">▸</span><span class="label">Show my games (7)</span>
-      </button>
-
-      <div id="games-panel" hidden>
-        <div class="filters" role="group" aria-label="Filter games by category">
-          <span class="flabel"><b id="games-count">7</b> games · filter</span>
-          <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
-          <button type="button" class="chip" data-filter="adventure" aria-pressed="false">Adventure</button>
-          <button type="button" class="chip" data-filter="horror" aria-pressed="false">Horror</button>
-          <button type="button" class="chip" data-filter="action" aria-pressed="false">Action</button>
-          <button type="button" class="chip" data-filter="narrative" aria-pressed="false">Narrative</button>
-          <button type="button" class="chip" data-filter="sim" aria-pressed="false">Sim</button>
-          <button type="button" class="chip" data-filter="strategy" aria-pressed="false">Strategy</button>
-        </div>
-
-        <div class="grid" id="games-grid">
-          <div class="card card-stretched" data-cat="horror">
-            <img class="card-shot" src="img/previews/brians-mansion.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-            <a class="card-title" href="brians/web/index.html">Brian's Mansion</a>
-            <div class="card-desc">My first finished game, made in RPG Maker VX when I was 17: a horror-adventure in a haunted mansion, now playable in the browser.</div>
-            <div class="card-foot">
-              <span class="card-tag">Horror</span>
-              <a class="card-link" href="https://youtube.com/shorts/m29miag89Js" target="_blank" rel="noopener" aria-label="Watch the Brian's Mansion trailer on YouTube"><svg width="8" height="10" viewBox="0 0 8 10" aria-hidden="true"><path d="M0 0l8 5-8 5z" fill="currentColor"/></svg>Trailer</a>
-            </div>
+          <output></output>
+          <ul class="directory">
+            <li data-kind="horror">
+              <a href="brians/web/index.html" target="_blank" rel="noopener">Brian's Mansion<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="My first finished game, a haunted mansion adventure I made at 17.">Terror em uma mansão, meu primeiro jogo completo, criado aos 17 anos.</span></p><div class="related"><a href="img/previews/brians-mansion.webp" target="_blank" rel="noopener"><span data-en="Screenshot">Ver captura</span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a> <a href="https://youtube.com/shorts/m29miag89Js" target="_blank" rel="noopener">Trailer<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></div>
+            </li>
+            <li data-kind="horror">
+              <a href="insonia/" target="_blank" rel="noopener">Insônia<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="My 2014 psychological horror game, adapted for the browser.">Terror psicológico de 2014, adaptado para o navegador.</span></p><div class="related"><a href="img/previews/insonia.webp" target="_blank" rel="noopener"><span data-en="Screenshot">Ver captura</span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></div>
+            </li>
+            <li data-kind="adventure">
+              <a href="https://andredarcie.github.io/zero-hero/" target="_blank" rel="noopener">Zero The Hero<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="A knight puts down his sword to help his neighbors.">Um cavaleiro deixa a espada para ajudar os vizinhos.</span></p><div class="related"><a href="img/previews/zero-the-hero.webp" target="_blank" rel="noopener"><span data-en="Screenshot">Ver captura</span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></div>
+            </li>
+            <li data-kind="action">
+              <a href="https://andredarcie.github.io/tiny-gta/" target="_blank" rel="noopener">Divino City<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="A 3D open-world recreation of my hometown, Divinolândia.">Recriação de Divinolândia em um mundo aberto 3D.</span></p><div class="related"><a href="img/previews/divino-city.webp" target="_blank" rel="noopener"><span data-en="Screenshot">Ver captura</span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></div>
+            </li>
+            <li data-kind="narrative">
+              <a href="zero/" target="_blank" rel="noopener">Zero To One<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="A first-person story that unfolds over five days.">Narrativa em primeira pessoa ao longo de cinco dias.</span></p><div class="related"><a href="img/previews/zero-to-one.webp" target="_blank" rel="noopener"><span data-en="Screenshot">Ver captura</span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></div>
+            </li>
+            <li data-kind="sim">
+              <a href="house/" target="_blank" rel="noopener">My House<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="A simulation of my home based on its floor plan.">Simulação da minha casa a partir da planta real.</span></p><div class="related"><a href="img/previews/my-house.webp" target="_blank" rel="noopener"><span data-en="Screenshot">Ver captura</span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></div>
+            </li>
+            <li data-kind="strategy">
+              <a href="rts/index.html" target="_blank" rel="noopener">Eras do Brasil<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Tower defense across different periods in Brazilian history.">Defesa de território em diferentes épocas da história brasileira.</span></p><div class="related"><a href="img/previews/canudos.webp" target="_blank" rel="noopener"><span data-en="Screenshot">Ver captura</span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a></div>
+            </li>
+          </ul>
+        </details>
+        <details class="archive" id="prototypes">
+          <summary><span data-en="Experiments and prototypes">Estudos e protótipos</span> <small>26</small></summary>
+          <div class="search js-only">
+            <input type="search" aria-label="Buscar protótipos" data-label="Search prototypes" placeholder="Buscar protótipos" data-hint="Search prototypes">
+            <select aria-label="Categoria" data-label="Category">
+              <option value="" data-en="All categories">Todas as categorias</option>
+              <option value="Adventure" data-en="Adventure">Aventura</option>
+              <option value="Arcade 3D" data-en="Arcade 3D">Arcade 3D</option>
+              <option value="Bench" data-en="Bench">Benchmark</option>
+              <option value="Book" data-en="Book">Livro</option>
+              <option value="Course" data-en="Course">Curso</option>
+              <option value="Data" data-en="Data">Dados</option>
+              <option value="Guide" data-en="Guide">Guia</option>
+              <option value="Horror" data-en="Horror">Terror</option>
+              <option value="Narrative" data-en="Narrative">Narrativa</option>
+              <option value="Shooter" data-en="Shooter">Tiro</option>
+              <option value="Sim" data-en="Sim">Simulação</option>
+              <option value="Site" data-en="Site">Site</option>
+              <option value="Tool" data-en="Tool">Ferramenta</option>
+              <option value="Toy" data-en="Toy">Brinquedo</option>
+            </select>
           </div>
-          <a class="card" href="insonia/" data-cat="horror">
-            <img class="card-shot" src="img/previews/insonia.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-            <div class="card-title">Insônia</div>
-            <div class="card-desc">A pixel-art psychological horror game originally made in RPG Maker VX Ace in 2014, remade for the browser.</div>
-            <span class="card-tag">Horror</span>
-          </a>
-          <a class="card" href="https://andredarcie.github.io/zero-hero/" target="_blank" rel="noopener" data-cat="adventure">
-            <img class="card-shot" src="img/previews/zero-the-hero.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-            <div class="card-title">Zero The Hero</div>
-            <div class="card-desc">A peaceful pixel-art adventure: the war is over, the knight leaves his sword behind and helps the neighbours of a quiet valley.</div>
-            <span class="card-tag">Adventure</span>
-          </a>
-          <a class="card" href="https://andredarcie.github.io/tiny-gta/" target="_blank" rel="noopener" data-cat="action">
-            <img class="card-shot" src="img/previews/divino-city.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-            <div class="card-title">Divino City</div>
-            <div class="card-desc">Offline open-world 3D action in the browser, set in Divinolândia, a real Brazilian town, with the whole world built in code.</div>
-            <span class="card-tag">Action</span>
-          </a>
-          <a class="card" href="zero/" data-cat="narrative">
-            <img class="card-shot" src="img/previews/zero-to-one.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-            <div class="card-title">Zero To One</div>
-            <div class="card-desc">An original walking sim: a short existential narrative told over five days.</div>
-            <span class="card-tag">Narrative</span>
-          </a>
-          <a class="card" href="house/" data-cat="sim">
-            <img class="card-shot" src="img/previews/my-house.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-            <div class="card-title">My House</div>
-            <div class="card-desc">First-person walking sim of my own home, built faithfully from its floor plan.</div>
-            <span class="card-tag">Sim</span>
-          </a>
-          <a class="card" href="rts/index.html" data-cat="strategy">
-            <img class="card-shot" src="img/previews/canudos.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
-            <div class="card-title">Eras do Brasil</div>
-            <div class="card-desc">Brazilian history as tower defense, one era at a time: a Tupinambá village before 1500, or Belo Monte in the War of Canudos.</div>
-            <span class="card-tag">Strategy</span>
-          </a>
-        </div>
+          <output></output>
+          <ul class="directory">
+            <li data-kind="Site">
+              <a href="https://andredarcie.github.io/my-first-web-site/" target="_blank" rel="noopener">My First Website<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="My very first website, all about Google Glass.">Meu primeiro site, sobre o Google Glass.</span></p>
+            </li>
+            <li data-kind="Tool">
+              <a href="tiny-computer/" target="_blank" rel="noopener">Super Tiny Computer<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="A retro virtual machine with a built-in code editor.">Máquina virtual com editor de código integrado.</span></p>
+            </li>
+            <li data-kind="Toy">
+              <a href="andre-os/" target="_blank" rel="noopener">Andre OS<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="A tiny make-believe desktop OS in the browser.">Uma simulação de sistema operacional no navegador.</span></p>
+            </li>
+            <li data-kind="Sim">
+              <a href="https://andredarcie.github.io/evo-sim/" target="_blank" rel="noopener">Evo Sim<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Real-time natural-selection sim: creatures evolve, mutate and compete.">Seleção natural em tempo real com competição e mutações.</span></p>
+            </li>
+            <li data-kind="Data">
+              <a href="https://andredarcie.github.io/metacritic-must-play-dataset/" target="_blank" rel="noopener">Metacritic Must-Play<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="An archive of Metacritic must-play games.">Catálogo dos jogos com selo Must-Play do Metacritic.</span></p>
+            </li>
+            <li data-kind="Horror">
+              <a href="insomnia.html" target="_blank" rel="noopener">Insomnia<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Psychological horror: survive the family's sleepless night.">Terror psicológico durante uma noite em família.</span></p>
+            </li>
+            <li data-kind="Narrative">
+              <a href="https://andredarcie.github.io/life-is-undefined/" target="_blank" rel="noopener">Life is Undefined<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Branching interactive-fiction game.">Ficção interativa com caminhos alternativos.</span></p>
+            </li>
+            <li data-kind="Narrative">
+              <a href="https://andredarcie.itch.io/zero-to-one" target="_blank" rel="noopener">Zero To One (itch.io)<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Existential Bitsy game made for the One Room game jam.">Jogo em Bitsy para a competição One Room.</span></p>
+            </li>
+            <li data-kind="Tool">
+              <a href="ugc/" target="_blank" rel="noopener">UGC Studio<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Production-desk app for a content creator: brands, jobs, deliverables and scripts in one place.">Gestão de marcas, trabalhos e roteiros para criadores de conteúdo.</span></p>
+            </li>
+            <li data-kind="Bench">
+              <a href="https://andredarcie.github.io/backend-dotnet-ai-agent-benchmark/" target="_blank" rel="noopener">.NET AI Agent Benchmark<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Benchmarking AI agents on my work stack: .NET backend, web APIs, messaging, DDD and design patterns.">Avaliação de agentes de IA em desafios de backend .NET.</span></p>
+            </li>
+            <li data-kind="Tool">
+              <a href="https://andredarcie.github.io/arch-pull/" target="_blank" rel="noopener">ArchPull<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="An app for learning software architecture, design patterns and best practices.">Aplicativo para estudar arquitetura e padrões de projeto.</span></p>
+            </li>
+            <li data-kind="Site">
+              <a href="divinolandia-transparente/index.html" target="_blank" rel="noopener">Divinolândia Transparente<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Public data about Divinolândia in one place: city spending, water and the town's history.">Gastos municipais, água e história de Divinolândia.</span></p>
+            </li>
+            <li data-kind="Book">
+              <a href="historias-de-divinolandia/index.html" target="_blank" rel="noopener">Histórias de Divinolândia<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="An open book on the history of Divinolândia (SP), the old Sapecado: thirteen sourced chapters, from the 18th-century quilombo to today, with maps, charts and old photographs.">Treze capítulos sobre a história de Divinolândia, com mapas e fotos.</span></p>
+            </li>
+            <li data-kind="Data">
+              <a href="job/" target="_blank" rel="noopener">Radar de vagas dev<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="An analysis of what developer job listings ask for beyond programming languages and frameworks.">Análise das competências pedidas em vagas de desenvolvimento.</span></p>
+            </li>
+            <li data-kind="Course">
+              <a href="eric/index.html" target="_blank" rel="noopener">Treino de Lógica<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Python logic challenges that run right in the browser, with an editor and autocomplete.">Exercícios de lógica com editor Python no navegador.</span></p>
+            </li>
+            <li data-kind="Adventure">
+              <a href="endless-zelda/" target="_blank" rel="noopener">Endless Zelda<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="A procedurally generated, never-ending Zelda, an NES demake.">Aventura de exploração com geração procedural de cenários.</span></p>
+            </li>
+            <li data-kind="Sim">
+              <a href="https://andredarcie.github.io/tiny-evolution/" target="_blank" rel="noopener">Tiny Evolution<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="A simulation of life on Earth, from its beginning to today.">Simulação da evolução da vida na Terra.</span></p>
+            </li>
+            <li data-kind="Sim">
+              <a href="life-lab/" target="_blank" rel="noopener">Life Lab<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="A living-world simulation where organisms evolve, build tribes and adapt to changing biomes.">Organismos que se adaptam a biomas e formam tribos.</span></p>
+            </li>
+            <li data-kind="Shooter">
+              <a href="hills/" target="_blank" rel="noopener">DOOM Hills<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="First-person PSX-style shooter with an endless horde.">Jogo de tiro em primeira pessoa com hordas infinitas.</span></p>
+            </li>
+            <li data-kind="Arcade 3D">
+              <a href="entrega-brutal/index.html" target="_blank" rel="noopener">Entrega Brutal<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Fast-paced 3D arcade delivery chaos through a small city packed with explosions, gore, police chases and airstrikes.">Entregas em uma cidade com perseguições e explosões.</span></p>
+            </li>
+            <li data-kind="Shooter">
+              <a href="zero-void/" target="_blank" rel="noopener">Zero Void<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="A bullet-hell spaceship shooter, an homage to the arcade classics.">Jogo de nave inspirado nos fliperamas.</span></p>
+            </li>
+            <li data-kind="Sim">
+              <a href="tiny-creatures/" target="_blank" rel="noopener">Tiny Creatures<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Genetic-algorithm creatures adapting over generations.">Criaturas que se adaptam por algoritmos genéticos.</span></p>
+            </li>
+            <li data-kind="Data">
+              <a href="best-dev-books/index.html" target="_blank" rel="noopener">Best Dev Books<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Ranking of the books developers recommend most, consolidated from 100 sources in seven languages.">Livros recomendados por desenvolvedores em 100 fontes e sete idiomas.</span></p>
+            </li>
+            <li data-kind="Guide">
+              <a href="dive/" target="_blank" rel="noopener">Mergulho no DDIA<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="A chapter-by-chapter Portuguese guide to Designing Data-Intensive Applications.">Guia em português do livro Designing Data-Intensive Applications.</span></p>
+            </li>
+            <li data-kind="Horror">
+              <a href="https://andredarcie.github.io/get-out/" target="_blank" rel="noopener">Get Out<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="Text horror-survival: manage a family's sanity through supernatural events.">Jogo de sobrevivência e terror em texto.</span></p>
+            </li>
+            <li data-kind="Sim">
+              <a href="explorer/index.html" target="_blank" rel="noopener">Solar Explorer<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+              <p><span data-en="First-person walking sim across the Solar System: walk the rocky worlds, dive into the gas giants and fly your ship to the next.">Exploração em primeira pessoa do Sistema Solar.</span></p>
+            </li>
+          </ul>
+        </details>
+        <details id="links">
+          <summary><span data-en="Links and profiles">Links e perfis</span></summary>
+          <div class="links">
+            <a href="https://andredarcie.github.io/blog/" target="_blank" rel="noopener">Blog</a>
+            <a href="https://github.com/andredarcie" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://www.linkedin.com/in/andr%C3%A9-n-darcie-8b64817b/" target="_blank" rel="noopener">LinkedIn</a>
+            <a href="https://dev.to/andredarcie" target="_blank" rel="noopener">Dev.to</a>
+            <a href="https://www.tabnews.com.br/andredarcie" target="_blank" rel="noopener">TabNews</a>
+            <a href="https://medium.com/@andrendarcie" target="_blank" rel="noopener">Medium</a>
+            <a href="https://www.kaggle.com/andredarcie" target="_blank" rel="noopener">Kaggle</a>
+            <a href="https://codepen.io/andredarcie" target="_blank" rel="noopener">CodePen</a>
+            <a href="https://andredarcie.itch.io/" target="_blank" rel="noopener">itch.io</a>
+            <a href="https://www.instagram.com/andre.darcie/" target="_blank" rel="noopener">Instagram</a>
+            <a href="https://www.tiktok.com/@andre_do_vr" target="_blank" rel="noopener">TikTok</a>
+            <a href="https://letterboxd.com/andredarcie/films/" target="_blank" rel="noopener">Letterboxd</a>
+            <a href="poemas.html">Poemas</a>
+            <a href="pocket.html">Pocket</a>
+            <a href="https://github.com/andredarcie/andredarcie.github.io" target="_blank" rel="noopener"><span data-en="Site source">Código do site</span></a>
+          </div>
+        </details>
       </div>
     </section>
+  </main>
 
-    <section id="prototypes">
-      <div class="sec-head">
-        <h2>Tests &amp; prototypes</h2>
-        <span class="rule"></span>
-        <span class="count">24</span>
+  <footer class="bound">
+    <a class="email" href="mailto:andrendarcie@gmail.com">andrendarcie@gmail.com<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+    <span>© 2026 André N. Darcie</span>
+    <a href="#home"><span data-en="Back to top">Voltar ao topo</span> ↑</a>
+  </footer>
+
+  <dialog aria-labelledby="concept" id="layers">
+    <form method="dialog"><button type="submit" aria-label="Fechar" data-label="Close" autofocus>×</button></form>
+    <p class="kicker"><span data-en="My Code Codex example">Exemplo do My Code Codex</span></p>
+    <h2 id="concept"><span data-en="Creating an order">A criação de um pedido</span></h2>
+    <p><span data-en="A customer can only have so many pending orders. Who checks that limit? What if the system crashes after saving an order but before notifying billing?">O cliente tem um limite de pedidos pendentes. Quem verifica esse limite? E se o sistema cair depois de salvar o pedido, antes de avisar o faturamento?</span></p>
+    <div class="choice">
+      <button type="button" aria-controls="walkthrough" aria-pressed="true"><span data-en="Layers">Camadas</span></button>
+      <button type="button" aria-controls="failure" aria-pressed="false"><span data-en="Simulate failure">Simular falha</span></button>
+    </div>
+    <div id="walkthrough">
+    <ol>
+      <li><h3>API</h3><p><span data-en="The endpoint validates the shape of <code>POST /orders</code> and passes the items and customer ID to the application.">O endpoint valida o formato de <code>POST /orders</code> e envia os itens e o identificador do cliente à aplicação.</span></p></li>
+      <li><h3><span data-en="Application">Aplicação</span></h3><p><span data-en="<code>CreateOrderUseCase</code> loads existing orders and asks the domain for a decision. If the customer has reached the limit, it stops before writing.">O <code>CreateOrderUseCase</code> carrega os pedidos existentes e pede uma decisão ao domínio. Se o limite foi atingido, encerra o fluxo sem gravar.</span></p></li>
+      <li><h3><span data-en="Domain">Domínio</span></h3><p><span data-en="The pending order rule lives in <code>OrderDomainService</code>. I can test the limit in memory without starting the API or connecting to a database.">A regra de pedidos pendentes fica no <code>OrderDomainService</code>. Posso testar o limite com uma lista de pedidos em memória, sem subir a API nem conectar ao banco.</span></p></li>
+      <li><h3><span data-en="Infrastructure">Infraestrutura</span></h3><p><span data-en="The initial example saves the order and then publishes the event. A crash between these operations leaves billing unaware. In the messaging guide I store an outbox message in the order transaction and use a worker to publish it.">No exemplo inicial, a aplicação salva o pedido e só depois publica o evento. Uma falha entre essas operações deixa o faturamento sem aviso. No guia de mensageria, proponho gravar a mensagem de outbox na mesma transação do pedido e publicá-la com um worker.</span></p></li>
+    </ol>
+    <h3><span data-en="What if the message arrives twice?">E se a mensagem chegar duas vezes?</span></h3>
+    <p><span data-en="A worker that crashes after publishing may resend the event. Billing records a unique message ID in the same transaction as the invoice. A second delivery cannot create a second invoice.">Se o worker cair depois de publicar, ele pode reenviar o evento. No faturamento, gravo o ID da mensagem com uma chave única na mesma transação da fatura. Uma segunda entrega não cria uma segunda fatura.</span></p>
+    </div>
+    <div id="failure" hidden>
+      <label for="crash"><span data-en="When does the process stop?">Em que momento o processo para?</span></label>
+      <select id="crash">
+        <option value="never" data-en="No crash">Sem interrupção</option>
+        <option value="before" data-en="After commit, before publishing" selected>Após salvar, antes de publicar</option>
+        <option value="after" data-en="After publishing, before marking as sent">Após publicar, antes de marcar o envio</option>
+      </select>
+      <table aria-live="polite">
+        <caption><span data-en="Result after recovery">Resultado após a recuperação</span></caption>
+        <thead>
+          <tr>
+            <th scope="col"><span data-en="Strategy">Estratégia</span></th>
+            <th scope="col"><span data-en="Orders">Pedidos</span></th>
+            <th scope="col"><span data-en="Sends">Envios</span></th>
+            <th scope="col"><span data-en="Invoices">Faturas</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><span data-en="Direct send">Envio direto</span></th></tr>
+          <tr><th scope="row">Outbox</th></tr>
+          <tr><th scope="row">Outbox + inbox</th></tr>
+        </tbody>
+      </table>
+      <div aria-live="polite">
+        <p data-result="never"><span data-en="Each strategy creates one invoice. The outbox adds the cost of a pending event table and a publisher process.">Sem falhas, as três estratégias geram uma fatura. O custo da outbox é manter uma tabela de eventos pendentes e um processo de publicação.</span></p>
+        <p data-result="before"><span data-en="The direct send loses the event. With an outbox, the order and message were saved together. On restart the worker finds the pending message and publishes it.">O envio direto perde o evento. Com outbox, o pedido e a mensagem foram gravados juntos. Na volta, o worker encontra a mensagem pendente e a publica.</span></p>
+        <p data-result="after"><span data-en="Kafka already accepted the message. The worker did not mark it as sent, so it publishes again. The inbox uses a unique key to prevent a second invoice.">O Kafka já recebeu a mensagem. Como o worker não marcou o envio, ele publica de novo. A inbox usa uma chave única para impedir que a segunda entrega crie outra fatura.</span></p>
       </div>
-      <p class="games-note">Rough experiments, game-jam entries, course work and one-off builds, kept here for the record.</p>
-      <button type="button" id="reveal-proto" class="reveal-btn" aria-expanded="false" aria-controls="prototypes-panel">
-        <span class="arrow">▸</span><span class="label">Show tests &amp; prototypes (24)</span>
-      </button>
-
-      <div id="prototypes-panel" hidden>
-        <div class="grid">
-        <a class="card" href="https://andredarcie.github.io/my-first-web-site/" target="_blank" rel="noopener">
-          <div class="card-title">My First Website</div>
-          <div class="card-desc">My very first website, all about Google Glass.</div>
-          <span class="card-tag">Site</span>
-        </a>
-        <a class="card" href="tiny-computer/">
-          <div class="card-title">Super Tiny Computer</div>
-          <div class="card-desc">A retro virtual machine with a built-in code editor.</div>
-          <span class="card-tag">Tool</span>
-        </a>
-        <a class="card" href="andre-os/">
-          <div class="card-title">Andre OS</div>
-          <div class="card-desc">A tiny make-believe desktop OS in the browser.</div>
-          <span class="card-tag">Toy</span>
-        </a>
-        <a class="card" href="https://andredarcie.github.io/evo-sim/" target="_blank" rel="noopener">
-          <div class="card-title">Evo Sim</div>
-          <div class="card-desc">Real-time natural-selection sim: creatures evolve, mutate and compete.</div>
-          <span class="card-tag">Sim</span>
-        </a>
-        <a class="card" href="https://andredarcie.github.io/metacritic-must-play-dataset/" target="_blank" rel="noopener">
-          <div class="card-title">Metacritic Must-Play</div>
-          <div class="card-desc">An archive of Metacritic must-play games.</div>
-          <span class="card-tag">Data</span>
-        </a>
-        <a class="card" href="insomnia.html">
-          <div class="card-title">Insomnia</div>
-          <div class="card-desc">Psychological horror: survive the family's sleepless night.</div>
-          <span class="card-tag">Horror</span>
-        </a>
-        <a class="card" href="https://andredarcie.github.io/life-is-undefined/" target="_blank" rel="noopener">
-          <div class="card-title">Life is Undefined</div>
-          <div class="card-desc">Branching interactive-fiction game.</div>
-          <span class="card-tag">Narrative</span>
-        </a>
-        <a class="card" href="https://andredarcie.itch.io/zero-to-one" target="_blank" rel="noopener">
-          <div class="card-title">Zero To One <span class="via">(itch.io)</span></div>
-          <div class="card-desc">Existential Bitsy game made for the One Room game jam.</div>
-          <span class="card-tag">Narrative</span>
-        </a>
-        <a class="card" href="ugc/">
-          <div class="card-title">UGC Studio</div>
-          <div class="card-desc">Production-desk app for a content creator: brands, jobs, deliverables and scripts in one place.</div>
-          <span class="card-tag">Tool</span>
-        </a>
-        <a class="card" href="https://andredarcie.github.io/backend-dotnet-ai-agent-benchmark/" target="_blank" rel="noopener">
-          <div class="card-title">.NET AI Agent Benchmark</div>
-          <div class="card-desc">Benchmarking AI agents on my work stack: .NET backend, web APIs, messaging, DDD and design patterns.</div>
-          <span class="card-tag">Bench</span>
-        </a>
-        <a class="card" href="https://andredarcie.github.io/arch-pull/" target="_blank" rel="noopener">
-          <div class="card-title">ArchPull</div>
-          <div class="card-desc">An app for learning software architecture, design patterns and best practices.</div>
-          <span class="card-tag">Tool</span>
-        </a>
-        <a class="card" href="divinolandia-transparente/index.html">
-          <div class="card-title">Divinolândia Transparente</div>
-          <div class="card-desc">Public data about Divinolândia in one place: city spending, water and the town's history.</div>
-          <span class="card-tag">Site</span>
-        </a>
-        <a class="card" href="historias-de-divinolandia/index.html">
-          <div class="card-title">Histórias de Divinolândia</div>
-          <div class="card-desc">An open book on the history of Divinolândia (SP), the old Sapecado: thirteen sourced chapters, from the 18th-century quilombo to today, with maps, charts and old photographs.</div>
-          <span class="card-tag">Book</span>
-        </a>
-        <a class="card" href="job/">
-          <div class="card-title">Radar de vagas dev</div>
-          <div class="card-desc">An analysis of what developer job listings ask for beyond programming languages and frameworks.</div>
-          <span class="card-tag">Data</span>
-        </a>
-        <a class="card" href="eric/index.html">
-          <div class="card-title">Treino de Lógica</div>
-          <div class="card-desc">Python logic challenges that run right in the browser, with an editor and autocomplete.</div>
-          <span class="card-tag">Course</span>
-        </a>
-        <a class="card" href="endless-zelda/">
-          <div class="card-title">Endless Zelda</div>
-          <div class="card-desc">A procedurally generated, never-ending Zelda, an NES demake.</div>
-          <span class="card-tag">Adventure</span>
-        </a>
-        <a class="card" href="https://andredarcie.github.io/tiny-evolution/" target="_blank" rel="noopener">
-          <div class="card-title">Tiny Evolution</div>
-          <div class="card-desc">A simulation of life on Earth, from its beginning to today.</div>
-          <span class="card-tag">Sim</span>
-        </a>
-        <a class="card" href="life-lab/">
-          <div class="card-title">Life Lab</div>
-          <div class="card-desc">A living-world simulation where organisms evolve, build tribes and adapt to changing biomes.</div>
-          <span class="card-tag">Sim</span>
-        </a>
-        <a class="card" href="hills/">
-          <div class="card-title">DOOM Hills</div>
-          <div class="card-desc">First-person PSX-style shooter with an endless horde.</div>
-          <span class="card-tag">Shooter</span>
-        </a>
-        <a class="card" href="entrega-brutal/index.html">
-          <div class="card-title">Entrega Brutal</div>
-          <div class="card-desc">Fast-paced 3D arcade delivery chaos through a small city packed with explosions, gore, police chases and airstrikes.</div>
-          <span class="card-tag">Arcade 3D</span>
-        </a>
-        <a class="card" href="zero-void/">
-          <div class="card-title">Zero Void</div>
-          <div class="card-desc">A bullet-hell spaceship shooter, an homage to the arcade classics.</div>
-          <span class="card-tag">Shooter</span>
-        </a>
-        <a class="card" href="tiny-creatures/">
-          <div class="card-title">Tiny Creatures</div>
-          <div class="card-desc">Genetic-algorithm creatures adapting over generations.</div>
-          <span class="card-tag">Sim</span>
-        </a>
-        <a class="card" href="best-dev-books/index.html">
-          <div class="card-title">Best Dev Books</div>
-          <div class="card-desc">Ranking of the books developers recommend most, consolidated from 100 sources in seven languages.</div>
-          <span class="card-tag">Data</span>
-        </a>
-        <a class="card" href="dive/">
-          <div class="card-title">Mergulho no DDIA</div>
-          <div class="card-desc">A chapter-by-chapter Portuguese guide to Designing Data-Intensive Applications.</div>
-          <span class="card-tag">Guide</span>
-        </a>
-        <a class="card" href="https://andredarcie.github.io/get-out/" target="_blank" rel="noopener">
-          <div class="card-title">Get Out</div>
-          <div class="card-desc">Text horror-survival: manage a family's sanity through supernatural events.</div>
-          <span class="card-tag">Horror</span>
-        </a>
-        <a class="card" href="explorer/index.html">
-          <div class="card-title">Solar Explorer</div>
-          <div class="card-desc">First-person walking sim across the Solar System: walk the rocky worlds, dive into the gas giants and fly your ship to the next.</div>
-          <span class="card-tag">Sim</span>
-        </a>
-        </div>
-      </div>
-    </section>
-
-    <section id="links">
-      <div class="sec-head">
-        <h2>Around the web</h2>
-        <span class="rule"></span>
-      </div>
-      <div class="linklist">
-        <a href="https://andredarcie.github.io/blog/" target="_blank" rel="noopener">Blog</a>
-        <a href="https://github.com/andredarcie" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://www.linkedin.com/in/andr%C3%A9-n-darcie-8b64817b/" target="_blank" rel="noopener">LinkedIn</a>
-        <a href="https://dev.to/andredarcie" target="_blank" rel="noopener">Dev.to</a>
-        <a href="https://www.tabnews.com.br/andredarcie" target="_blank" rel="noopener">TabNews</a>
-        <a href="https://medium.com/@andrendarcie" target="_blank" rel="noopener">Medium</a>
-        <a href="https://www.kaggle.com/andredarcie" target="_blank" rel="noopener">Kaggle</a>
-        <a href="https://codepen.io/andredarcie" target="_blank" rel="noopener">CodePen</a>
-        <a href="https://andredarcie.itch.io/" target="_blank" rel="noopener">itch.io</a>
-        <a href="https://www.instagram.com/andre.darcie/" target="_blank" rel="noopener">Instagram</a>
-        <a href="https://www.tiktok.com/@andre_do_vr" target="_blank" rel="noopener">TikTok</a>
-        <a href="https://letterboxd.com/andredarcie/films/" target="_blank" rel="noopener">Letterboxd</a>
-        <a href="poemas.html">Poemas</a>
-        <a href="pocket.html">Pocket</a>
-        <a href="https://github.com/andredarcie/andredarcie.github.io" target="_blank" rel="noopener">Site source</a>
-      </div>
-    </section>
-    </main>
-
-    <footer>
-      <span>© 2026 André N. Darcie</span>
-      <span><a href="mailto:andrendarcie@gmail.com">andrendarcie@gmail.com</a></span>
-    </footer>
-  </div>
-
-  <script>
-    // Hero: topographic contours (3D simplex noise + marching squares).
-    // The pointer raises a hill; with no pointer the hill wanders on its own.
-    (function () {
-      var hero = document.querySelector('.hero');
-      var canvas = hero && hero.querySelector('.topo');
-      if (!canvas || !canvas.getContext) return;
-      var ctx = canvas.getContext('2d');
-      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-      // Simplex noise 3D (Stefan Gustavson), seeded permutation
-      var grad3 = [1,1,0, -1,1,0, 1,-1,0, -1,-1,0, 1,0,1, -1,0,1, 1,0,-1, -1,0,-1, 0,1,1, 0,-1,1, 0,1,-1, 0,-1,-1];
-      var perm = new Uint8Array(512);
-      (function () {
-        var p = [], i, seed = 20111, r, tmp;
-        for (i = 0; i < 256; i++) p[i] = i;
-        for (i = 255; i > 0; i--) {
-          seed = (seed * 16807) % 2147483647;
-          r = seed % (i + 1);
-          tmp = p[i]; p[i] = p[r]; p[r] = tmp;
-        }
-        for (i = 0; i < 512; i++) perm[i] = p[i & 255];
-      })();
-      function corner(x, y, z, h) {
-        var t = 0.6 - x * x - y * y - z * z;
-        if (t < 0) return 0;
-        var g = (h % 12) * 3;
-        t *= t;
-        return t * t * (grad3[g] * x + grad3[g + 1] * y + grad3[g + 2] * z);
-      }
-      function noise3(x, y, z) {
-        var G3 = 1 / 6;
-        var s = (x + y + z) / 3;
-        var i = Math.floor(x + s), j = Math.floor(y + s), k = Math.floor(z + s);
-        var t = (i + j + k) * G3;
-        var x0 = x - i + t, y0 = y - j + t, z0 = z - k + t;
-        var i1, j1, k1, i2, j2, k2;
-        if (x0 >= y0) {
-          if (y0 >= z0) { i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 1; k2 = 0; }
-          else if (x0 >= z0) { i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 0; k2 = 1; }
-          else { i1 = 0; j1 = 0; k1 = 1; i2 = 1; j2 = 0; k2 = 1; }
-        } else {
-          if (y0 < z0) { i1 = 0; j1 = 0; k1 = 1; i2 = 0; j2 = 1; k2 = 1; }
-          else if (x0 < z0) { i1 = 0; j1 = 1; k1 = 0; i2 = 0; j2 = 1; k2 = 1; }
-          else { i1 = 0; j1 = 1; k1 = 0; i2 = 1; j2 = 1; k2 = 0; }
-        }
-        var ii = i & 255, jj = j & 255, kk = k & 255;
-        return 32 * (
-          corner(x0, y0, z0, perm[ii + perm[jj + perm[kk]]]) +
-          corner(x0 - i1 + G3, y0 - j1 + G3, z0 - k1 + G3, perm[ii + i1 + perm[jj + j1 + perm[kk + k1]]]) +
-          corner(x0 - i2 + 2 * G3, y0 - j2 + 2 * G3, z0 - k2 + 2 * G3, perm[ii + i2 + perm[jj + j2 + perm[kk + k2]]]) +
-          corner(x0 - 1 + 3 * G3, y0 - 1 + 3 * G3, z0 - 1 + 3 * G3, perm[ii + 1 + perm[jj + 1 + perm[kk + 1]]])
-        );
-      }
-
-      // Marching squares: edges 0=top 1=right 2=bottom 3=left, pairs per case
-      var CASES = [[], [3,2], [2,1], [3,1], [0,1], [3,0,2,1], [0,2], [3,0],
-                   [3,0], [0,2], [0,1,3,2], [0,1], [3,1], [2,1], [3,2], []];
-      var LMIN = -0.9, STEP = 0.1, NLEV = 26, SCALE = 1 / 420;
-
-      var W = 0, H = 0, dpr = 1, cell = 10, cols = 0, rows = 0, vals = null, sigma = 120;
-      var colors = {};
-      var t = 0, bx = 0, by = 0, bh = 0, tx = 0, ty = 0, th = 0;
-      var pointer = false, lastMove = -1e9, start = performance.now();
-      var intro = reduce.matches ? 1 : 0;
-
-      function readColors() {
-        var cs = getComputedStyle(document.documentElement);
-        colors.line = cs.getPropertyValue('--topo').trim();
-        colors.index = cs.getPropertyValue('--topo-index').trim();
-        colors.accent = cs.getPropertyValue('--accent').trim();
-        colors.ink = cs.getPropertyValue('--ink').trim();
-        colors.bg = cs.getPropertyValue('--bg').trim();
-      }
-
-      function field(x, y) {
-        var nx = x * SCALE, ny = y * SCALE;
-        var v = 0.6 * noise3(nx, ny, t)
-              + 0.28 * noise3(nx * 2.1 + 5.2, ny * 2.1 + 1.3, t * 1.4)
-              + 0.12 * noise3(nx * 4.3 + 9.1, ny * 4.3 + 3.7, t * 1.9);
-        if (bh > 0.001) {
-          var dx = x - bx, dy = y - by;
-          v += bh * Math.exp(-(dx * dx + dy * dy) / (2 * sigma * sigma));
-        }
-        return v;
-      }
-
-      function resize() {
-        var r = hero.getBoundingClientRect();
-        if (!r.width || !r.height) return;
-        W = r.width; H = r.height;
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.round(W * dpr);
-        canvas.height = Math.round(H * dpr);
-        cell = W < 700 ? 12 : 10;
-        cols = Math.ceil(W / cell) + 1;
-        rows = Math.ceil(H / cell) + 1;
-        vals = new Float32Array(cols * rows);
-        sigma = Math.max(80, Math.min(170, Math.min(W, H) * 0.16));
-        if (!bx && !by) { bx = tx = W * 0.68; by = ty = H * 0.38; }
-        draw();
-      }
-
-      function draw() {
-        if (!vals) return;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, W, H);
-        var i, j, k;
-        for (j = 0; j < rows; j++) {
-          for (i = 0; i < cols; i++) vals[j * cols + i] = field(i * cell, j * cell);
-        }
-        var eased = 1 - Math.pow(1 - intro, 3);
-        var shown = Math.min(NLEV, Math.ceil(eased * NLEV));
-        var thin = new Path2D(), thick = new Path2D();
-        for (k = 0; k < shown; k++) {
-          var L = LMIN + k * STEP;
-          var path = k % 5 === 0 ? thick : thin;
-          for (j = 0; j < rows - 1; j++) {
-            for (i = 0; i < cols - 1; i++) {
-              var a = vals[j * cols + i], b = vals[j * cols + i + 1];
-              var c = vals[(j + 1) * cols + i + 1], d = vals[(j + 1) * cols + i];
-              var idx = (a > L ? 8 : 0) | (b > L ? 4 : 0) | (c > L ? 2 : 0) | (d > L ? 1 : 0);
-              if (idx === 0 || idx === 15) continue;
-              var x0 = i * cell, y0 = j * cell, seg = CASES[idx];
-              for (var s = 0; s < seg.length; s += 2) {
-                for (var e = 0; e < 2; e++) {
-                  var edge = seg[s + e], px, py;
-                  if (edge === 0) { px = x0 + cell * (L - a) / (b - a); py = y0; }
-                  else if (edge === 1) { px = x0 + cell; py = y0 + cell * (L - b) / (c - b); }
-                  else if (edge === 2) { px = x0 + cell * (L - d) / (c - d); py = y0 + cell; }
-                  else { px = x0; py = y0 + cell * (L - a) / (d - a); }
-                  if (e === 0) path.moveTo(px, py); else path.lineTo(px, py);
-                }
-              }
-            }
-          }
-        }
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = colors.line;
-        ctx.stroke(thin);
-        ctx.lineWidth = 1.6;
-        ctx.strokeStyle = colors.index;
-        ctx.stroke(thick);
-
-        // summit marker + elevation, only while someone is shaping the ground
-        if (pointer && bh > 0.25 && intro >= 1) {
-          var elev = Math.round(900 + field(bx, by) * 380);
-          ctx.fillStyle = colors.accent;
-          ctx.beginPath();
-          ctx.moveTo(bx, by - 7); ctx.lineTo(bx + 7, by + 5); ctx.lineTo(bx - 7, by + 5);
-          ctx.closePath();
-          ctx.fill();
-          ctx.font = '600 13px "Bricolage Grotesque", system-ui, sans-serif';
-          ctx.textBaseline = 'middle';
-          var label = elev.toLocaleString('en-US') + ' m';
-          ctx.lineWidth = 4;
-          ctx.strokeStyle = colors.bg;
-          ctx.strokeText(label, bx + 12, by);
-          ctx.fillStyle = colors.ink;
-          ctx.fillText(label, bx + 12, by);
-        }
-      }
-
-      function step(now) {
-        t += 0.0035;
-        intro = Math.min(1, (now - start) / 1600);
-        if (!pointer && now - lastMove > 2500) {
-          var s = now * 0.00012;
-          tx = W * (0.64 + 0.22 * Math.sin(s * 1.7));
-          ty = H * (0.4 + 0.22 * Math.sin(s * 2.3 + 1));
-          th = 0.55;
-        }
-        bx += (tx - bx) * 0.1;
-        by += (ty - by) * 0.1;
-        bh += (th - bh) * 0.06;
-      }
-
-      var raf = 0, visible = true, last = 0;
-      function frame(now) {
-        raf = 0;
-        if (now - last >= 33) { last = now; step(now); draw(); }
-        schedule();
-      }
-      function schedule() {
-        if (!raf && visible && !document.hidden && !reduce.matches) raf = requestAnimationFrame(frame);
-      }
-
-      hero.addEventListener('pointermove', function (ev) {
-        var r = hero.getBoundingClientRect();
-        tx = ev.clientX - r.left;
-        ty = ev.clientY - r.top;
-        th = 0.9;
-        pointer = true;
-        lastMove = performance.now();
-        if (reduce.matches) { bx = tx; by = ty; bh = th; draw(); }
-      });
-      hero.addEventListener('pointerleave', function () {
-        pointer = false;
-        th = 0;
-        lastMove = performance.now();
-        if (reduce.matches) { bh = 0; draw(); }
-      });
-
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver(function (entries) {
-          visible = entries[0].isIntersecting;
-          schedule();
-        }).observe(hero);
-      }
-      document.addEventListener('visibilitychange', schedule);
-      if ('ResizeObserver' in window) new ResizeObserver(resize).observe(hero);
-      else window.addEventListener('resize', resize);
-
-      var dark = window.matchMedia('(prefers-color-scheme: dark)');
-      function onScheme() { readColors(); draw(); }
-      if (dark.addEventListener) dark.addEventListener('change', onScheme);
-      else if (dark.addListener) dark.addListener(onScheme);
-      if (reduce.addEventListener) reduce.addEventListener('change', function () { intro = 1; schedule(); draw(); });
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
-
-      readColors();
-      resize();
-      schedule();
-    })();
-
-    (function () {
-      var reveal = document.getElementById('reveal');
-      var panel = document.getElementById('games-panel');
-      var label = reveal.querySelector('.label');
-      reveal.addEventListener('click', function () {
-        var willOpen = panel.hasAttribute('hidden');
-        if (willOpen) { panel.removeAttribute('hidden'); } else { panel.setAttribute('hidden', ''); }
-        reveal.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-        label.textContent = willOpen ? 'Hide games' : 'Show my games (7)';
-      });
-
-      var revealP = document.getElementById('reveal-proto');
-      var panelP = document.getElementById('prototypes-panel');
-      var labelP = revealP.querySelector('.label');
-      revealP.addEventListener('click', function () {
-        var willOpen = panelP.hasAttribute('hidden');
-        if (willOpen) { panelP.removeAttribute('hidden'); } else { panelP.setAttribute('hidden', ''); }
-        revealP.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-        labelP.textContent = willOpen ? 'Hide tests & prototypes' : 'Show tests & prototypes (24)';
-      });
-
-      var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
-      var cards = Array.prototype.slice.call(document.querySelectorAll('#games-grid > [data-cat]'));
-      var countEl = document.getElementById('games-count');
-      function apply(cat) {
-        var visible = 0;
-        cards.forEach(function (card) {
-          var show = cat === 'all' || card.getAttribute('data-cat') === cat;
-          card.style.display = show ? '' : 'none';
-          if (show) visible++;
-        });
-        if (countEl) countEl.textContent = String(visible);
-        chips.forEach(function (c) {
-          c.setAttribute('aria-pressed', c.getAttribute('data-filter') === cat ? 'true' : 'false');
-        });
-      }
-      chips.forEach(function (c) {
-        c.addEventListener('click', function () { apply(c.getAttribute('data-filter')); });
-      });
-    })();
-  </script>
+      <p class="assumption"><span data-en="Teaching model with one order and at most one crash. Direct sends have no retry. The worker restarts and Kafka delivers each publication once.">Modelo didático com um pedido e, no máximo, uma interrupção. No envio direto, não há nova tentativa. O worker reinicia e o Kafka entrega cada publicação uma vez.</span></p>
+    </div>
+    <div class="related">
+      <a href="https://andredarcie.github.io/my-code-codex/Arquitetura/src/Application/UseCases/CreateOrderUseCase.html" target="_blank" rel="noopener"><span data-en="C# use case">Caso de uso em C#</span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+      <a href="https://andredarcie.github.io/my-code-codex/mensageria/outbox-idempotencia.html" target="_blank" rel="noopener"><span data-en="Outbox and idempotency">Outbox e idempotência</span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><use href="#out"/></svg></a>
+    </div>
+  </dialog>
 </body>
 </html>
