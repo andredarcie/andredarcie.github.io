@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Black Vigil</title>
+<meta name="description" content="A first-person dark fantasy RPG rendered like a lost PlayStation 1 game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: default; }
+  /* tela cheia: o quadro de 240 linhas cobre a janela inteira, ampliado sem filtro */
+  #game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block;
+          image-rendering: pixelated; image-rendering: crisp-edges; }
+  #build { position: fixed; right: 6px; bottom: 4px; z-index: 5; pointer-events: none;
+           font: 10px monospace; letter-spacing: .1em; color: #4a443a; }
+  #boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+          background: #000; color: #6a6254; font: 700 14px Cinzel, Georgia, serif; letter-spacing: .3em; z-index: 9; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="boot">LOADING</div>
+<div id="build">BUILD 7</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./lib/three.module.min.js",
+    "./src/main.js": "./src/main.js?v=7",
+    "./src/ps1.js": "./src/ps1.js?v=7",
+    "./src/textures.js": "./src/textures.js?v=7",
+    "./src/geo.js": "./src/geo.js?v=7",
+    "./src/humanoid.js": "./src/humanoid.js?v=7",
+    "./src/world.js": "./src/world.js?v=7",
+    "./src/models.js": "./src/models.js?v=7",
+    "./src/level.js": "./src/level.js?v=7",
+    "./src/gore.js": "./src/gore.js?v=7",
+    "./src/enemies.js": "./src/enemies.js?v=7",
+    "./src/player.js": "./src/player.js?v=7",
+    "./src/hud.js": "./src/hud.js?v=7",
+    "./src/font.js": "./src/font.js?v=7",
+    "./src/audio.js": "./src/audio.js?v=7",
+    "./src/spu.js": "./src/spu.js?v=7",
+    "./src/sfxdesign.js": "./src/sfxdesign.js?v=7",
+    "./src/sfxfull.js": "./src/sfxfull.js?v=7",
+    "./src/music.js": "./src/music.js?v=7",
+    "./src/fauna.js": "./src/fauna.js?v=7"
+  }
+}
+</script>
+<script type="module">
+  import './src/main.js';
+  document.getElementById('boot').remove();
+</script>
+</body>
+</html>
