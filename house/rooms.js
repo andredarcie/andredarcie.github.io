@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { wallMirror } from './suite.js';
 
 export function finishRooms({
-  world,box,furn,orient,cyl,sph,clump,plant,picture,tex,cnv,std,fabric,faucet,drawers,cabDoors,
+  world,box,furn,orient,cyl,sph,clump,plant,picture,tex,cnv,std,fabric,faucet,drawers,cabDoors,cabinet,carcass,
   oak,walnut,brass,light,black,metal,white,stone,linen,quilt,books,art,sheet,throwMat,hq
 }){
   const moss=fabric(0x728064),cream=fabric(0xf9ecd3);
@@ -267,7 +267,7 @@ export function finishRooms({
   }
   function vanity(x,z,w,double){
     const width=w-.075;
-    furn(x,z+.224,width,.425,.495,.214,oak,true);
+    carcass(x,z+.437,0,1,width,.425,.495,.214,oak,true,0);
     drawers(x,z+.437,width,.49,.215,2,0,1,oak);
     furn(x,z+.25,w,.5,.045,.71,stone,false,.009);
     const h=.96,r=(w-.1)/2,base=1.055;
@@ -292,10 +292,20 @@ export function finishRooms({
     for(const [x,z] of [[2.78,8.804],[2.43,15.3]]){
       const side=x<2.5;
       const ledge=orient(x,z,side?1:0,side?0:1);
-      ledge(0,0,.56,.12,.026,1.398,stone,false,.005);
-      for(let i=0;i<3;i++)bottle(x+(side?0:(i-1)*.114),z+(side?(i-1)*.114:0),1.424,.176+i*.025,[sage,ivory,walnut][i]);
       ledge(0,.01,.59,.069,.009,.023,metal,false);
       for(let i=0;i<16;i++)ledge((i-7.5)*.034,.01,.021,.041,.003,.032,black,false,0);
+    }
+    for(const [x,z,nx,nz,w,y] of [[2.35,9.44,1,0,.88,1.02],[3.45,15.74,0,-1,1.82,.71]]){
+      const niche=orient(x,z,nx,nz);
+      niche(0,-.093,w,.012,.31,y,walnut,false);
+      niche(0,-.034,w+.034,.132,.021,y,stone,false,.003);
+      niche(0,-.045,w,.106,.014,y+.296,stone,false);
+      niche(0,-.024,w-.02,.014,.009,y+.287,light,false);
+      for(const s of [-1,1])niche(s*(w/2-.007),-.045,.014,.106,.31,y,stone,false);
+      for(const s of (nx?[1]:[-1,1]))for(let i=0;i<3;i++){
+        const u=s*(w/2-.104-i*.10);
+        bottle(x-.027*nx+u*Math.abs(nz),z-.027*nz+u*nx,y+.021,.169+i*.028,[sage,ivory,walnut][i]);
+      }
     }
     for(const [x,z] of [[3.2,9.586],[3.84,14.84]])furn(x,z,.022,.022,1.9,.02,brass,false);
     furn(3.69,14.17,.67,.39,.016,.002,linen,false,.007);
@@ -307,14 +317,16 @@ export function finishRooms({
     // A parede do fundo olha para a rua. Os armários ficam acima do carro.
     for(let i=0;i<5;i++){
       const x=1.666+i*.558;
-      furn(x,5.588,.55,.305,.638,1.80,graphite,false,.008);
+      carcass(x,5.435,0,-1,.55,.305,.638,1.8,graphite,false);
+      const first=world.children.length;
       furn(x,5.425,.544,.018,.62,1.811,graphite,false,.005);
       furn(x,5.407,.228,.021,.014,1.86,brass,false);
+      cabinet(first,x,5.425,0,-1,.544,1.811,.62,i%2?-1:1,graphite);
     }
     furn(2.781,5.594,2.85,.35,.05,1.75,oak,false);
     furn(2.781,5.464,2.76,.042,.018,1.732,light,false);
     const bench=orient(4.025,4.2,-1,0);
-    bench(0,0,1.081,.45,.601,.251,graphite,false);
+    carcass(3.8,4.2,-1,0,1.081,.45,.601,.251,graphite,false,0);
     drawers(3.8,4.2,1.08,.59,.255,3,-1,0,graphite);
     bench(0,-.025,1.17,.027,.018,1.477,light,false);
     for(let i=0;i<8;i++){
@@ -337,7 +349,7 @@ export function finishRooms({
   function patio(){
     const laundry=orient(6.35,11.302,1,0);
     slats(6.364,11.303,1.78,.91,1.42,true);
-    laundry(0,.217,1.75,.342,.567,1.661,oak,false);
+    carcass(6.738,11.302,1,0,1.75,.342,.567,1.661,oak,false);
     cabDoors(6.738,11.302,1.75,.562,1.664,4,1,0,ivory);
     laundry(0,.29,1.707,.034,.014,1.643,light,false);
     laundry(.408,.316,.738,.624,.037,.883,stone,false);
@@ -356,7 +368,7 @@ export function finishRooms({
       for(const y of [1.123,1.159])furn(6.941,z,.005,.392,.013,y,cream,false);
     }
     const grill=orient(9.8,12.235,-1,0);
-    grill(0,.316,1.495,.619,.854,-.02,oak,true);
+    carcass(9.172,12.235,-1,0,1.495,.619,.854,-.02,oak);
     cabDoors(9.172,12.235,1.48,.77,.038,3,-1,0,sage);
     grill(0,.351,1.512,.702,.064,.834,stone,false);
     grill(0,.019,1.512,.038,.207,.895,stone,false);

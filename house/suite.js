@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export function buildSuite({world,box,furn,cyl,sph,clump,plant,curtain,picture,tex,cnv,
-  std,fabric,linen,duvet,oak,walnut,brass,light,books,hq}){
+  std,fabric,cabinet,carcass,drawers,linen,duvet,oak,walnut,brass,light,books,hq}){
   const olive=fabric(0x767048), flax=fabric(0xcabb9d), pillow=fabric(0xfff7e6);
   const ivory=std({color:0xede0c8,roughness:.65});
   const cx=3.80;
@@ -97,9 +97,10 @@ export function buildSuite({world,box,furn,cyl,sph,clump,plant,curtain,picture,t
     furn(x,10.57,.45,.40,.043,.567,oak,true);
     furn(x,10.57,.435,.388,.032,.113,oak,false);
     for(const a of [-1,1])furn(x+a*.202,10.57,.031,.383,.555,.014,oak,false);
-    furn(x,10.58,.393,.373,.167,.384,oak,false);
+    const first=world.children.length;
     furn(x,10.772,.359,.016,.13,.402,oak,false,.004);
     sph(.014,brass,x,.47,10.796);
+    cabinet(first,x,10.772,0,1,.359,.402,.13,0,oak);
     for(let j=0;j<2;j++)furn(x,10.63,.245,.174,.034,.146+j*.034,books[j+2],false,.004);
     cyl(.075,.058,.11,20,walnut,x,.665,10.545);
     clump(x,.72,10.545,.196,.122);
@@ -144,11 +145,12 @@ export function buildSuite({world,box,furn,cyl,sph,clump,plant,curtain,picture,t
   }
   for(const y of [.048,.78,2.038,2.483])furn(5.85,14.41,.55,2.386,.044,y,oak,false);
   for(const z of [13.80,14.97]){
-    furn(5.855,z,.529,1.067,.72,.068,walnut,true);
+    carcass(5.604,z,-1,0,1.067,.529,.72,.068,walnut,true,0);
     for(let i=0;i<3;i++){
-      const y=.08+i*.23;
+      const y=.08+i*.23,first=world.children.length;
       furn(front,z,.034,1.053,.217,y,oak,false);
       furn(front-.031,z,.024,.23,.019,y+.116,brass,false);
+      cabinet(first,front,z,-1,0,1.053,y,.217,0,oak);
     }
     furn(5.665,z,.034,1.05,.012,2.025,light,false);
     cyl(.014,.014,1.123,14,brass,5.835,1.894,z).rotation.x=Math.PI/2;
@@ -167,7 +169,27 @@ export function buildSuite({world,box,furn,cyl,sph,clump,plant,curtain,picture,t
   box(5.173,2.25,13.16,.842,.082,.084,oak,false,.006);
   box(5.864,1.285,13.174,.555,2.56,.064,oak,false);
   box(5.174,2.475,13.175,.842,.37,.06,ivory,false);
-  return archedMirror(world,brass,hq);
+  // Penteadeira suspensa entre o giro da porta e a passagem do closet.
+  const z=11.93;
+  carcass(5.77,z,-1,0,1.17,.37,.147,.621,oak,true,0);
+  for(const s of [-1,1])drawers(5.77,z+s*.29,.575,.14,.624,1,-1,0,oak);
+  furn(5.943,z,.401,1.21,.031,.768,ivory,false,.008);
+  cyl(.173,.166,.353,36,flax,5.61,.207,z);
+  cyl(.179,.179,.025,36,brass,5.61,.036,z);
+  cyl(.184,.184,.07,36,linen,5.61,.411,z);
+  for(const [r,x,mat] of [[.421,6.131,light],[.406,6.113,brass]])
+    cyl(r,r,.023,72,mat,x,1.39,z).rotation.z=Math.PI/2;
+  for(let i=0;i<3;i++){
+    const h=.093+i*.027;
+    cyl(.031,.034,h,24,[olive,ivory,flax][i],5.945,.799+h/2,z-.495+i*.093);
+    cyl(.014,.014,.027,16,brass,5.945,.812+h,z-.495+i*.093);
+  }
+  cyl(.065,.055,.124,28,walnut,5.98,.861,z+.45);
+  clump(5.98,.92,z+.45,.23,.125);
+  const circle=new THREE.CircleGeometry(.389,72).translate(0,.389,0);
+  const vanity=wallMirror(world,circle,6.098,z,1.001,.389,.778,1,10.34,13.14,hq,true);
+  const full=archedMirror(world,brass,hq);
+  return (...args)=>{full(...args);vanity(...args);};
 }
 
 // Câmara virtual atrás do espelho. A projeção assimétrica acompanha os olhos
@@ -191,23 +213,25 @@ function archedMirror(world,brass,hq){
   return wallMirror(world,geo,x,z,base,r,h,1,2.25,6.32,hq);
 }
 
-export function wallMirror(world,geo,x,z,base,r,h,side,xMin,xMax,hq){
+export function wallMirror(world,geo,x,z,base,r,h,side,xMin,xMax,hq,lateral=false){
   const height=hq?Math.round(h*540):Math.round(h*220);
   const target=new THREE.WebGLRenderTarget(Math.round(height*2*r/h),height);
   const mirror=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:target.texture,color:0xf6ece0}));
-  mirror.rotation.y=side>0?Math.PI:0;mirror.position.set(x,base,z);
+  mirror.rotation.y=lateral?-Math.PI/2:side>0?Math.PI:0;mirror.position.set(x,base,z);
   mirror.userData.noMerge=true;world.add(mirror);
   const reflected=new THREE.PerspectiveCamera();
-  reflected.rotation.y=mirror.rotation.y;
+  reflected.rotation.y=lateral?Math.PI/2:mirror.rotation.y;
   const frustum=new THREE.Frustum(), matrix=new THREE.Matrix4();
   return (renderer,scene,camera)=>{
-    const eye=camera.position,d=side*(eye.z+z);
-    if(d<.075 || d>3.2 || eye.x<xMin || eye.x>xMax || eye.y>2.7)return;
+    const eye=camera.position,d=lateral?x-eye.x:side*(eye.z+z);
+    const along=lateral?-eye.z:eye.x;
+    if(d<.075 || d>3.2 || along<xMin || along>xMax || eye.y>2.7)return;
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     if(!frustum.intersectsObject(mirror))return;
-    reflected.position.set(eye.x,eye.y,-z-side*d);
-    const center=side*(eye.x-x);
+    if(lateral)reflected.position.set(x+d,eye.y,eye.z);
+    else reflected.position.set(eye.x,eye.y,-z-side*d);
+    const center=lateral?eye.z+z:side*(eye.x-x);
     reflected.projectionMatrix.makePerspective(center-r,center+r,base+h-eye.y,base-eye.y,d,32);
     reflected.projectionMatrixInverse.copy(reflected.projectionMatrix).invert();
     const previous=renderer.getRenderTarget();

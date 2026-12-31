@@ -120,21 +120,21 @@
   <div id="stick"><div id="nub"></div></div>
 
   <div id="overlay">
-    <div id="build">BUILD 39</div>
+    <div id="build">BUILD 40</div>
     <h1>House Walkthrough</h1>
     <div class="sub">A faithful 3D walk-through of the floor plan</div>
     <button id="startbtn" disabled>Preparing the house…</button>
     <div class="ctrl">
       <span id="desktopctrl"><b>W A S D</b> or arrows to move &nbsp;·&nbsp; <b>Mouse</b> to look &nbsp;·&nbsp; <b>Shift</b> to run</span>
       <div id="shortcuts" style="margin-top:14px; font-size:12px; color:#7d93ab">
-        <b>T</b> time of day &nbsp;·&nbsp; <b>M</b> footsteps &nbsp;·&nbsp; <b>G</b> shadows &nbsp;·&nbsp; <b>B</b> exposure
+        <b>E</b> doors and drawers &nbsp;·&nbsp; <b>T</b> time of day &nbsp;·&nbsp; <b>M</b> footsteps &nbsp;·&nbsp; <b>G</b> shadows &nbsp;·&nbsp; <b>B</b> exposure
       </div>
     </div>
   </div>
 
   <script>
     if (freshPage) {
-      const suffix = '?v=39&request=' + requestId;
+      const suffix = '?v=40&request=' + requestId;
       const imports = {three: './lib/three.module.min.js' + suffix};
       for (const file of ['./lighting.js', './finishes.js', './rooms.js', './suite.js', './dolphin.js', './sunlight.js', './walking.js', './street.js']) {
         imports[file] = file + suffix;
@@ -154,7 +154,7 @@
     if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) {
       document.getElementById('shortcuts').hidden=true;
       document.getElementById('desktopctrl').innerHTML =
-        'Use the <b>left side</b> of the screen to walk<br>and the <b>right side</b> to look around';
+        'Use the <b>left side</b> of the screen to walk<br>and the <b>right side</b> to look around<br>Aim and tap to open doors and drawers';
     }
   </script>
 </body>
