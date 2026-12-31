@@ -463,7 +463,8 @@ const uNeon = { value: palCol.neon }
 const uCyan = { value: palCol.cyan }
 const uGold = { value: palCol.gold }
 const uRoad = { value: palCol.road }
-const wireUniforms = { uDpr, uFog, uRoad, uSkyMid, uNeon, uCyan, uGold }
+const uLineGain = { value: 1 }
+const wireUniforms = { uLineGain, uDpr, uFog, uRoad, uSkyMid, uNeon, uCyan, uGold }
 const MAX_PUDDLES = 6
 const uPuddles = { value: Array.from({ length: MAX_PUDDLES }, () => new THREE.Vector4(0, -999, 1, 1)) }
 const uPuddleSeeds = { value: Array.from({ length: MAX_PUDDLES }, () => new THREE.Vector4(0, 0, 0, 0)) }
@@ -477,7 +478,7 @@ const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide,
   depthWrite: false,
   fog: false,
-  uniforms: { uTime, uPulse, uSkyTop, uSkyMid, uFog, uNeon, uCyan, uGold },
+  uniforms: { uTime, uPulse, uLineGain, uSkyTop, uSkyMid, uFog, uNeon, uCyan, uGold },
   vertexShader: `
     varying vec3 vDir;
     void main(){
@@ -487,7 +488,7 @@ const skyMat = new THREE.ShaderMaterial({
   `,
   fragmentShader: `
     varying vec3 vDir;
-    uniform float uTime, uPulse;
+    uniform float uTime, uPulse, uLineGain;
     uniform vec3 uSkyTop, uSkyMid, uFog, uNeon, uCyan, uGold;
 
     float h21(vec2 p){
@@ -542,7 +543,7 @@ const skyMat = new THREE.ShaderMaterial({
       stars += starLayer(suv, 150.0, 0.90, 0.0) * 0.58;
       stars += starLayer(suv + 0.37, 82.0, 0.92, 0.0) * 0.78;
       stars += starLayer(suv + 0.71, 38.0, 0.93, 1.0) * 1.05;
-      col += stars * skyMask;
+      col += stars * skyMask * uLineGain;
       // Stylized drifting Sayonara backlit pastel cloud ribbons above the horizon
       float cloudBand = smoothstep(0.02, 0.14, y) * smoothstep(0.32, 0.12, y);
       float cw1 = sin(suv.x * 26.0 + uTime * 0.045) * 0.5 + sin(suv.x * 58.0 - uTime * 0.03) * 0.3 + cos(suv.x * 112.0 + uTime * 0.02) * 0.2;
@@ -628,7 +629,7 @@ const moonMat = new THREE.ShaderMaterial({
       bands = mix(bands,vec3(1.,.98,.93),smoothstep(.38,.96,n.y));
       float ink = max(rim,light*(.94+.06*uPulse));
       vec3 twilight = uSkyMid*.42 + bands*.23 + uNeon*.08;
-      gl_FragColor = vec4(mix(twilight,bands,ink),1.);
+      gl_FragColor = vec4(mix(twilight,bands*uLineGain,ink),1.);
     }`
 })
 const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(42, 64, 42),moonMat)
@@ -856,7 +857,7 @@ const roadMat = new THREE.ShaderMaterial({
         ink += step(.001,rp.w)*(uCyan*stroke(radius-ring,1.35)+vec3(.44)*stroke(radius-ring*.66,1.))*(1.-rp.z)*.72;
       }
       vec3 asphalt = uRoad*.88 + uSkyMid*inPuddle*.22;
-      gl_FragColor = vec4(haze(asphalt + ink*visibility,depth),1.);
+      gl_FragColor = vec4(haze(asphalt + ink*visibility*uLineGain,depth),1.);
     }
   `
 })
@@ -1487,14 +1488,6 @@ function syncPalette(dt = 0) {
   }
   scene.background.copy(palCol.skyTop)
   scene.fog.color.copy(palCol.fog)
-  constLineMat.color.copy(palCol.gold)
-  constStarMat.color.copy(palCol.gold).multiplyScalar(1.05)
-  outerRingMat.color.copy(palCol.gold)
-  orbitRingMat.color.copy(palCol.cyan)
-  pipMat.color.copy(palCol.cyan)
-  moonRayMat.color.copy(palCol.gold)
-  birdEdgeMat.color.copy(palCol.gold)
-  waveMat.color.copy(palCol.neon)
   orbCoreMat.color.copy(palCol.gold).multiplyScalar(1.25)
   guideMat.color.copy(palCol.cyan)
   const colors = crystalEdgesGeo.attributes.color
@@ -1791,8 +1784,24 @@ function syncRhythm() {
       glow = strength * smooth(clamp((age + .035) / .064)) * smooth(clamp(1 - (age - .029) / .31))
     }
   }
-  uPulse.value = pulse
-  uBloomPulse.value = glow
+  // One shared envelope for the strokes, independent of the surface fills.
+  const hit = kicks[last]
+  const age = hit ? clock - hit.at : Infinity
+  const envelope = hit ? (.82 + .06 * (hit.level - 7)) * smooth(clamp((.215 - age) / .175)) : 0
+  const gain = active ? lerp(1, .45 + 1.38 * envelope, preview ? .55 : 1) : 1
+  uLineGain.value = gain
+  uPulse.value = pulse * .25
+  uBloomPulse.value = glow * .24
+  constLineMat.color.copy(palCol.gold).multiplyScalar(gain)
+  constStarMat.color.copy(palCol.gold).multiplyScalar(1.05).multiplyScalar(gain)
+  outerRingMat.color.copy(palCol.gold).multiplyScalar(gain)
+  orbitRingMat.color.copy(palCol.cyan).multiplyScalar(gain)
+  pipMat.color.copy(palCol.cyan).multiplyScalar(gain)
+  moonRayMat.color.copy(palCol.gold).multiplyScalar(gain)
+  birdEdgeMat.color.copy(palCol.gold).multiplyScalar(gain)
+  waveMat.color.copy(palCol.neon).multiplyScalar(gain)
+  for (const meteor of meteors) meteor.material.color.setScalar(gain)
+
 
   // Use the same time reference for the three travelling road lines.
   for (let i = 0; i < MAX_WAVES; i++) {
@@ -1904,6 +1913,7 @@ function sync3DWorld() {
   streakGeo.attributes.position.needsUpdate = true
   if (overdrive > .18) streakMat.color.setHSL((anim * .52) % 1, .82, .62)
   else streakMat.color.copy(palCol.cyan)
+  streakMat.color.multiplyScalar(uLineGain.value)
   streakMat.opacity = mode === 'play' ? min(.19, .028 + speedAmp * .07) : 0
 
   // Update 3D Collectible Glass Crystals & Obstacles following 3D Curves & Hills
@@ -2077,7 +2087,7 @@ window.render_game_to_text = () => JSON.stringify({
   district: districtAt(distance).name, phase, time, grace,
   axes: 'l = -1 left, 0 middle, 1 right. z = metres ahead. span = all lanes.',
   gems, chain, maxChain, nearMisses, overdrive, muted,
-  rhythm: { enabled: pulseEnabled(), color: uPulse.value, glow: uBloomPulse.value },
+  rhythm: { enabled: pulseEnabled(), lineGain: uLineGain.value, color: uPulse.value, glow: uBloomPulse.value },
   player: { lane, pos, jump, slide },
   fx: { shards: shards3D.length, debris: debris3D.length, wires: wires3D.length, orbs: orbs3D.length, rings: rings3D.length, ripples: ripples.length },
   items: items.map(o => ({ l: o.l, kind: o.kind, z: o.z, air: o.air, model: o.model, span: o.spansRoad }))
