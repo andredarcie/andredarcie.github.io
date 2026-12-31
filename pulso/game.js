@@ -9,7 +9,6 @@ import { obstacleGeometry } from './models.js'
 import { districtAt, districts, finish, roadAt, route } from './route.js'
 
 const canvas = document.getElementById('game')
-const audio = document.querySelector('audio')
 const $ = id => document.getElementById(id)
 const tau = Math.PI * 2
 const { sin, cos, min, max, abs, floor, sqrt } = Math
@@ -96,7 +95,8 @@ const curveY = z => uHill.value * clamp(z / 115) ** 2
 
 // ==================== WEB AUDIO API SYNTHESIZER (F# MINOR) ====================
 const chimeScale = [739.99, 880, 987.77, 1108.73, 1318.51, 1479.98, 1760, 1975.53, 2217.46]
-let actx, sfxBus, noiseBuf
+const mixLevel = .72
+let actx, sfxBus, noiseBuf, master
 function ensureAudio() {
   try {
     if (!actx) {
@@ -105,17 +105,63 @@ function ensureAudio() {
       actx = new Ctx()
       const comp = actx.createDynamicsCompressor()
       comp.threshold.value = -14; comp.knee.value = 12; comp.ratio.value = 6
-      sfxBus = actx.createGain(); sfxBus.gain.value = muted ? 0 : .82
-      sfxBus.connect(comp); comp.connect(actx.destination)
+      master = actx.createGain()
+      master.gain.value = muted ? 0 : mixLevel
+      master.connect(actx.destination)
+      sfxBus = actx.createGain(); sfxBus.gain.value = .82
+      sfxBus.connect(comp); comp.connect(master)
       const len = floor(actx.sampleRate * .36)
       noiseBuf = actx.createBuffer(1, len, actx.sampleRate)
       const ch = noiseBuf.getChannelData(0)
       for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1
     }
-    if (actx.state === 'suspended') actx.resume().catch(() => {})
-    if (sfxBus) sfxBus.gain.value = muted ? 0 : .82
+    if (actx.state === 'suspended' || actx.state === 'interrupted') actx.resume().catch(() => {})
     return actx
   } catch { return null }
+}
+// The soundtrack and beat map follow the same audio clock, independent of
+// frame rate, slow motion and media-element shortcuts in browser extensions.
+let musicBuffer, musicSource, musicFade, loadingMusic = false
+let musicOffset = 0, musicStart = 0
+function musicTime() {
+  if (!musicSource) return musicOffset
+  return (musicOffset + actx.currentTime - musicStart) % musicBuffer.duration
+}
+async function startMusic() {
+  if (!actx || loadingMusic || musicSource) return
+  if (!musicBuffer) {
+    loadingMusic = true
+    try {
+      const response = await fetch('pulso.mp3')
+      if (!response.ok) throw new Error('HTTP ' + response.status)
+      musicBuffer = await actx.decodeAudioData(await response.arrayBuffer())
+    } catch (error) {
+      console.warn('Falha ao carregar a trilha do PULSO', error)
+      return
+    } finally {
+      loadingMusic = false
+    }
+  }
+  // The player may have paused or finished while decoding.
+  if (mode !== 'play') return
+  musicSource = actx.createBufferSource()
+  musicSource.buffer = musicBuffer
+  musicSource.loop = true
+  musicFade = actx.createGain()
+  musicSource.connect(musicFade).connect(master)
+  musicStart = actx.currentTime
+  musicFade.gain.setValueAtTime(0, musicStart)
+  musicFade.gain.linearRampToValueAtTime(1, musicStart + .012)
+  musicSource.start(musicStart, musicOffset)
+}
+function stopMusic() {
+  if (!musicSource) return
+  musicOffset = musicTime()
+  const now = actx.currentTime
+  musicFade.gain.cancelScheduledValues(now)
+  musicFade.gain.setTargetAtTime(0, now, .004)
+  musicSource.stop(now + .025)
+  musicSource = musicFade = null
 }
 function withAudio(fn) {
   if (muted || fastSim) return
@@ -1513,8 +1559,8 @@ syncPalette(0)
 
 function change(m) {
   mode = m
-  if (m === 'play') audio.play().catch(() => {})
-  else audio.pause()
+  if (m === 'play') startMusic()
+  else stopMusic()
   if (m === 'over' || m === 'finish') {
     const sc = score()
     isNewBest = sc > best && sc > 0
@@ -1538,7 +1584,7 @@ function go() {
     bank = land = stumble = jumpBuf = overdrive = portalPulse = lastPortal = camRoll = horizonWave = nearCd = nearMisses = maxChain = 0
     hbCd = slowmo = camYOff = lookYOff = 0
     lastCutTime = -9; fastFall = isNewBest = false; stumbleDir = jumpSide = slideSide = 1
-    camBlend = 0; audio.currentTime = 0; syncPalette(0); loadCourse()
+    camBlend = 0; musicOffset = 0; syncPalette(0); loadCourse()
   }
   change('play'); canvas.focus()
   if (fresh) triggerAct()
@@ -1774,9 +1820,9 @@ function step(dt) {
 // freezes and simulation substeps. A seek or loop snaps back to the music.
 function syncRhythm() {
   const preview = mode === 'menu'
-  const playing = mode === 'play' && !audio.paused
+  const playing = mode === 'play' && musicSource && actx.state === 'running'
   const active = pulseEnabled() && (playing || preview)
-  const clock = preview ? .30 + anim % 6.4 : audio.currentTime
+  const clock = preview ? .30 + anim % 6.4 : musicTime()
   const last = active ? kicks.findLastIndex(kick => kick.at <= clock) : -1
   pulse = 0
   let glow = 0
@@ -2027,7 +2073,10 @@ syncPulseButton()
 $('go').onclick = go
 $('pause').onclick = pause
 $('sound').onclick = () => {
-  muted = audio.muted = !muted; ensureAudio()
+  muted = !muted
+  const ctx = ensureAudio()
+  if (ctx) master.gain.setTargetAtTime(muted ? 0 : mixLevel, ctx.currentTime, .005)
+  if (!muted && mode === 'play') startMusic()
   $('sound').classList.toggle('muted', muted)
   $('sound').ariaPressed = String(!muted)
   $('sound').title = muted ? 'Ativar som (M)' : 'Desativar som (M)'
@@ -2077,6 +2126,7 @@ window.render_game_to_text = () => JSON.stringify({
   district: districtAt(distance).name, phase, time, grace,
   axes: 'l = -1 left, 0 middle, 1 right. z = metres ahead. span = all lanes.',
   gems, chain, maxChain, nearMisses, overdrive, muted,
+  music: { position: musicTime(), duration: musicBuffer?.duration, rate: musicSource?.playbackRate.value, state: actx?.state },
   rhythm: { enabled: pulseEnabled(), color: uPulse.value, glow: uBloomPulse.value },
   player: { lane, pos, jump, slide },
   fx: { shards: shards3D.length, debris: debris3D.length, wires: wires3D.length, orbs: orbs3D.length, rings: rings3D.length, ripples: ripples.length },

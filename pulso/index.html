@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#100626">
 <title>PULSO — André Darcie</title>
 <link rel="preload" href="anton.woff2" as="font" crossorigin>
+<link rel="preload" href="pulso.mp3" as="fetch" crossorigin>
 <link rel="stylesheet" href="ui.css">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js"}}
@@ -180,8 +181,7 @@
   </div>
 </div>
 
-<audio src="pulso.mp3" loop preload="auto"></audio>
 <script src="beat.js"></script>
-<script type="module" src="game.js"></script>
+<script type="module" src="game.js?v=web-audio-1"></script>
 </body>
 </html>
