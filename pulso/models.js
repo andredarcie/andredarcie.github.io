@@ -22,6 +22,7 @@ const rock = new THREE.IcosahedronGeometry(1, 0).attributes.position
 export class Block {
   positions = []
   colors = []
+  contours = []
   indices = []
   motions = []
 
@@ -32,18 +33,26 @@ export class Block {
     this.motions.push([first, this.positions.length / 3, id])
   }
 
-  face(color, a, b, c, d, light = 1) {
+  face(color, a, b, c, d, light = 1, lettering = false) {
     const i = this.positions.length / 3
-    const r = (color >> 16) * light,
-      g = ((color >> 8) & 255) * light,
-      bl = (color & 255) * light
+    // The first three coordinates measure proximity to the polygon edges.
+    // A quad has one continuous UV square, so its internal diagonal is invisible.
+    // The last byte selects a pen weight, with 255 reserved for sign strokes.
+    const r = color >> 16,
+      g = (color >> 8) & 255,
+      blue = color & 255
+    const peak = Math.max(r, g, blue)
+    const pen = lettering ? 255 : Math.min(254, Math.round(peak * light))
     this.positions.push(...a, ...b, ...c)
-    this.colors.push(r, g, bl, r, g, bl, r, g, bl)
+    this.colors.push(r, g, blue, r, g, blue, r, g, blue)
     this.indices.push(i, i + 1, i + 2)
     if (d) {
       this.positions.push(...d)
-      this.colors.push(r, g, bl)
+      this.colors.push(r, g, blue)
+      this.contours.push(0, 0, 1, pen, 1, 0, 1, pen, 1, 1, 1, pen, 0, 1, 1, pen)
       this.indices.push(i, i + 2, i + 3)
+    } else {
+      this.contours.push(0, 0, 1, pen, 1, 0, 0, pen, 0, 1, 0, pen)
     }
   }
   // Front, back, top, bottom and two differently lit sides of a prism.
@@ -116,7 +125,7 @@ export class Block {
             dy = b[1] - a[1]
           const scale = (s * 0.56) / Math.hypot(dx, dy)
           const pt = (p, t, u) => [p[0] + (t * dx - u * dy) * scale, p[1] + (t * dy + u * dx) * scale, z]
-          this.face(color, pt(a, -0.55, -1), pt(a, -0.55, 1), pt(b, 0.55, 1), pt(b, 0.55, -1))
+          this.face(color, pt(a, -0.55, -1), pt(a, -0.55, 1), pt(b, 0.55, 1), pt(b, 0.55, -1), 1, true)
         }
       }
       left += 6 * s
@@ -130,14 +139,8 @@ export class Block {
       geo.setAttribute('motion', new THREE.BufferAttribute(motion, 1))
     }
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
-    geo.setAttribute(
-      'color',
-      new THREE.Uint8BufferAttribute(
-        this.colors.map((c) => Math.min(255, c)),
-        3,
-        true
-      )
-    )
+    geo.setAttribute('color', new THREE.Uint8BufferAttribute(this.colors, 3, true))
+    geo.setAttribute('contour', new THREE.Uint8BufferAttribute(this.contours, 4))
     geo.setIndex(this.indices)
     return geo
   }
@@ -193,7 +196,6 @@ export function vehicle(b, model, x, z) {
   const h = bus ? 3.08 : van ? 2.54 : 1.66
   const d = bus ? 8.4 : van ? 4.7 : 4.1
   const box = (dx, y, dz, ...args) => b.box(x + dx, y, z + dz, ...args)
-  box(0, 0.025, d / 2, w + 0.24, 0.035, d + 0.3, 0x0e0a21)
   box(0, 0.58, d / 2, w, 0.67, d, color)
   box(0, 0.33, d / 2, w + 0.03, 0.14, d + 0.08, ink)
   if (bus || van) {

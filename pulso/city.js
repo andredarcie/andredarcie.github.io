@@ -1,3 +1,4 @@
+import { wire } from './wire.js'
 import * as THREE from 'three'
 import { Block, vehicle, ink, steel, glass, mint, pink, gold, white, teal, orange } from './models.js'
 import { finish, districts } from './route.js'
@@ -49,33 +50,70 @@ const streetMotion = `
     return p;
   }
 `
-function paint(uniforms, local = false) {
+function wireMaterial(uniforms, obstacle = false) {
   return new THREE.ShaderMaterial({
     uniforms,
     vertexColors: true,
     side: THREE.DoubleSide,
+    defines: obstacle ? { OBSTACLE: 1 } : {},
     vertexShader:
       bend +
-      (local ? '' : streetMotion) +
+      (obstacle ? '' : streetMotion) +
       `
+      attribute vec4 contour;
       varying vec3 pigment;
+      varying vec3 edges;
+      varying float pen;
       void main() {
-        pigment = color;
-        vec3 p = ${local ? 'vec3(position.xy,-position.z)' : 'onRoad(moveObject(position))'};
-        ${local ? 'ahead = -(modelMatrix * vec4(p,1.)).z;' : ''}
+        // Lift dark paints for narrow strokes without changing their hue.
+        pigment = color / max(.04,max(color.r,max(color.g,color.b)));
+        edges = contour.xyz;
+        pen = contour.w;
+        #ifdef OBSTACLE
+          vec3 p = vec3(position.xy,-position.z);
+          ahead = -(modelMatrix * vec4(p,1.)).z;
+        #else
+          vec3 p = onRoad(moveObject(position));
+        #endif
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
       }`,
-    fragmentShader: `
+    fragmentShader:
+      wire +
+      `
       varying float ahead;
       varying vec3 pigment;
-      uniform vec3 uFog, uSkyMid;
+      varying vec3 edges;
+      varying float pen;
       uniform float uPulse;
       void main() {
-        if (ahead > 190.) discard;
-        float haze = smoothstep(5.,191.,ahead);
-        vec3 c = pigment + uSkyMid * (.036 + .024*uPulse);
-        c *= 1. + uPulse * .10 * smoothstep(.56,1.,max(c.r,c.g));
-        gl_FragColor = vec4(mix(c,uFog,haze),1.);
+        vec3 scale = max(sqrt(dFdx(edges)*dFdx(edges) + dFdy(edges)*dFdy(edges)),vec3(.000001));
+        vec3 d = edges / scale;
+        d.xy = min(d.xy,(1.-edges.xy)/scale.xy);
+        float px = min(d.x,min(d.y,d.z));
+        float weight = pen / 255.;
+        float detail = smoothstep(.46,1.,weight);
+        float metres = max(ahead,0.);
+        #ifdef OBSTACLE
+          // Readable silhouettes a full second ahead at peak speed.
+          float width = .92 + .34 * detail;
+          float value = .80 + .35 * weight;
+          float fade = 1. - smoothstep(36.,122.,metres);
+        #else
+          float width = .95 + .23 * detail;
+          float value = .55 + .48 * weight + .08 * uPulse * detail;
+          float fade = exp(-.006*metres);
+        #endif
+        float coverage = 1. - smoothstep(width*uDpr-.58,width*uDpr+.58,px);
+        if (pen > 254.5) {
+          // Lettering already consists of individual pen strokes.
+          coverage = 1.;
+          fade = 1. - smoothstep(36.,104.,metres);
+          value = 1.;
+        }
+        if (metres > 190.) discard;
+        vec3 base = uRoad*.64 + pigment*(.03 + .07*weight);
+        vec3 lines = mix(base,pigment*value,coverage*fade);
+        gl_FragColor = vec4(haze(lines,metres),1.);
       }`
   })
 }
@@ -92,28 +130,32 @@ function water(uniforms) {
         world = position.xz;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(onRoad(position),1.);
       }`,
-    fragmentShader: `
+    fragmentShader:
+      wire +
+      `
       varying vec2 world;
       varying float ahead;
-      uniform vec3 uFog, uSkyMid, uGold, uCyan;
-      uniform float uTime;
-      float hash(vec2 p){return fract(sin(dot(p,vec2(125.3,73.7)))*4231.54);}
+      uniform float uTime, uPulse;
       void main() {
-        float d = length(vec2(world.x,ahead));
-        float ridge = sin(world.x*.49 + sin(world.y*.27+uTime) + uTime*1.2);
-        vec2 strip = vec2(world.x*.36+ridge,world.y*2.9+ridge*.6+uTime*.94);
-        float gleam = hash(floor(strip));
-        float crest = smoothstep(.45,.49,abs(fract(strip.y)-.5));
-        float sun = exp(-abs(world.x - ridge*2.)/(4.+d*.10));
-        vec3 c = mix(vec3(.035,.30,.41), uSkyMid*.74+vec3(.04,.11,.17), .54+ridge*.14);
-        c += (.09 + .22*sun)*uCyan*step(.76,gleam)*(.4+crest);
-        c += uGold*sun*(.32+.78*step(.58,gleam));
-        if(world.y>2520. && world.y<3000. && world.x>12.){
-          float surf=world.x-14.4+sin(world.y*.31+uTime)*.46;
-          c = mix(uCyan*.68,c,smoothstep(0.,6.,surf));
-          c += vec3(.43)*smoothstep(.89,1.,cos(surf*2.65+uTime*1.9))*(1.-smoothstep(1.,6.,surf));
+        float distanceToEye = length(vec2(world.x,ahead));
+        float wave = sin(world.x*.59+world.y*.11+uTime*1.24)
+                   + .44*sin(world.x*1.44-world.y*.32-uTime*1.57);
+        float row = world.y + .24*wave;
+        float ripple = repeatStroke(row*.72,.94);
+        float facet = repeatStroke(world.x*.26 + .08*sin(world.y*.53+uTime),.78);
+        float broken = smoothstep(-.5,.6,sin(world.x*1.45 + floor(row*2.+.5)*23.5+uTime));
+        float reflection = exp(-abs(world.x + wave*1.45)/(4.+distanceToEye*.10));
+        vec3 sea = mix(vec3(.04,.30,.41),uSkyMid,.45 + .11*wave);
+        vec3 lines = vec3(.19,.85,1.)*(ripple*(.36 + .11*wave) + .10*facet);
+        lines += repeatStroke(row*2.,1.05)*broken*(.54*uCyan + .88*reflection*uGold);
+        lines += ripple*broken*reflection*uGold;
+        float surf = world.x-14.55 + sin(world.y*.34+uTime)*.40;
+        float foam = repeatStroke(surf*.61 + uTime*.37,1.2);
+        if(world.y>2520. && world.y<3000. && world.x>12.) {
+          lines += mix(uCyan,vec3(1.),.58)*foam*(1.-smoothstep(0.,6.,surf));
         }
-        gl_FragColor = vec4(mix(c,uFog,smoothstep(12.,182.,d)),1.);
+        lines *= (1.-smoothstep(12.,105.,distanceToEye))*(1.+.09*uPulse);
+        gl_FragColor = vec4(haze(sea*.70 + lines,distanceToEye),1.);
       }`
   })
 }
@@ -503,26 +545,29 @@ function lighthouse(b) {
   b.box(0, 1.68, z - 3.98, 1.51, 3.11, 0.21, 0x914366)
 }
 
-// Taper the beam into the haze, keeping the finish lettering unobstructed.
+// The lighthouse projects a rotating fan of fine rays.
 function beacon() {
-  const shape = new THREE.CylinderGeometry(5.6, 0.8, 69, 12, 1, true)
-  shape.translate(0, 34.5, 0)
-  shape.rotateZ(-PI / 2)
-  const light = new THREE.ShaderMaterial({
+  const points = []
+  for (let i = 0; i < 8; i++) {
+    const a = (i * PI) / 4
+    points.push(0, 0.68 * sin(a), 0.68 * cos(a), 69, 5.6 * sin(a), 5.6 * cos(a))
+  }
+  const shape = new THREE.BufferGeometry()
+  shape.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
+  const material = new THREE.ShaderMaterial({
     transparent: true,
-    blending: THREE.AdditiveBlending,
     depthWrite: false,
     vertexShader: `
       varying float fade;
       void main(){
-        fade = 1. - uv.y;
+        fade = 1.-position.x/69.;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
       }`,
     fragmentShader: `
       varying float fade;
-      void main(){ gl_FragColor = vec4(1.,.86,.52,.32*fade*fade); }`
+      void main(){ gl_FragColor = vec4(1.,.88,.55,.66*fade*fade); }`
   })
-  return new THREE.Mesh(shape, light)
+  return new THREE.LineSegments(shape, material)
 }
 
 function village(b, s, z, seed) {
@@ -771,7 +816,7 @@ function buildBlock(origin, material, sea) {
 }
 
 export function createCity(scene, uniforms) {
-  const material = paint(uniforms),
+  const material = wireMaterial(uniforms),
     sea = water(uniforms)
   const light = beacon()
   scene.add(light)
@@ -797,5 +842,5 @@ export function createCity(scene, uniforms) {
       active.set(id, block)
     }
   }
-  return { update, obstacleMaterial: paint(uniforms, true) }
+  return { update, obstacleMaterial: wireMaterial(uniforms, true) }
 }

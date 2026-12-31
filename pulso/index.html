@@ -6,160 +6,178 @@
 <meta name="theme-color" content="#100626">
 <title>PULSO — André Darcie</title>
 <link rel="preload" href="anton.woff2" as="font" crossorigin>
+<link rel="stylesheet" href="ui.css">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js"}}
 </script>
-<style>
-@font-face{font-family:Anton;src:url(anton.woff2)}
-*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
-html,body{margin:0;width:100%;height:100%;background:#100626;overflow:hidden;overscroll-behavior:none;font-family:Anton,sans-serif;color:#fff8f4}
-canvas#game{display:block;width:100vw;height:100dvh;touch-action:none;outline:none;-webkit-tap-highlight-color:transparent}
-#vignette{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2;transition:none}
-#vignette::before,#vignette::after{content:"";position:absolute;inset:12px;border:4px solid transparent}
-#flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:3}
-#ui{position:fixed;inset:0;pointer-events:none;z-index:5}
-.top-left{position:fixed;top:24px;left:28px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
-#score-val{font-size:clamp(30px,5.2vw,48px);line-height:1;letter-spacing:.03em;color:#fff8f4;text-shadow:2px 2px 0 var(--neon,#ff2a94),0 0 18px rgba(255,42,148,.45);transform-origin:left center;transition:color .08s}
-.lives{display:flex;gap:8px;align-items:center}
-.life{width:clamp(28px,4.2vw,40px);height:9px;transform:skewX(-18deg);background:var(--neon,#ff2a94);box-shadow:0 0 12px var(--neon,#ff2a94),inset 0 2px 0 #fffdf8;transition:opacity .2s,background .2s,box-shadow .2s}
-.life.lost{background:rgba(255,248,244,.22);box-shadow:none}
-#combo-wrap{position:fixed;top:26px;left:50%;transform:translateX(-50%);display:none;align-items:center;justify-content:center;min-width:68px;height:52px}
-#combo-wrap::before{content:"";position:absolute;width:44px;height:44px;transform:rotate(45deg);border:1.8px solid var(--cyan,#2cf2ff);box-shadow:0 0 14px var(--cyan,#2cf2ff);opacity:.72}
-#combo-val{position:relative;font-size:clamp(26px,4.2vw,40px);color:var(--gold,#ffeaa6);text-shadow:2px 2px 0 var(--neon,#ff2a94)}
-.top-right{position:fixed;top:22px;right:24px;display:flex;gap:10px;pointer-events:auto;z-index:12}
-.icon-btn{width:42px;height:42px;background:rgba(16,6,38,.42);border:1px solid rgba(255,248,244,.24);border-radius:4px;color:#fff8f4;display:grid;place-items:center;cursor:pointer;padding:0;touch-action:manipulation;backdrop-filter:blur(4px);transition:border-color .15s,transform .12s,background .15s}
-.icon-btn:hover{border-color:var(--cyan,#2cf2ff);background:rgba(44,242,255,.16);transform:scale(1.06)}
-.icon-btn:focus-visible{outline:3px solid var(--neon,#ff2a94);outline-offset:3px}
-.top-left[hidden],.top-right[hidden]{display:none}
-.icon-btn[hidden]{display:none}
-.eq{display:flex;align-items:center;gap:3px;height:18px;position:relative}
-.eq i{display:block;width:3px;height:10px;background:#fff8f4;border-radius:1px;transform-origin:center}
-.eq i:nth-child(even){background:var(--cyan,#2cf2ff)}
-.icon-btn.muted .eq i{height:4px!important;background:#fff8f4;opacity:.65}
-.icon-btn.muted .eq::after{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:2.5px;background:var(--neon,#ff2a94);transform:rotate(-40deg)}
-#act-banner{position:fixed;top:15.5%;left:50%;transform:translate(-50%,-14px);opacity:0;pointer-events:none;text-align:center;z-index:6;padding:10px 38px 12px}
-#act-banner::before{content:"";position:absolute;inset:0;background:rgba(12,5,32,.76);transform:skewX(-16deg);border-top:1.5px solid var(--cyan,#2cf2ff);border-bottom:1.5px solid var(--gold,#ffeaa6);box-shadow:0 0 26px rgba(12,5,32,.7)}
-#act-num{position:relative;font-family:monospace;font-size:clamp(11px,1.8vw,13px);letter-spacing:.26em;color:var(--gold,#ffeaa6)}
-#act-title{position:relative;font-size:clamp(24px,5vw,44px);letter-spacing:.06em;color:#fff8f4;text-shadow:2px 2px 0 var(--neon,#ff2a94),0 0 18px rgba(44,242,255,.4);transform:skewX(-8deg);margin-top:2px}
-#track-footer{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:14px;font-family:monospace;font-size:clamp(11px,2vw,13px);letter-spacing:.18em;color:var(--gold,#ffeaa6);white-space:nowrap;text-shadow:0 1px 8px rgba(10,4,28,.9)}
-#track-footer::before,#track-footer::after{content:"";width:clamp(26px,8vw,72px);height:1px;background:var(--cyan,#2cf2ff);opacity:.55}
-#pops{position:fixed;inset:0;pointer-events:none;z-index:7;overflow:hidden}
-.pop{position:fixed;transform:translate(-50%,-50%);font-size:clamp(16px,2.8vw,26px);letter-spacing:.04em;white-space:nowrap;text-shadow:2px 2px 0 #100626,0 0 14px rgba(16,6,38,.9);will-change:transform,opacity}
-.pop.near{color:var(--cyan,#2cf2ff);font-size:clamp(15px,2.4vw,22px)}
-.pop.tier{color:var(--gold,#ffeaa6);font-size:clamp(18px,3.2vw,28px)}
-.pop.bad{color:var(--neon,#ff2a94)}
-#overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:8}
-#overlay.dim{background:rgba(10,5,28,.76);backdrop-filter:blur(2px)}
-#menu-head{margin-top:clamp(34px,6.5vh,62px);text-align:center;display:flex;flex-direction:column;align-items:center}
-#menu-logo{font-size:clamp(68px,15vw,132px);line-height:.92;letter-spacing:.04em;transform:skewX(-10deg);color:#fff8f4;text-shadow:-5px 3px 0 rgba(44,242,255,.55),5px 5px 0 var(--neon,#ff2a94),0 0 36px rgba(255,42,148,.45)}
-.filigree{display:flex;align-items:center;gap:12px;margin-top:10px;width:min(74vw,380px)}
-.filigree i{flex:1;height:1.5px;background:var(--gold,#ffeaa6);opacity:.8}
-.filigree span{color:var(--gold,#ffeaa6);font-size:14px;text-shadow:0 0 10px var(--gold,#ffeaa6)}
-.filigree .s-l{color:var(--cyan,#2cf2ff);font-size:10px}
-.filigree .s-r{color:var(--neon,#ff2a94);font-size:10px}
-#state-panel{margin-top:clamp(64px,15vh,120px);text-align:center;display:none;flex-direction:column;align-items:center;gap:8px;width:min(92vw,540px)}
-#state-title{font-size:clamp(44px,10vw,86px);line-height:1;color:#fff8f4;text-shadow:3px 4px 0 var(--neon,#ff2a94),0 0 28px rgba(255,42,148,.4)}
-#new-best{display:none;font-family:monospace;font-size:clamp(12px,2.4vw,15px);letter-spacing:.22em;color:var(--gold,#ffeaa6);text-shadow:0 0 12px var(--gold,#ffeaa6)}
-#state-pts{font-size:clamp(30px,6.5vw,52px);color:var(--gold,#ffeaa6);line-height:1.05}
-#state-best{font-family:monospace;font-size:clamp(12px,2.2vw,15px);letter-spacing:.18em;color:var(--cyan,#2cf2ff)}
-#rank-badge{display:none;width:58px;height:58px;margin:10px 0 4px;align-items:center;justify-content:center;position:relative}
-#rank-badge::before{content:"";position:absolute;inset:6px;background:rgba(16,8,38,.9);border:2px solid var(--gold,#ffeaa6);transform:rotate(45deg);box-shadow:0 0 18px rgba(255,234,166,.35)}
-#rank-val{position:relative;font-size:26px;color:var(--gold,#ffeaa6)}
-#stats-strip{display:none;grid-template-columns:repeat(4,1fr);width:100%;border-top:1px solid rgba(44,242,255,.35);border-bottom:1px solid rgba(44,242,255,.35);padding:10px 0;margin-top:6px;gap:6px}
-.stat-col{display:flex;flex-direction:column;align-items:center;gap:3px}
-.stat-col small{font-family:monospace;font-size:clamp(9px,1.8vw,11px);letter-spacing:.1em;color:var(--cyan,#2cf2ff)}
-.stat-col b{font-weight:400;font-size:clamp(15px,3.2vw,22px);color:#fff8f4}
-#go{position:fixed;left:50%;top:84%;transform:translate(-50%,-50%) skewX(-12deg);min-width:clamp(190px,38vw,254px);height:clamp(50px,7.4vh,62px);padding:0 34px;border:2px solid var(--gold,#ffeaa6);background:var(--neon,#ff2a94);color:#fff8f4;font-family:Anton,sans-serif;font-size:clamp(22px,3.4vw,28px);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;pointer-events:auto;box-shadow:0 0 28px rgba(255,42,148,.55),0 0 0 4px rgba(255,42,148,.22);transition:background .12s,color .12s,border-color .12s,transform .12s}
-#go:hover{background:#fff8f4;color:#100626;border-color:var(--cyan,#2cf2ff);box-shadow:0 0 32px rgba(44,242,255,.65);transform:translate(-50%,-50%) skewX(-12deg) scale(1.04)}
-#go:focus-visible{outline:3px solid var(--cyan,#2cf2ff);outline-offset:5px}
-#go[hidden]{display:none}
-#controls-hint{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);font-family:monospace;font-size:clamp(10px,1.9vw,13px);letter-spacing:.14em;color:var(--gold,#ffeaa6);white-space:nowrap;text-shadow:0 1px 10px rgba(10,4,28,.95)}
-.corner-fx{position:fixed;inset:12px;pointer-events:none;z-index:4;opacity:0}
-.corner-fx i{position:absolute;width:30px;height:30px;border:4px solid var(--neon,#ff2a94)}
-.corner-fx i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}
-.corner-fx i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0}
-.corner-fx i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}
-.corner-fx i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}
-#portal-flash{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;box-shadow:inset 0 0 65px var(--cyan,#2cf2ff)}
-#route-name,#route-status{font:700 clamp(11px,1.6vw,15px)/1.5 monospace;letter-spacing:.12em;color:var(--gold);text-shadow:0 1px 6px #0c0423}
-#route-name{margin-top:5px}
-#overlay.dim{justify-content:center;gap:clamp(18px,5vh,52px);background:rgba(10,5,28,.68)}
-#overlay.dim #state-panel{margin:0}
-#overlay.dim #go{position:static;transform:skewX(-12deg);flex-shrink:0}
-#overlay.dim #go:hover{transform:skewX(-12deg) scale(1.04)}
-@media(max-height:600px){
-  #menu-head{margin-top:4vh}
-  #menu-logo{font-size:16vh}
-  #state-title{font-size:10vh}
-  #state-panel{gap:1vh}
-  #state-pts{font-size:7vh}
-  #controls-hint{bottom:2.2vh}
-  #rank-badge{width:9vh;height:9vh;margin:1vh 0}
-  #rank-val{font-size:4.5vh}
-  #stats-strip{padding:1.3vh 0;margin:1vh 0}
-  #go{height:clamp(36px,10vh,51px);font-size:20px}
-  #route-name,#route-status,#new-best,#state-best{font-size:11px}
-}
-@media(max-width:480px){.top-right{top:10px;right:12px;gap:6px}.icon-btn{width:35px;height:35px}#menu-head{margin-top:max(60px,8vh)}}
-</style>
 </head>
 <body>
-<canvas id="game" tabindex="0" aria-label="Pulso 3D. Desvie com as setas laterais, pule com espaço e deslize com a seta para baixo. No celular, deslize o dedo na direção desejada."></canvas>
+<canvas id="game" tabindex="0" aria-label="Pulso 3D. Desvie com as setas laterais, pule com espaço e deslize com a seta para baixo. P pausa o jogo. No celular, deslize o dedo na direção desejada."></canvas>
 <div id="vignette"></div>
-<div class="corner-fx" id="corners"><i></i><i></i><i></i><i></i></div>
 <div id="portal-flash"></div>
 <div id="flash"></div>
-<div id="pops"></div>
 
-<div id="ui">
-  <div class="top-left" id="hud-left" hidden>
-    <div id="score-val">000000</div>
-    <div class="lives" id="lives-bar">
-      <div class="life"></div><div class="life"></div><div class="life"></div>
-    </div>
-  </div>
-  <div id="combo-wrap"><span id="combo-val">×2</span></div>
-  <div id="act-banner">
-    <div id="act-num">✦ ATO 01 ✦</div>
-    <div id="act-title">VELUDO NEON</div>
-  </div>
-  <div id="track-footer">✦ 01 / VELUDO NEON ✦</div>
-</div>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="crystal" viewBox="0 0 24 28">
+      <path d="M12 1 22 14 12 27 2 14Z M2 14 12 11 22 14 12 17Z M12 1V11M12 17V27"/>
+    </symbol>
+    <symbol id="key-arrow" viewBox="0 0 18 18">
+      <path d="M2 9H16M10 3L16 9 10 15"/>
+    </symbol>
+    <symbol id="control-edge" viewBox="0 0 48 48">
+      <path d="M11 2H46V37L37 46H2V11Z" fill="var(--control)"/>
+      <path d="M2 22V11L11 2H22M46 26V37L37 46H26" stroke="var(--cyan)"/>
+    </symbol>
+    <symbol id="pulse-line" viewBox="0 0 126 38">
+      <path d="M2 19H50L56 12 62 28 72 2 77 36 84 13 89 19H124"/>
+      <path d="M2 19 6 15 10 19 6 23Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="heart" viewBox="0 0 26 24">
+      <path d="M13 22 1 10V5L5 1H10L13 5 16 1H21L25 5V10Z M1 10H25M5 1 9 10 13 5 17 10 21 1M9 10 13 22 17 10"/>
+    </symbol>
+  </defs>
+</svg>
 
-<div class="top-right" id="top-right">
-  <button id="pause" class="icon-btn" hidden aria-label="Pausa" title="Pausa (P)">
-    <svg width="16" height="18" viewBox="0 0 16 18" fill="currentColor"><rect x="1" y="1" width="4.5" height="16" rx="1"/><rect x="10.5" y="1" width="4.5" height="16" rx="1"/></svg>
+<div id="top-right">
+  <button id="pause" hidden aria-label="Pausa"></button>
+  <button id="pulse-toggle" class="icon-btn" aria-label="Pulso visual" aria-pressed="true" aria-keyshortcuts="B" title="Desativar pulso visual (B)">
+    <svg class="control-edge" aria-hidden="true"><use href="#control-edge"/></svg>
+    <svg class="pulse-icon" viewBox="0 0 28 28" aria-hidden="true">
+      <path d="M2 14H8L11 8 15 21 18 11 20 14H26"/>
+      <path d="M5 10 14 2 23 10M5 18 14 26 23 18"/>
+      <path d="M4 24 24 4"/>
+    </svg>
   </button>
-  <button id="sound" class="icon-btn" aria-label="Som" aria-pressed="true" title="Som (M)">
-    <span class="eq" id="eq-bars"><i></i><i></i><i></i><i></i><i></i></span>
+  <button id="sound" class="icon-btn" aria-label="Som" aria-pressed="true" aria-keyshortcuts="M" title="Desativar som (M)">
+    <svg class="control-edge" aria-hidden="true"><use href="#control-edge"/></svg>
+    <span class="eq" id="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
   </button>
-  <button id="full" class="icon-btn" aria-label="Tela cheia" title="Tela cheia (F)">
-    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg>
+  <button id="full" class="icon-btn" aria-label="Tela cheia" aria-pressed="false" aria-keyshortcuts="F" title="Tela cheia (F)">
+    <svg class="control-edge" aria-hidden="true"><use href="#control-edge"/></svg>
+    <svg viewBox="0 0 24 24" class="expand" aria-hidden="true">
+      <path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/>
+      <path d="M9 3V9H3M21 9H15V3M15 21V15H21M3 15H9V21"/>
+    </svg>
   </button>
 </div>
 
 <div id="overlay">
-  <div id="menu-head">
-    <div id="menu-logo">PULSO</div>
-    <div class="filigree"><span class="s-l">✦</span><i></i><span>✦</span><i></i><span class="s-r">✦</span></div>
-    <div id="route-name">BAÍA DO SOL &nbsp; / &nbsp; 3,2 KM</div>
-  </div>
-  <div id="state-panel">
-    <div id="route-status"></div>
-    <div id="state-title">PAUSA</div>
-    <div id="new-best">✦ NOVO RECORDE ✦</div>
-    <div id="state-pts">0 PTS</div>
-    <div id="state-best">RECORDE 0</div>
-    <div id="rank-badge"><span id="rank-val">S</span></div>
-    <div id="stats-strip">
-      <div class="stat-col"><small>DISTÂNCIA</small><b id="st-dist">0 m</b></div>
-      <div class="stat-col"><small>CRISTAIS</small><b id="st-gems">0</b></div>
-      <div class="stat-col"><small>COMBO MÁX</small><b id="st-chain">0</b></div>
-      <div class="stat-col"><small>RASANTES</small><b id="st-near">0</b></div>
+  <header id="menu-head">
+    <h1>
+      <svg id="menu-logo" viewBox="-11 -4 406 104" role="img" aria-label="Pulso">
+        <defs>
+          <linearGradient id="rim" x2="0" y2="1">
+            <stop stop-color="var(--white)"/>
+            <stop offset=".52" stop-color="var(--ice)"/>
+            <stop offset="1" stop-color="var(--white)"/>
+          </linearGradient>
+          <linearGradient id="depth" x2="0" y2="1">
+            <stop stop-color="var(--cyan)"/>
+            <stop offset=".48" stop-color="var(--cyan)"/>
+            <stop offset=".76" stop-color="var(--neon)"/>
+          </linearGradient>
+          <linearGradient id="face" x2="0" y2="1">
+            <stop stop-color="var(--ink-blue)"/>
+            <stop offset=".54" stop-color="var(--ink)"/>
+            <stop offset="1" stop-color="var(--ink-pink)"/>
+          </linearGradient>
+          <path id="letters" fill-rule="evenodd" d="
+            M0 88V0H54L68 14V45L54 59H22V88Z M22 19H42L46 23V36L42 40H22Z
+            M78 0H100V64L105 69H119L124 64V0H146V73L131 88H93L78 73Z
+            M157 0H179V68H217V88H157Z
+            M225 14L239 0H292V19H250L246 23V30L250 34H278L292 48V74L278 88H225V69H267L271 65V58L267 54H239L225 40Z
+            M303 15L318 0H357L372 15V73L357 88H318L303 73Z M325 24L330 19H345L350 24V64L345 69H330L325 64Z"/>
+        </defs>
+        <g transform="translate(16 0) skewX(-10)" stroke-linejoin="round">
+          <use href="#letters" x="-6" y="7" stroke="url(#depth)" stroke-width="2.15" fill="var(--ink)"/>
+          <path stroke="url(#depth)" stroke-width="1.35" fill="none" d="
+            M0 0l-6 7M0 88l-6 7M22 88l-6 7M54 59l-6 7M46 23l-6 7
+            M78 0l-6 7M78 73l-6 7M93 88l-6 7M131 88l-6 7M124 0l-6 7
+            M157 0l-6 7M157 88l-6 7M217 88l-6 7M225 14l-6 7M225 40l-6 7M239 54l-6 7
+            M225 69l-6 7M225 88l-6 7M278 88l-6 7M303 15l-6 7M303 73l-6 7M318 88l-6 7M357 88l-6 7"/>
+          <use href="#letters" fill="url(#face)" stroke="url(#rim)" stroke-width="2.25"/>
+          <path stroke="url(#depth)" stroke-width="1.35" fill="none" d="
+            M0 0 11 10H49L57 18V41L49 49H11V10M11 49V78L0 88M11 78 22 88M11 10 22 19M49 10 54 0M49 49 54 59
+            M78 0 89 10V69L99 79H125L135 69V10L146 0M89 10 100 0M135 10 124 0M99 79 93 88M125 79 131 88
+            M157 0 168 11 179 0M168 11V78H207L217 68M207 78 217 88M157 88 168 78 179 68
+            M292 0 281 10H244L235 19V35L244 44H273L282 53V69L273 78H236L225 88M281 10 292 19M236 78 225 69M244 44 239 54M273 44 278 34
+            M323 10H352L361 19V69L352 78H323L314 69V19Z M323 10 318 0M352 10 357 0M352 78 357 88M323 78 318 88
+            M314 19 303 15M361 19 372 15M314 69 303 73M361 69 372 73"/>
+        </g>
+      </svg>
+    </h1>
+    <div id="route-name">Baía do Sol <svg aria-hidden="true"><use href="#crystal"/></svg> <span id="route-length">3,2 km</span></div>
+  </header>
+
+  <section id="state-panel" aria-live="polite" aria-labelledby="state-title" hidden>
+    <h2 id="state-title">Pausa</h2>
+    <div id="route-status">
+      <div class="route-info"><span id="district"></span><span id="remaining"></span></div>
+      <div id="course" role="progressbar" aria-label="Percurso até o farol" aria-valuemin="0">
+        <svg aria-hidden="true" id="marker"><use href="#crystal"/></svg>
+      </div>
     </div>
+    <div class="result">
+      <div id="rank-badge" hidden>
+        <svg viewBox="0 0 80 80" aria-hidden="true">
+          <path d="M40 2 78 40 40 78 2 40Z M40 10 70 40 40 70 10 40Z M40 2V10M78 40H70M40 78V70M2 40H10"/>
+          <path d="M21 21 40 10 59 21 70 40 59 59 40 70 21 59 10 40Z"/>
+        </svg>
+        <span id="rank-val"></span>
+      </div>
+      <div>
+        <div class="points"><b id="state-pts">0</b> pts</div>
+        <div id="new-best" hidden>Novo recorde</div>
+        <div id="state-best"></div>
+      </div>
+    </div>
+    <div id="hud-left" hidden>
+      <div id="lives-bar" role="img">
+        <svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg>
+      </div>
+    </div>
+    <div id="stats-strip" hidden>
+      <div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V3H20L16 8 20 13H4M2 22H8"/></svg>
+        <b id="st-dist"></b><small>Distância</small>
+      </div>
+      <div>
+        <svg aria-hidden="true"><use href="#crystal"/></svg>
+        <b id="st-gems"></b><small>Cristais</small>
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2 4 14H11L9 22 20 9H13Z"/></svg>
+        <b id="st-chain"></b><small>Combo máx.</small>
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4 11 12 3 20M12 4 20 12 12 20"/></svg>
+        <b id="st-near"></b><small>Rasantes</small>
+      </div>
+    </div>
+  </section>
+
+  <div id="actions">
+    <svg class="wave" aria-hidden="true"><use href="#pulse-line"/></svg>
+    <button id="go" aria-keyshortcuts="Enter Space" disabled>
+      <svg class="frame" viewBox="0 0 268 66" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M25 3H265L242 63H3Z" fill="var(--button-face)" stroke="var(--neon)" stroke-width="2"/>
+        <path d="M29 8H257L238 57H11Z" stroke="var(--neon)"/>
+        <path d="M25 3 29 8M265 3 257 8M242 63 238 57M3 63 11 57" stroke="var(--neon)"/>
+        <path d="M7 35 20 3H62M206 63H247L260 31" stroke="var(--cyan)" stroke-width="2"/>
+      </svg>
+      <span id="go-label">Correr</span>
+      <svg class="forward" viewBox="0 0 27 24" aria-hidden="true"><path d="M2 3 10 12 2 21M12 3 20 12 12 21"/></svg>
+    </button>
+    <svg class="wave" aria-hidden="true"><use href="#pulse-line"/></svg>
   </div>
-  <button id="go">Correr</button>
-  <div id="controls-hint">← → MOVER &nbsp;&nbsp;&nbsp; ↑ PULAR &nbsp;&nbsp;&nbsp; ↓ DESLIZAR</div>
+  <div id="controls-hint">
+    <span class="touch-hint">Deslize o dedo</span>
+    <span><kbd aria-label="Seta para a esquerda" class="left"><svg aria-hidden="true"><use href="#key-arrow"/></svg></kbd><kbd aria-label="Seta para a direita"><svg aria-hidden="true"><use href="#key-arrow"/></svg></kbd> Mover</span>
+    <span><kbd aria-label="Seta para cima" class="up"><svg aria-hidden="true"><use href="#key-arrow"/></svg></kbd> Pular</span>
+    <span><kbd aria-label="Seta para baixo" class="down"><svg aria-hidden="true"><use href="#key-arrow"/></svg></kbd> Deslizar</span>
+    <span class="pause-hint"><kbd>P</kbd> Pausar</span>
+  </div>
 </div>
 
 <audio src="pulso.mp3" loop preload="auto"></audio>

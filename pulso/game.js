@@ -3,6 +3,7 @@
 // (sem núcleo colorido, sem pontos de articulação, sem tênis coloridos, sem anéis/hexágonos no chão, sem aura,
 // sem fitas/rastros, sem satélites orbitais, sem escudo holográfico, sem scan de spawn e sem tint/glitch colorido).
 import * as THREE from 'three'
+import { wire } from './wire.js'
 import { createCity } from './city.js'
 import { obstacleGeometry } from './models.js'
 import { districtAt, districts, finish, roadAt, route } from './route.js'
@@ -16,7 +17,29 @@ const clamp = x => min(1, max(0, x))
 const lerp = (a, b, f) => a + (b - a) * f
 const smooth = x => x * x * (3 - 2 * x)
 const rand = i => { const v = sin(137.91 * i + 7.4) * 21987.32; return v - floor(v) }
-const beatData = typeof beat !== 'undefined' ? beat : [0]
+// beat.js stores the bass level of pulso.mp3 in 30 ms windows. Keep one
+// accent per kick, including quiet hits and breaks in the arrangement.
+const bassWindow = .03
+function findKicks(levels) {
+  const kicks = []
+  for (let i = 0; i < levels.length; i++) {
+    const level = levels[i]
+    if (level < 7 || level <= (levels[i - 1] ?? 0) || level < (levels[i + 1] ?? 0)) continue
+    const at = (i + .5) * bassWindow
+    const previous = kicks.at(-1)
+    if (previous && at - previous.at < .32) {
+      if (level <= previous.level) continue
+      kicks.pop()
+    }
+    kicks.push({ at, level })
+  }
+  return kicks
+}
+const kicks = findKicks(typeof beat !== 'undefined' ? beat : [])
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+let pulsePreference = null
+try { pulsePreference = localStorage.getItem('pulsoVisual') } catch {}
+const pulseEnabled = () => pulsePreference === null ? !reducedMotion.matches : pulsePreference === 'on'
 
 // ==================== SAYONARA WILD HEARTS 3-ACT POP-ALBUM PALETTES ====================
 const acts = [
@@ -50,21 +73,21 @@ const rgbCSS = a => `rgb(${a[0] | 0},${a[1] | 0},${a[2] | 0})`
 const LANE_W = 2.6
 
 // ==================== GAME STATE ====================
-let w = innerWidth, h = innerHeight, small = w < h * .93
+let w = innerWidth, h = innerHeight
 let mode = 'menu', time = 0, distance = 0, anim = 0, run = 0, lane = 0, pos = 0
 let jump = 0, slide = 0, hits = 0, chain = 0, gems = 0, points = 0
 let grace = 0, flash = 0, phase = 0, prevPhase = 0, pulse = 0, nextItem = 0
 let muted = false, best = 0
 try { best = +localStorage.pulsoRecord || 0 } catch {}
 
-let shake = 0, absorb = 0, scorePop = 0, fxSeq = 0, fastSim = false, splashCd = 0
-let hitstop = 0, hitGlitch = 0, hitTilt = 0, drag = 0, vignette = 0, hudShake = 0, overTime = 0
+let shake = 0, absorb = 0, fxSeq = 0, fastSim = false, splashCd = 0
+let hitstop = 0, hitTilt = 0, drag = 0, vignette = 0, overTime = 0
 let bank = 0, land = 0, stumble = 0, stumbleDir = 1, jumpSide = 1, slideSide = 1
 let jumpBuf = 0, fastFall = false, overdrive = 0, portalPulse = 0, lastPortal = 0, camRoll = 0, horizonWave = 0
 let lastCutTime = -9, nearCd = 0, nearMisses = 0, maxChain = 0, isNewBest = false
-let camBlend = 0, prevBeatVal = 0, beatWaveCd = 0, hbCd = 0, slowmo = 0
-let camYOff = 0, lookYOff = 0, beatWaves = []
-let items = [], shards3D = [], debris3D = [], wires3D = [], orbs3D = [], rings3D = [], ripples = [], pops = []
+let camBlend = 0, hbCd = 0, slowmo = 0
+let camYOff = 0, lookYOff = 0
+let items = [], shards3D = [], debris3D = [], wires3D = [], orbs3D = [], rings3D = [], ripples = []
 
 const speed = () => min(52.5, 27.5 + time * .4)
 const score = () => floor(distance) + points
@@ -297,16 +320,24 @@ const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
 const postQuadGeo = new THREE.PlaneGeometry(2, 2)
 const postVert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
 
+const uPulse = { value: 0 }
+const uBloomPulse = { value: 0 }
 const bloomExtractMat = new THREE.ShaderMaterial({
   depthTest: false, depthWrite: false,
-  uniforms: { tSrc: { value: null }, uThresh: { value: 1.05 } },
+  uniforms: { tSrc: { value: null }, uThresh: { value: .78 }, uBloomPulse },
   vertexShader: postVert,
   fragmentShader: `
-    varying vec2 vUv; uniform sampler2D tSrc; uniform float uThresh;
+    varying vec2 vUv; uniform sampler2D tSrc; uniform float uThresh, uBloomPulse;
     void main(){
       vec3 c = texture2D(tSrc, vUv).rgb;
       float l = max(c.r, max(c.g, c.b));
       float k = smoothstep(uThresh, uThresh + 0.55, l);
+      // Feed only colored highlights into the extra bloom. Favor thin edges
+      // over bright expanses of sky, so the horizon stays legible.
+      float chroma = l - min(c.r, min(c.g, c.b));
+      float detail = smoothstep(.04, .48, length(fwidth(c)));
+      float neon = smoothstep(.055, .32, chroma) * smoothstep(.32, .86, l);
+      k += uBloomPulse * neon * (.10 + 2.65 * detail);
       vec3 sat = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 1.08);
       gl_FragColor = vec4(max(vec3(0.0), sat) * k, 1.0);
     }
@@ -330,24 +361,29 @@ const compositeMat = new THREE.ShaderMaterial({
   depthTest: false, depthWrite: false,
   uniforms: {
     tScene: { value: null }, tBloom: { value: null }, tBloomW: { value: null },
-    uChroma: { value: .00045 }, uVig: { value: .26 }, uTime: { value: 0 }
+    uVig: { value: .26 }, uTime: { value: 0 }, uPulse
   },
   vertexShader: postVert,
   fragmentShader: `
     varying vec2 vUv;
     uniform sampler2D tScene, tBloom, tBloomW;
-    uniform float uChroma, uVig, uTime;
+    uniform float uVig, uTime, uPulse;
     void main(){
       vec2 dc = vUv - 0.5;
       float r2 = dot(dc, dc);
-      vec2 ca = dc * (uChroma * (0.45 + r2 * 2.0));
-      vec3 base;
-      base.r = texture2D(tScene, vUv + ca).r;
-      base.g = texture2D(tScene, vUv).g;
-      base.b = texture2D(tScene, vUv - ca).b;
+      vec3 base = texture2D(tScene, vUv).rgb;
       vec3 b1 = texture2D(tBloom, vUv).rgb;
       vec3 b2 = texture2D(tBloomW, vUv).rgb;
-      vec3 col = base + b1 * 0.13 + b2 * 0.09;
+      // Boost color around the current luminance without replacing the
+      // district palette. Keep the runner's white lines free of colored spill.
+      float peak = max(base.r, max(base.g, base.b));
+      float range = peak - min(base.r, min(base.g, base.b));
+      float white = smoothstep(.50, .89, peak) * (1. - smoothstep(.035, .15, range));
+      float luma = dot(base, vec3(.299, .587, .114));
+      float accent = uPulse * smoothstep(.025, .28, range);
+      vec3 tint = (base - vec3(luma)) * .58 + base * .075;
+      vec3 vivid = max(base + tint * accent, base * .34);
+      vec3 col = mix(vivid + b1 * .13 + b2 * .09, base, white);
       // Display-calibrated filmic soft-shoulder keeping crisp minimalist contrast without glare
       vec3 over = max(vec3(0.0), col - 0.84);
       col = col / (1.0 + over * 0.62);
@@ -364,6 +400,7 @@ postScene.add(postQuad)
 
 function resizePostTargets() {
   pr = min(2, devicePixelRatio || 1)
+  uDpr.value = pr
   const bw = max(2, floor(w * pr)), bh = max(2, floor(h * pr))
   sceneRT.setSize(bw, bh)
   bloomA.setSize(max(2, bw >> 1), max(2, bh >> 1))
@@ -395,13 +432,12 @@ function renderPost() {
   blurMat.uniforms.tSrc.value = bloomW2.texture
   blurMat.uniforms.uDir.value.set(0, 1.8 / bloomW1.height)
   renderer.setRenderTarget(bloomW1); renderer.render(postScene, postCam)
-  // 5. Final filmic composite + subtle dynamic chromatic aberration to screen
+  // 5. Composite at the original line positions to preserve sharp strokes.
   postQuad.material = compositeMat
   compositeMat.uniforms.tScene.value = sceneRT.texture
   compositeMat.uniforms.tBloom.value = bloomA.texture
   compositeMat.uniforms.tBloomW.value = bloomW1.texture
   compositeMat.uniforms.uTime.value = anim
-  compositeMat.uniforms.uChroma.value = .0009 + hitGlitch * .014 + overdrive * .0022 + (mode === 'play' ? clamp((speed() - 27.5) / 25) * .0014 : 0)
   renderer.setRenderTarget(null)
   renderer.render(postScene, postCam)
 }
@@ -413,18 +449,10 @@ scene.fog = new THREE.FogExp2(palCol.fog.getHex(), .0064)
 const camera = new THREE.PerspectiveCamera(62, w / max(1, h), .1, 600)
 camera.position.set(0, 3.6, 7.6)
 
-// Subtle scene lighting for 3D glass & beveled facets (unlit fogged monoliths keep Simogo style)
-const ambLight = new THREE.AmbientLight(0xdcc6ff, .85)
-const keyLight = new THREE.DirectionalLight(0xfff0d4, 1.35)
-keyLight.position.set(-14, 24, 12)
-const rimLight = new THREE.PointLight(0x2cf2ff, 6, 26)
-rimLight.position.set(0, 2.5, 2)
-scene.add(ambLight, keyLight, rimLight)
-
 // Shared shader uniforms updated every frame
 const uTime = { value: 0 }
+const uDpr = { value: pr }
 const uDist = { value: 0 }
-const uPulse = { value: 0 }
 const uBend = { value: 0 }
 const uHill = { value: 0 }
 const uOverdrive = { value: 0 }
@@ -435,9 +463,7 @@ const uNeon = { value: palCol.neon }
 const uCyan = { value: palCol.cyan }
 const uGold = { value: palCol.gold }
 const uRoad = { value: palCol.road }
-const uNear = { value: palCol.near }
-const uFar = { value: palCol.far }
-
+const wireUniforms = { uDpr, uFog, uRoad, uSkyMid, uNeon, uCyan, uGold }
 const MAX_PUDDLES = 6
 const uPuddles = { value: Array.from({ length: MAX_PUDDLES }, () => new THREE.Vector4(0, -999, 1, 1)) }
 const uPuddleSeeds = { value: Array.from({ length: MAX_PUDDLES }, () => new THREE.Vector4(0, 0, 0, 0)) }
@@ -535,9 +561,9 @@ scene.add(skyDome)
 // 3D Celestial Constellations & Shooting Stars in the upper sky dome
 const constGroup = new THREE.Group()
 scene.add(constGroup)
-const constLineMat = new THREE.LineBasicMaterial({ color: 0xffeaa6, transparent: true, opacity: .34, fog: false })
-const constStarMat = new THREE.MeshBasicMaterial({ color: 0xffeaa6, fog: false })
-const constStarGeo = new THREE.OctahedronGeometry(.85, 0)
+const constLineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .34, fog: false })
+const constStarMat = new THREE.LineBasicMaterial({ color: 0xffffff, fog: false })
+const constStarGeo = new THREE.EdgesGeometry(new THREE.OctahedronGeometry(.85, 0))
 const constDefs = [
   [[-115, 76, -240], [-92, 92, -245], [-68, 84, -248], [-54, 104, -242]],
   [[62, 96, -242], [84, 78, -246], [108, 88, -240], [122, 68, -238]],
@@ -546,7 +572,7 @@ const constDefs = [
 for (const pts of constDefs) {
   const arr = []
   for (let i = 0; i < pts.length; i++) {
-    const m = new THREE.Mesh(constStarGeo, constStarMat)
+    const m = new THREE.LineSegments(constStarGeo, constStarMat)
     m.position.set(pts[i][0], pts[i][1], pts[i][2])
     constGroup.add(m)
     if (i > 0) arr.push(...pts[i - 1], ...pts[i])
@@ -560,7 +586,7 @@ const meteors = []
 for (let i = 0; i < 3; i++) {
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -14, 7, 0], 3))
-  const m = new THREE.Line(g, new THREE.LineBasicMaterial({ color: i % 2 ? 0x2cf2ff : 0xffeaa6, transparent: true, opacity: 0, fog: false }))
+  const m = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, fog: false }))
   scene.add(m)
   meteors.push(m)
 }
@@ -570,88 +596,87 @@ const moonGroup = new THREE.Group()
 moonGroup.position.set(0, 32, -235)
 scene.add(moonGroup)
 
+// Rotating graticule with a rim measured against the view direction.
 const moonMat = new THREE.ShaderMaterial({
-  fog: false,
-  transparent: true,
-  uniforms: { uGold, uNeon, uFog, uPulse },
+  uniforms: { ...wireUniforms, uPulse },
   vertexShader: `
-    varying vec3 vNorm;
-    varying vec3 vLocal;
+    varying vec3 globe;
+    varying vec3 eyeNormal;
+    varying vec3 eye;
     void main(){
-      vNorm = normalize(normalMatrix * normal);
-      vLocal = normalize(position);
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  fragmentShader: `
-    varying vec3 vNorm;
-    varying vec3 vLocal;
-    uniform vec3 uGold, uNeon, uFog;
+      globe = position;
+      eyeNormal = normalMatrix * normal;
+      vec4 view = modelViewMatrix * vec4(position,1.);
+      eye = -view.xyz;
+      gl_Position = projectionMatrix * view;
+    }`,
+  fragmentShader: wire + `
     uniform float uPulse;
+    varying vec3 globe;
+    varying vec3 eyeNormal;
+    varying vec3 eye;
     void main(){
-      float t = clamp(vLocal.y * 0.5 + 0.5, 0.0, 1.0);
-      vec3 col = mix(uFog, uNeon, smoothstep(0.0, 0.34, t));
-      col = mix(col, uGold, smoothstep(0.28, 0.68, t));
-      col = mix(col, vec3(1.0, 0.99, 0.96), smoothstep(0.65, 0.95, t));
-      // Retro-futuristic pastel atmospheric slices across lower moon half
-      if(vLocal.y < 0.08 && vLocal.y > -0.78){
-        float band = fract((-vLocal.y + 0.08) * 7.2);
-        float thick = 0.09 + (-vLocal.y + 0.1) * 0.30;
-        if(band < thick) col = mix(col, uFog, 0.78);
-      }
-      // Clean graphic pastel moon with subtle rim (never blown out!)
-      float rim = pow(1.0 - max(0.0, vNorm.z), 2.4);
-      col *= 0.86;
-      col += uGold * rim * (0.20 + uPulse * 0.10);
-      gl_FragColor = vec4(col, 1.0);
-    }
-  `
+      vec3 n = normalize(globe);
+      float lat = asin(clamp(n.y,-1.,1.));
+      float meridian = atan(n.x,n.z);
+      float parallels = repeatStroke(lat * 12./3.141593,1.45);
+      float longitude = repeatStroke(meridian * 12./3.141593,.9);
+      float light = max(parallels, longitude*(1.-smoothstep(.86,.99,abs(n.y))));
+      float angle = dot(normalize(eyeNormal),normalize(eye));
+      float rim = 1.-smoothstep(.11,.21,angle);
+      vec3 bands = mix(uNeon,uGold,smoothstep(-.48,.38,n.y));
+      bands = mix(bands,vec3(1.,.98,.93),smoothstep(.38,.96,n.y));
+      float ink = max(rim,light*(.94+.06*uPulse));
+      vec3 twilight = uSkyMid*.42 + bands*.23 + uNeon*.08;
+      gl_FragColor = vec4(mix(twilight,bands,ink),1.);
+    }`
 })
-const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(42, 48, 36), moonMat)
+const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(42, 64, 42),moonMat)
+moonMesh.rotation.set(.23,0,-.22)
 moonGroup.add(moonMesh)
 
 // Real 3D Rotating Tarot Orbital Rings & Orbiting 3D Diamond Pips
-const tarotRingGoldMat = new THREE.MeshBasicMaterial({ color: 0xffeaa6, transparent: true, opacity: .38, fog: false })
-const tarotRingCyanMat = new THREE.MeshBasicMaterial({ color: 0x2cf2ff, transparent: true, opacity: .28, fog: false })
-const outerRing = new THREE.Mesh(new THREE.TorusGeometry(60, .24, 8, 96), tarotRingGoldMat)
+const outerRingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .38, fog: false })
+const orbitRingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .28, fog: false })
+const outerRing = new THREE.Mesh(new THREE.TorusGeometry(60, .24, 8, 96), outerRingMat)
 moonGroup.add(outerRing)
 
-const orbitRing1 = new THREE.Mesh(new THREE.TorusGeometry(66, .20, 8, 96), tarotRingCyanMat)
+const orbitRing1 = new THREE.Mesh(new THREE.TorusGeometry(66, .20, 8, 96), orbitRingMat)
 orbitRing1.rotation.set(1.18, .18, -.22)
 moonGroup.add(orbitRing1)
 
-const orbitRing2 = new THREE.Mesh(new THREE.TorusGeometry(56, .18, 8, 96), tarotRingCyanMat)
+const orbitRing2 = new THREE.Mesh(new THREE.TorusGeometry(56, .18, 8, 96), orbitRingMat)
 orbitRing2.rotation.set(1.22, -.24, .28)
 moonGroup.add(orbitRing2)
 
 const pipGroup = new THREE.Group()
 moonGroup.add(pipGroup)
-const pipGeo = new THREE.OctahedronGeometry(2.6, 0)
-const pipCyanMat = new THREE.MeshBasicMaterial({ color: 0x2cf2ff, fog: false })
+const pipGeo = new THREE.EdgesGeometry(new THREE.OctahedronGeometry(2.6, 0))
+const pipMat = new THREE.LineBasicMaterial({ color: 0xffffff, fog: false })
 for (let i = 0; i < 8; i++) {
   const a = i * tau / 8
-  const m = new THREE.Mesh(pipGeo, i % 2 === 0 ? constStarMat : pipCyanMat)
+  const m = new THREE.LineSegments(pipGeo, i % 2 === 0 ? constStarMat : pipMat)
   m.position.set(cos(a) * 60, sin(a) * 60, 0)
   m.scale.set(i % 2 === 0 ? 1.2 : .65, i % 2 === 0 ? 1.5 : .65, i % 2 === 0 ? 1.2 : .65)
   pipGroup.add(m)
 }
-// 3D Vertical Golden Tarot Axis Spire above the Moon
-const spireMesh = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, 34, 6), tarotRingGoldMat)
+// 3D Vertical Tarot Axis Spire above the Moon
+const spireMesh = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, 34, 6), outerRingMat)
 spireMesh.position.set(0, 62, 0)
-const spireStar = new THREE.Mesh(new THREE.OctahedronGeometry(3.2, 0), constStarMat)
+const spireStar = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.OctahedronGeometry(3.2, 0)), constStarMat)
 spireStar.position.set(0, 79, 0)
 moonGroup.add(spireMesh, spireStar)
 
 // Expanding 3D Horizon Wave Torus triggered on Act transitions
-const waveMat = new THREE.MeshBasicMaterial({ color: 0xffeaa6, transparent: true, opacity: 0, fog: false })
-const waveTorus = new THREE.Mesh(new THREE.TorusGeometry(45, .8, 8, 72), waveMat)
+const waveMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, fog: false })
+const waveTorus = new THREE.Mesh(new THREE.TorusGeometry(45, .15, 6, 96), waveMat)
 moonGroup.add(waveTorus)
 
-// Subtle Rotating 3D Golden Starlight Rays radiating behind the Tarot Moon
+// Subtle Rotating 3D Starlight Rays radiating behind the Tarot Moon
 const moonRays = new THREE.Group()
 moonRays.position.z = -12
-const moonRayMat = new THREE.MeshBasicMaterial({ color: 0xffeaa6, transparent: true, opacity: .045, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
-const moonRayGeo = new THREE.PlaneGeometry(1.6, 108)
+const moonRayMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .045, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
+const moonRayGeo = new THREE.CylinderGeometry(.12, .12, 108, 5)
 for (let i = 0; i < 12; i++) {
   const ray = new THREE.Mesh(moonRayGeo, moonRayMat)
   ray.rotation.z = i * tau / 12
@@ -662,8 +687,7 @@ moonGroup.add(moonRays)
 // 12 Articulated 3D Origami Vector Swallows gliding & flapping in a cohesive flock across the twilight moon!
 const birdsGroup = new THREE.Group()
 scene.add(birdsGroup)
-const birdBodyMat = new THREE.MeshBasicMaterial({ color: 0x240b4c, side: THREE.DoubleSide, fog: false })
-const birdEdgeMat = new THREE.LineBasicMaterial({ color: new THREE.Color(1.4, 1.85, 2.0), fog: false })
+const birdEdgeMat = new THREE.LineBasicMaterial({ fog: false })
 const wingGeoL = new THREE.BufferGeometry()
 wingGeoL.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 2.2, -5.2, .35, -.8, 0, 0, -2.0], 3))
 const wingGeoR = new THREE.BufferGeometry()
@@ -674,8 +698,8 @@ const birds = []
 for (let i = 0; i < 12; i++) {
   const g = new THREE.Group()
   const lw = new THREE.Group(), rw = new THREE.Group()
-  lw.add(new THREE.Mesh(wingGeoL, birdBodyMat), new THREE.LineSegments(wingEdgesL, birdEdgeMat))
-  rw.add(new THREE.Mesh(wingGeoR, birdBodyMat), new THREE.LineSegments(wingEdgesR, birdEdgeMat))
+  lw.add(new THREE.LineSegments(wingEdgesL, birdEdgeMat))
+  rw.add(new THREE.LineSegments(wingEdgesR, birdEdgeMat))
   g.add(lw, rw)
   const sc = .68 + rand(i * 17 + 3) * .52
   g.scale.setScalar(sc)
@@ -691,7 +715,7 @@ for (let i = 0; i < 12; i++) {
 }
 
 // Fixed street blocks and shared obstacle materials.
-const city = createCity(scene, { uTime, uDist, uBend, uHill, uPulse, uFog, uGold, uCyan, uSkyMid })
+const city = createCity(scene, { ...wireUniforms, uTime, uDist, uBend, uHill, uPulse })
 const boxUnit = new THREE.BoxGeometry(1, 1, 1)
 const boxEdgesGeo = new THREE.EdgesGeometry(boxUnit)
 
@@ -705,7 +729,7 @@ const roadMat = new THREE.ShaderMaterial({
   extensions: { derivatives: true },
   uniforms: {
     uTime, uDist, uPulse, uBend, uHill, uOverdrive,
-    uSkyTop, uSkyMid, uFog, uNeon, uCyan, uGold, uRoad, uNear,
+    ...wireUniforms,
     uPuddles, uPuddleSeeds, uRipples, uBeatWaves
   },
   vertexShader: `
@@ -726,12 +750,12 @@ const roadMat = new THREE.ShaderMaterial({
       gl_Position = projectionMatrix * viewMatrix * wp;
     }
   `,
-  fragmentShader: `
+  fragmentShader: wire + `
     varying float vLaneX;
     varying float vAhead;
     varying vec3 vWorldPos;
     uniform float uTime, uDist, uPulse, uOverdrive;
-    uniform vec3 uSkyTop, uSkyMid, uFog, uNeon, uCyan, uGold, uRoad, uNear;
+
     uniform vec4 uPuddles[${MAX_PUDDLES}];
     uniform vec4 uPuddleSeeds[${MAX_PUDDLES}];
     uniform vec4 uRipples[${MAX_RIPPLES}];
@@ -765,44 +789,27 @@ const roadMat = new THREE.ShaderMaterial({
       float ax = abs(vLaneX);
       float wz = vAhead + uDist;
       if(wz > ${finish}.0) discard;
-      float fogF = 1.0 - exp(-pow(max(0.0, vAhead - 6.0) * 0.0108, 1.55));
-      fogF = clamp(fogF, 0.0, 1.0);
-
-      // Base matte-satin obsidian highway + understated central moon sheen
-      vec3 col = mix(uRoad * 0.88, uNear * 0.50, clamp(vAhead / 95.0, 0.0, 1.0));
-      float sheen = (0.5 + 0.5 * sin(vLaneX * 22.0 + sin(wz * 0.35) * 1.4)) * (0.5 + 0.5 * sin(wz * 1.85 + vLaneX * 4.0));
-      col += mix(uNeon, uCyan, 0.5) * sheen * 0.015 * (1.0 - fogF);
-      float centerRef = exp(-vLaneX * vLaneX * 0.16);
-      col += (uNeon * 0.09 + uFog * 0.08) * centerRef * (0.40 + 0.60 * clamp(vAhead / 85.0, 0.0, 1.0)) * (1.0 + uPulse * 0.22);
-
-      // Subtle beat-synced transversal rhythm hairlines across the asphalt every 12m
-      float barDist = abs(fract(wz / 12.0) - 0.5) * 12.0;
-      float barMask = smoothstep(0.14, 0.02, barDist) * step(ax, 4.06);
-      vec3 barCol = mod(floor(wz / 12.0), 2.0) < 0.5 ? uCyan : uNeon;
-      col += barCol * barMask * (0.10 + uPulse * 0.26);
-
-      // Restrained Kick-drum 3D Energy Beat Shockwaves gliding gracefully down the highway
-      for(int i = 0; i < ${MAX_WAVES}; i++){
-        vec3 bw = uBeatWaves[i]; // (zAhead, amp, hueSwitch)
-        if(bw.y <= 0.001) continue;
-        float wd = abs(vAhead - bw.x);
-        float wCore = smoothstep(0.85, 0.0, wd);
-        float wTrail = smoothstep(5.0, 0.0, bw.x - vAhead) * step(vAhead, bw.x);
-        vec3 wCol = (uOverdrive > 0.2 || bw.z > 0.5) ? uGold : uCyan;
-        float railBoost = 0.60 + 0.50 * smoothstep(2.2, 4.1, ax);
-        col += wCol * (wCore * 0.42 + wTrail * 0.08) * bw.y * railBoost * step(ax, 4.16);
+      float depth = max(0.,vAhead);
+      float visibility = exp(-depth*.015);
+      float pier = step(3000.,wz);
+      float curb = stroke(ax-4.11,1.85)*(.76 + uPulse*.17);
+      curb += stroke(ax-4.36,1.)*.25;
+      float dash = stroke(ax-1.3,1.55)*step(.44,fract(wz*.25));
+      float guides = repeatStroke(vLaneX/1.30,.9)*.072;
+      float crossbars = repeatStroke(wz/6.,1.1)*.12;
+      float boards = repeatStroke(wz*1.65,1.)*.23;
+      vec3 rail = mix(uNeon,vec3(1.),.32);
+      vec3 lane = mix(uCyan,vec3(1.),.30);
+      vec3 bar = mod(floor(wz/12.),2.) < .5 ? uCyan : uNeon;
+      vec3 ink = rail*curb + lane*(dash*mix(.81,.18,pier) + guides);
+      ink += mix(bar*crossbars,uGold*boards,pier);
+      // The beat moves the transverse lines without filling the asphalt.
+      for(int i=0; i<${MAX_WAVES}; i++){
+        vec3 bw = uBeatWaves[i];
+        float wave = stroke(vAhead - bw.x,1.25);
+        vec3 beat = (uOverdrive > .2 || bw.z > .5) ? uGold : uCyan;
+        ink += beat*wave*bw.y*(.19 + .18*smoothstep(1.8,4.,ax) + .06*uOverdrive);
       }
-
-      // Timber boards on the final pier replace the asphalt.
-      if (wz > 3000.) {
-        float board = fract(wz*2.);
-        col = mix(col,vec3(.31,.16,.20),.54);
-        col += vec3(.10,.05,.03)*smoothstep(.94,1.,board);
-        col *= .62+.38*smoothstep(.0,.06,board);
-      }
-      // Clean minimalist dashed lane dividers at x = +/- 1.30
-      float laneLine = smoothstep(0.048, 0.012, abs(ax - 1.30)) * step(0.48, fract(wz / 4.0));
-      col = mix(col, mix(uCyan, vec3(0.95), 0.35) * 0.72, laneLine * (wz > 3000. ? .24 : .78));
 
       // ==================== ORGANIC RAINWATER PUDDLES REFLECTING STARRY SKY (ANALYTICAL fwidth AA!) ====================
       float bestEdge = 0.0;
@@ -818,84 +825,38 @@ const roadMat = new THREE.ShaderMaterial({
         float lobe = 1.0 + sin(ang * 2.0 + sd.y) * sd.x + cos(ang * 3.0 + sd.w) * sd.z;
         float d = rad / lobe;
         float fw = max(fwidth(d) * 1.35, 0.005);
-        float m = smoothstep(1.0 + fw, 1.0 - fw, d);
-        float rim = smoothstep(1.0 + fw * 3.8, 1.0, d) * smoothstep(1.0 - fw * 2.6, 1.0, d);
+        float m = 1.-smoothstep(1.0 - fw, 1.0 + fw, d);
+        float rim = stroke(d-1.,1.5);
         inPuddle = max(inPuddle, m);
         bestEdge = max(bestEdge, rim);
       }
       // Keep puddles cleanly inside the highway rails
-      float railClip = smoothstep(4.02, 3.84, ax);
+      float railClip = 1.-smoothstep(3.84, 4.02, ax);
       inPuddle *= railClip;
       bestEdge *= railClip;
 
-      if(inPuddle > 0.005){
-        // Real 3D view reflection ray perturbed by delicate liquid water ripples!
+      if(inPuddle > .005){
         vec3 V = normalize(cameraPosition - vWorldPos);
-        vec3 N = normalize(vec3(
-          sin(wz * 2.2 + uTime * 4.8) * 0.015,
-          1.0,
-          cos(vLaneX * 3.1 + wz * 1.6 - uTime * 4.1) * 0.015
-        ));
-        vec3 R = reflect(-V, N);
-        // Deep saturated cosmic midnight mirror gradient inside the puddle so reflected stars dazzle!
-        float ry = clamp(R.y, 0.0, 1.0);
-        vec3 pSky = mix(uSkyMid * 0.44, uSkyTop * 0.62, smoothstep(0.0, 0.24, ry));
-        pSky = mix(pSky, uSkyTop * 0.24, smoothstep(0.20, 0.62, ry));
-        // Reflected spherical star coordinates + gentle water shimmer
-        vec2 ruv = vec2(atan(R.x, -R.z) / 6.283185 + 0.5, asin(clamp(R.y, -1.0, 1.0)) / 3.141592 + 0.5);
-        ruv.x += sin(wz * 3.6 + uTime * 5.2) * 0.0022;
-        // Rich swirling cosmic Milky Way nebula bands (subdued nocturnal sheen)
-        float nebWave = sin(ruv.x * 26.0 + ruv.y * 14.0 + uTime * 0.25) * 0.04;
-        float nebD = (ruv.y - 0.57 + nebWave) - (ruv.x - 0.5) * 0.28;
-        pSky += (uCyan * 0.18 + uNeon * 0.16) * exp(-nebD * nebD * 64.0);
-        // Reflected Moon shimmer
-        float moonRef = exp(-pow(vLaneX * 0.68, 2.0)) * smoothstep(0.32, 0.02, ry);
-        pSky += uGold * moonRef * (0.15 + uPulse * 0.07);
-        // Reflected Neon Highway Portal bands rippling softly on the water surface
-        float archDist = abs(fract((wz + 8.0) / 24.0) - 0.5) * 24.0;
-        float archRef = smoothstep(1.8, 0.0, archDist);
-        vec3 archC = mod(floor((wz + 8.0) / 24.0), 2.0) < 0.5 ? uCyan : uNeon;
-        pSky += archC * archRef * 0.12;
-        // Crisp star-packed reflected night sky inside the puddle without harsh glare
-        vec3 rStars = vec3(0.0);
-        rStars += starReflect(ruv, 340.0, 0.80, 0.0) * 1.05;
-        rStars += starReflect(ruv + 0.37, 185.0, 0.82, 0.0) * 1.38;
-        rStars += starReflect(ruv + 0.71, 92.0, 0.84, 1.0) * 1.85;
-        pSky += rStars;
-        // Delicate horizontal glassy water surface shimmer
-        float shim = smoothstep(0.93, 1.0, sin(wz * 4.8 - uTime * 6.0) * cos(vLaneX * 1.7));
-        pSky += vec3(0.85, 0.92, 1.0) * shim * 0.11;
-        col = mix(col, pSky, inPuddle * 0.96);
+        vec3 N = normalize(vec3(sin(wz*2.2 + uTime*4.8)*.015, 1.,
+                                cos(vLaneX*3.1 + wz*1.6 - uTime*4.1)*.015));
+        vec3 R = reflect(-V,N);
+        vec2 uv = vec2(atan(R.x,-R.z)/6.283185+.5,asin(clamp(R.y,-1.,1.))/3.141592+.5);
+        uv.x += sin(wz*3.6 + uTime*5.2)*.0022;
+        vec3 stars = starReflect(uv,340.,.80,0.);
+        stars += starReflect(uv+.37,185.,.82,0.)*1.38;
+        stars += starReflect(uv+.71,92.,.84,1.)*1.85;
+        float moon = exp(-vLaneX*vLaneX*.46)*(1.-smoothstep(.02,.32,R.y));
+        ink += inPuddle*(stars + uGold*moon*(.15+.07*uPulse));
       }
-      // Delicate wet specular puddle rim
-      col += mix(uCyan, vec3(0.95), 0.45) * bestEdge * 0.38;
-
-      // Interactive expanding water ripple rings where the runner splashed!
-      for(int i = 0; i < ${MAX_RIPPLES}; i++){
-        vec4 rp = uRipples[i]; // (x, zAhead, t, maxR)
-        if(rp.z >= 1.0 || rp.w <= 0.0) continue;
-        float distR = length(vec2(vLaneX - rp.x, (vAhead - rp.y) * 0.72));
-        float curR = rp.w * (0.18 + (1.0 - pow(1.0 - rp.z, 2.0)) * 0.82);
-        float ring1 = smoothstep(0.11, 0.0, abs(distR - curR));
-        float ring2 = smoothstep(0.07, 0.0, abs(distR - curR * 0.62));
-        float fade = (1.0 - rp.z);
-        col += (uCyan * 0.85 * ring1 + vec3(0.9) * ring2) * fade * 0.65;
+      ink += lane*bestEdge*.72;
+      for(int i=0;i<${MAX_RIPPLES};i++){
+        vec4 rp = uRipples[i];
+        float radius = length(vec2(vLaneX-rp.x,(vAhead-rp.y)*.72));
+        float ring = rp.w*(1.18 - pow(1.-rp.z,2.));
+        ink += step(.001,rp.w)*(uCyan*stroke(radius-ring,1.35)+vec3(.44)*stroke(radius-ring*.66,1.))*(1.-rp.z)*.72;
       }
-
-      // Sleek minimalist hairline guardrails & muted dark rhythm curb blocks
-      float railGlow = smoothstep(0.16, 0.0, abs(ax - 4.12));
-      float railCore = smoothstep(0.045, 0.010, abs(ax - 4.12));
-      col += uNeon * railGlow * (0.18 + uPulse * 0.14);
-      col = mix(col, mix(uNeon, vec3(1.0), 0.48), railCore * 0.92);
-      if(ax > 4.22 && wz < 3000.){
-        float blk = step(0.5, fract(wz / 4.0));
-        vec3 cCol = mod(floor(wz / 4.0), 2.0) < 0.5 ? uNeon : uCyan;
-        col = mix(uRoad * 0.85, cCol * 0.52, blk * 0.32);
-      }
-
-      // Smooth Simogo volumetric depth fog dissolving highway into luminous pastel horizon
-      col = mix(col, uFog, fogF);
-      gl_FragColor = vec4(col, 1.0);
+      vec3 asphalt = uRoad*.88 + uSkyMid*inPuddle*.22;
+      gl_FragColor = vec4(haze(asphalt + ink*visibility,depth),1.);
     }
   `
 })
@@ -905,19 +866,18 @@ scene.add(roadMesh)
 // 80 Floating 3D Starlight Embers (delicate low-glare atmospheric dust)
 const EMBER_COUNT = 80
 const emberGeo = new THREE.OctahedronGeometry(.052, 0)
-const emberMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .42, blending: THREE.AdditiveBlending, depthWrite: false, fog: true })
+const emberMat = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false, fog: true })
 const emberMesh = new THREE.InstancedMesh(emberGeo, emberMat, EMBER_COUNT)
 emberMesh.frustumCulled = false
 scene.add(emberMesh)
 const emberDummy = new THREE.Object3D()
-const emberColTmp = new THREE.Color()
 
 // 3D Cosmic Speed Streaks + Peripheral High-Speed / Overdrive 3D Warp Tunnel (78 streaks!)
 const streakCount = 78
 const streakGeo = new THREE.BufferGeometry()
 const streakPos = new Float32Array(streakCount * 6)
 streakGeo.setAttribute('position', new THREE.BufferAttribute(streakPos, 3))
-const streakMat = new THREE.LineBasicMaterial({ color: 0x2cf2ff, transparent: true, opacity: .52, blending: THREE.AdditiveBlending, fog: true })
+const streakMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .52, blending: THREE.AdditiveBlending, fog: true })
 const streakLines = new THREE.LineSegments(streakGeo, streakMat)
 streakLines.frustumCulled = false
 scene.add(streakLines)
@@ -1189,80 +1149,40 @@ function buildRunner3D() {
   const blink = grace > 0 && floor(grace * 12) % 2 === 1
   rodWhiteMat.transparent = blink; rodWhiteMat.opacity = blink ? .38 : 1
 
-  rimLight.position.set(runnerCoreWorld.x, runnerCoreWorld.y + .4, runnerCoreWorld.z + 1.5)
-  rimLight.color.setRGB(1, 1, 1)
-  rimLight.intensity = mode === 'over' ? 1.2 : 2.6
   runnerGroup.visible = mode !== 'over'
 }
 
-// ==================== 7. 100% 3D COLLECTIBLE GLASS CRYSTALS & GLOWING OBSTACLES ====================
-const crystalGeo = new THREE.OctahedronGeometry(.56, 0)
+// ==================== 7. WIREFRAME GLASS CRYSTALS & STREET OBSTACLES ====================
+// The glass has no fill. Both the front and rear edges remain visible through it.
+const crystalGeo = new THREE.OctahedronGeometry(.59, 0)
 crystalGeo.scale(.86, 1.24, .86)
 const crystalEdgesGeo = new THREE.EdgesGeometry(crystalGeo)
-const orbGeo = new THREE.IcosahedronGeometry(.17, 2)
-const haloGeo = new THREE.SphereGeometry(.30, 16, 12)
-const tetherGeo = new THREE.CylinderGeometry(.024, .024, 2.2, 6)
-const causticGeo = new THREE.RingGeometry(.12, .56, 20)
+const orbGeo = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(.155, 0))
+const tetherGeo = new THREE.CylinderGeometry(.014, .014, 2.2, 5)
+const causticGeo = new THREE.TorusGeometry(.41, .014, 4, 16)
 causticGeo.rotateX(-Math.PI / 2)
 
-// Faceted Prismatic Fresnel Crystal Shader (true flat-shaded diamond facets via dFdx/dFdy + chromatic dispersion + HDR glints!)
-const glassMat = new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, side: THREE.DoubleSide,
-  extensions: { derivatives: true },
-  uniforms: { uCyan, uNeon, uGold, uPulse },
-  vertexShader: `
-    varying vec3 vViewPos; varying float vY;
-    void main(){
-      vec4 mv = modelViewMatrix * vec4(position, 1.0);
-      vViewPos = mv.xyz;
-      vY = position.y;
-      gl_Position = projectionMatrix * mv;
-    }
-  `,
-  fragmentShader: `
-    varying vec3 vViewPos; varying float vY;
-    uniform vec3 uCyan, uNeon, uGold; uniform float uPulse;
-    void main(){
-      vec3 N = normalize(cross(dFdx(vViewPos), dFdy(vViewPos)));
-      vec3 V = normalize(-vViewPos);
-      float ndv = abs(dot(N, V));
-      float fres = pow(1.0 - ndv, 2.0);
-      // Iridescent diamond chromatic dispersion shifting cyan -> starlight -> rose-gold across rotated facets
-      vec3 topC = mix(uCyan, vec3(1.15, 1.18, 1.25), 0.52);
-      vec3 botC = mix(uNeon, uGold, 0.36);
-      vec3 base = mix(botC, topC, smoothstep(-0.15, 0.15, vY));
-      float spec1 = pow(max(0.0, dot(N, normalize(vec3(-0.45, 0.72, 0.52)))), 9.0);
-      float spec2 = pow(max(0.0, dot(N, normalize(vec3(0.55, -0.35, 0.75)))), 12.0);
-      vec3 col = base * (0.72 + fres * 0.55) + vec3(1.02) * spec1 + uGold * spec2 * 0.65;
-      float alpha = clamp(0.14 + fres * 0.46 + spec1 * 0.34, 0.12, 0.78);
-      gl_FragColor = vec4(col, alpha);
-    }
-  `
-})
-const crystalEdgeMat = new THREE.LineBasicMaterial({ color: new THREE.Color(1.02, 1.05, 1.08), transparent: true, opacity: .82, fog: true })
-const orbCoreMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, 1.06, .80), fog: true })
-const orbHaloMat = new THREE.MeshBasicMaterial({ color: 0xff2a94, transparent: true, opacity: .20, blending: THREE.AdditiveBlending, depthWrite: false, fog: true })
-const tetherMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(.95, .88, .65), transparent: true, opacity: .28, blending: THREE.AdditiveBlending, depthWrite: false, fog: true })
-const causticMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(.3, .9, .95), transparent: true, opacity: .24, blending: THREE.AdditiveBlending, depthWrite: false, fog: true })
+crystalEdgesGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(crystalEdgesGeo.attributes.position.count * 3), 3))
+const crystalEdgeMat = new THREE.LineBasicMaterial({ color: new THREE.Color(1.25,1.25,1.25), vertexColors: true, fog: true })
+const orbCoreMat = new THREE.LineBasicMaterial({ fog: true })
+const guideMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .42, depthWrite: false })
 
 function makeCrystalMesh(air) {
   const root = new THREE.Group()
   const prism = new THREE.Group()
   prism.position.y = air ? 2.65 : 1.32
-  const shell = new THREE.Mesh(crystalGeo, glassMat)
   const edges = new THREE.LineSegments(crystalEdgesGeo, crystalEdgeMat)
-  const orb = new THREE.Mesh(orbGeo, orbCoreMat)
-  const halo = new THREE.Mesh(haloGeo, orbHaloMat)
-  prism.add(orb, halo, shell, edges)
-  const caustic = new THREE.Mesh(causticGeo, causticMat)
+  const orb = new THREE.LineSegments(orbGeo, orbCoreMat)
+  prism.add(orb, edges)
+  const caustic = new THREE.Mesh(causticGeo, guideMat)
   caustic.position.y = .03
   root.add(caustic, prism)
   if (air) {
-    const teth = new THREE.Mesh(tetherGeo, tetherMat)
-    teth.position.y = 1.15
-    root.add(teth)
+    const tether = new THREE.Mesh(tetherGeo, guideMat)
+    tether.position.y = 1.15
+    root.add(tether)
   }
-  root.userData = { prism, orb, halo }
+  root.userData = { prism, orb }
   scene.add(root)
   return root
 }
@@ -1277,31 +1197,22 @@ function makeObstacleMesh(model) {
 }
 
 // ==================== 8. 100% 3D SHATTER, ORB SUCTION, DEBRIS & WIREFRAME BREAKDOWN FX ====================
-// Shared 3D triangular glass shard geometry
-const shardTriGeo = new THREE.BufferGeometry()
-shardTriGeo.setAttribute('position', new THREE.Float32BufferAttribute([
-  0, .42, 0,  .32, -.28, .04,  -.30, -.24, -.04,
-  0, .42, 0,  -.30, -.24, -.04,  .32, -.28, .04
+// Keep shards and sparks hollow, like the objects they came from.
+const shardEdgesGeo = new THREE.BufferGeometry()
+shardEdgesGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+  0, .42, 0,  .32, -.28, .04,  -.30, -.24, -.04
 ], 3))
-shardTriGeo.computeVertexNormals()
-const shardEdgesGeo = new THREE.EdgesGeometry(shardTriGeo)
-const sparkGeo = new THREE.OctahedronGeometry(.11, 0)
-const ringOctGeo = new THREE.RingGeometry(.972, 1.0, 8)
-const ringCirGeo = new THREE.RingGeometry(.968, 1.0, 32)
+const sparkGeo = new THREE.BufferGeometry().setFromPoints([
+  new THREE.Vector3(0,-.09,0), new THREE.Vector3(.06,.08,0), new THREE.Vector3(-.06,.08,0)
+])
+const ringOctGeo = new THREE.RingGeometry(.978, 1.0, 8)
+const ringCirGeo = new THREE.RingGeometry(.98, 1.0, 32)
 const wireRodGeo = new THREE.CylinderGeometry(.020, .020, 1, 5)
 
-function spawn3DShard(x, y, z, vx, vy, vz, sc, isSpark, colHex, life) {
-  let mesh
-  if (isSpark) {
-    mesh = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: .78, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))
-    mesh.scale.setScalar(sc * .85)
-  } else {
-    mesh = new THREE.Group()
-    const fill = new THREE.Mesh(shardTriGeo, new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: .40, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))
-    const rim = new THREE.LineSegments(shardEdgesGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .78, fog: false }))
-    mesh.add(fill, rim)
-    mesh.scale.setScalar(sc)
-  }
+function spawn3DShard(x, y, z, vx, vy, vz, sc, isSpark, color, life) {
+  const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: .78, depthWrite: false, fog: false })
+  const mesh = new THREE.LineLoop(isSpark ? sparkGeo : shardEdgesGeo, mat)
+  mesh.scale.setScalar(sc)
   mesh.position.set(x, y, z)
   scene.add(mesh)
   shards3D.push({
@@ -1311,9 +1222,9 @@ function spawn3DShard(x, y, z, vx, vy, vz, sc, isSpark, colHex, life) {
   })
 }
 
-function spawn3DRing(x, y, z, kind, colHex, maxScale, dur, follow = false) {
+function spawn3DRing(x, y, z, kind, color, maxScale, dur, follow = false) {
   const geo = kind === 'shatter' ? ringOctGeo : ringCirGeo
-  const mat = new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: .52, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
+  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .52, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
   const mesh = new THREE.Mesh(geo, mat)
   mesh.position.set(x, y, z)
   if (kind === 'near') mesh.rotation.z = .55
@@ -1327,27 +1238,26 @@ function shatter3D(o, gain, combo) {
   const gx = o.l * LANE_W, gy = o.air ? 2.65 : 1.32, gz = 0
   shake = min(.20, max(shake, .12))
   spawn3DRing(gx, gy, gz, 'shatter', 0xffffff, 1.15, .19)
-  spawn3DRing(gx, gy, gz, 'absorb', palCol.neon.getHex(), .85, .17)
+  spawn3DRing(gx, gy, gz, 'absorb', palCol.neon, .85, .17)
   // 14 real 3D tumbling triangular glass shards!
   for (let i = 0; i < 14; i++) {
     const s = fxSeq * 31 + i * 13, a = (i / 14) * tau + (rand(s) - .5) * .45
     const spd = 3.6 + rand(s + 1) * 6.5
-    const colHex = i % 3 === 0 ? palCol.neon.getHex() : palCol.cyan.getHex()
-    spawn3DShard(gx, gy, gz, cos(a) * spd, sin(a) * spd + 3.4, (rand(s + 2) - .3) * 6, .21 + rand(s + 3) * .36, false, colHex, .22 + rand(s + 4) * .12)
+    const color = i % 3 === 0 ? palCol.neon : palCol.cyan
+    spawn3DShard(gx, gy, gz, cos(a) * spd, sin(a) * spd + 3.4, (rand(s + 2) - .3) * 6, .21 + rand(s + 3) * .36, false, color, .22 + rand(s + 4) * .12)
   }
   for (let i = 0; i < 10; i++) {
     const s = fxSeq * 53 + i * 17, a = rand(s) * tau, spd = 5 + rand(s + 1) * 8
-    spawn3DShard(gx, gy, gz, cos(a) * spd, sin(a) * spd + 2.4, (rand(s + 2) - .3) * 7, .7 + rand(s + 3) * .8, true, i % 2 ? 0xffffff : palCol.gold.getHex(), .28 + rand(s + 4) * .22)
+    spawn3DShard(gx, gy, gz, cos(a) * spd, sin(a) * spd + 2.4, (rand(s + 2) - .3) * 7, .7 + rand(s + 3) * .8, true, i % 2 ? 0xffffff : palCol.gold, .28 + rand(s + 4) * .22)
   }
   // Released 3D core orb ("bolinha") curving into the hollow 3D wireframe chest with a 3D ribbon tail!
-  const orbGrp = new THREE.Group()
-  orbGrp.add(new THREE.Mesh(orbGeo, orbCoreMat), new THREE.Mesh(haloGeo, orbHaloMat))
+  const orbGrp = new THREE.LineSegments(orbGeo,orbCoreMat)
   orbGrp.position.set(gx, gy, gz)
   scene.add(orbGrp)
   const tailGeo = new THREE.BufferGeometry()
   tailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12 * 3), 3))
   tailGeo.setDrawRange(0, 0)
-  const tailLine = new THREE.Line(tailGeo, new THREE.LineBasicMaterial({ color: palCol.gold.getHex(), transparent: true, opacity: .9, blending: THREE.AdditiveBlending, fog: false }))
+  const tailLine = new THREE.Line(tailGeo, new THREE.LineBasicMaterial({ color: palCol.gold, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, fog: false }))
   tailLine.frustumCulled = false
   scene.add(tailLine)
 
@@ -1361,34 +1271,29 @@ function shatter3D(o, gain, combo) {
   sfxShatter(combo)
 }
 
-function crash3D(o, fatal, prevChain) {
+function crash3D(o, fatal) {
   fxSeq++
   const gx = (o.spansRoad ? pos : o.l) * LANE_W, gy = o.kind === 'wall' ? 1.4 : o.kind === 'slide' ? 2.2 : .65, gz = 0
   hitstop = fatal ? .085 : .055
   shake = fatal ? .46 : .35
-  hitGlitch = fatal ? 1 : .88
   hitTilt = stumbleDir * (fatal ? .062 : .045)
   flash = fatal ? .42 : .26
-  vignette = 1; drag = fatal ? 1 : .85; hudShake = 1
+  vignette = 1; drag = fatal ? 1 : .85
 
-  spawn3DRing(gx, gy, gz, 'shatter', palCol.neon.getHex(), fatal ? 4.4 : 3.2, fatal ? .48 : .34)
+  spawn3DRing(gx, gy, gz, 'shatter', palCol.neon, fatal ? 4.4 : 3.2, fatal ? .48 : .34)
   spawn3DRing(gx, gy, gz, 'absorb', 0xffffff, fatal ? 2.8 : 2.1, .28)
 
-  // 1. Smash the 3D obstacle into real 3D tumbling obsidian/neon vector slabs!
+  // Scatter a handful of wireframe fragments.
   const nDeb = fatal ? 18 : 13
   for (let i = 0; i < nDeb; i++) {
     const s = fxSeq * 41 + i * 19, a = (i / nDeb) * tau + (rand(s) - .5) * .5
     const spd = 4.2 + rand(s + 1) * (fatal ? 11 : 8.5)
-    const g = new THREE.Group()
-    const dark = i % 3 === 0
-    const b = new THREE.Mesh(boxUnit, new THREE.MeshBasicMaterial({ color: dark ? palCol.road.getHex() : palCol.neon.getHex(), transparent: true, opacity: 1, fog: false }))
-    const e = new THREE.LineSegments(boxEdgesGeo, new THREE.LineBasicMaterial({ color: dark ? palCol.neon.getHex() : 0xffffff, transparent: true, opacity: 1, fog: false }))
-    g.add(b, e)
+    const g = new THREE.LineSegments(boxEdgesGeo, new THREE.LineBasicMaterial({ color: i % 2 ? palCol.neon : 0xffffff, transparent: true, fog: false }))
     g.scale.set(.32 + rand(s + 2) * .62, .18 + rand(s + 3) * .42, .16 + rand(s + 4) * .28)
     g.position.set(gx + (rand(s + 5) - .5) * 1.6, gy + (rand(s + 6) - .5) * 1.1, gz)
     scene.add(g)
     debris3D.push({
-      mesh: g, b, e,
+      mesh: g,
       vx: cos(a) * spd + stumbleDir * 2.2, vy: sin(a) * spd + 4.8, vz: 2 + rand(s + 7) * 9, gAcc: 22,
       rx: (rand(s + 8) - .5) * 14, ry: (rand(s + 9) - .5) * 14, rz: (rand(s + 10) - .5) * 14,
       life: (fatal ? 1.1 : .68) + rand(s + 11) * .35, maxLife: (fatal ? 1.1 : .68) + rand(s + 11) * .35
@@ -1428,10 +1333,9 @@ function crash3D(o, fatal, prevChain) {
 
   for (let i = 0; i < (fatal ? 22 : 12); i++) {
     const s = fxSeq * 89 + i * 11, a = rand(s) * tau, spd = 5 + rand(s + 1) * 10
-    spawn3DShard(gx, gy, gz, cos(a) * spd, sin(a) * spd + 3.5, 1 + rand(s + 2) * 8, .9 + rand(s + 3) * .9, true, i % 2 ? palCol.neon.getHex() : 0xffffff, .38 + rand(s + 4) * .25)
+    spawn3DShard(gx, gy, gz, cos(a) * spd, sin(a) * spd + 3.5, 1 + rand(s + 2) * 8, .9 + rand(s + 3) * .9, true, i % 2 ? palCol.neon : 0xffffff, .38 + rand(s + 4) * .25)
   }
 
-  if (prevChain >= 5) spawnPop(runnerCoreWorld, '×0', 'bad')
   sfxCrash(fatal)
 }
 
@@ -1474,15 +1378,6 @@ function syncPuddleUniforms() {
   }
 }
 
-// ==================== FLOATING SCREEN-PROJECTED POPS (PROJECTED FROM 3D WORLD POS!) ====================
-const popsRoot = $('pops')
-const projTmp = new THREE.Vector3()
-function spawnPop() {}
-function clearPops() {
-  for (const p of pops) p.el.remove()
-  pops = []
-}
-
 // ==================== TRACK GENERATOR & GAMEPLAY ACTIONS ====================
 function loadCourse() {
   while (nextItem < route.length && route[nextItem].at <= distance + 160) {
@@ -1500,7 +1395,7 @@ function triggerAct() {
 
 function awardNearMiss() {
   if (nearCd > 0) return
-  nearCd = .36; nearMisses++; points += 50; scorePop = 1; fxSeq++
+  nearCd = .36; nearMisses++; points += 50; fxSeq++
   sfxNearMiss()
 }
 
@@ -1528,55 +1423,59 @@ function clearDynamic3D() {
   for (const o of items) scene.remove(o.mesh)
   for (const effects of [shards3D, debris3D, wires3D, orbs3D, rings3D]) effects.forEach(releaseEffect)
   items = []; shards3D = []; debris3D = []; wires3D = []; orbs3D = []; rings3D = []; ripples = []
-  clearPops()
 }
+
+// Lay out the stops at their actual distances along the route.
+const routeStops = [...districts.map(district => district.start), finish].map(metres => {
+  const stop = document.createElement('i')
+  stop.style.left = (100 * metres / finish) + '%'
+  $('course').insertBefore(stop, $('marker'))
+  return { metres, stop }
+})
+$('course').setAttribute('aria-valuemax', finish)
+const lengthKm = (finish / 1000).toLocaleString('pt-BR') + ' km'
+$('route-length').textContent = lengthKm
 
 function syncUIState() {
-  const won = mode === 'finish'
-  const menu = mode === 'menu', playing = mode === 'play', over = mode === 'over' || won, paused = mode === 'pause'
-  // Zero HUD during gameplay — 100% pure unobstructed 3D canvas!
-  $('hud-left').hidden = true
-  $('pause').hidden = true
-  $('top-right').hidden = playing
-  $('combo-wrap').style.display = 'none'
-  $('act-banner').style.opacity = '0'
-  $('track-footer').style.display = 'none'
-  $('menu-head').style.display = menu ? 'flex' : 'none'
-  $('controls-hint').style.display = menu ? 'block' : 'none'
-  $('state-panel').style.display = (paused || over) ? 'flex' : 'none'
-  $('overlay').classList.toggle('dim', paused || over)
-  $('go').hidden = playing
-  $('go').textContent = menu ? 'Correr' : paused ? 'Continuar' : 'De novo'
-  $('route-status').textContent = districtAt(distance).name.toUpperCase() + '  ·  ' +
-    (won ? '3,2 KM' : Math.ceil(finish - distance) + ' M ATÉ O FAROL')
-  if (paused) {
-    $('state-title').textContent = 'PAUSA'
-    $('new-best').style.display = 'none'
-    $('state-pts').textContent = score() + ' PTS'
-    $('state-best').textContent = '✦ RECORDE ' + max(best, score()) + ' ✦'
-    $('rank-badge').style.display = 'none'
-    $('stats-strip').style.display = 'none'
-  } else if (over) {
-    $('state-title').textContent = won ? 'CHEGADA!' : 'FIM DE JOGO'
-    $('new-best').style.display = isNewBest ? 'block' : 'none'
-    $('state-pts').textContent = score() + ' PTS'
-    $('state-best').textContent = 'RECORDE ' + max(best, score())
-    const rkVal = score() + gems * 40 + maxChain * 35 + nearMisses * 90
-    const rank = rkVal >= 6500 ? 'S+' : rkVal >= 4000 ? 'S' : rkVal >= 2200 ? 'A' : rkVal >= 1000 ? 'B' : 'C'
-    $('rank-val').textContent = rank
-    $('rank-badge').style.display = 'flex'
-    $('st-dist').textContent = distance >= 1000 ? (distance / 1000).toFixed(2).replace('.', ',') + ' km' : floor(distance) + ' m'
-    $('st-gems').textContent = String(gems)
-    $('st-chain').textContent = String(maxChain)
-    $('st-near').textContent = String(nearMisses)
-    $('stats-strip').style.display = 'grid'
-  }
-  updateLivesDOM()
-}
+  const menu = mode === 'menu', playing = mode === 'play'
+  const paused = mode === 'pause', won = mode === 'finish'
+  $('overlay').hidden = $('top-right').hidden = playing
+  if (playing) return
 
-function updateLivesDOM() {
-  const bars = $('lives-bar').children
-  for (let i = 0; i < 3; i++) bars[i].classList.toggle('lost', i >= 3 - hits)
+  $('overlay').classList.toggle('dim', !menu)
+  $('menu-head').hidden = $('controls-hint').hidden = !menu
+  $('state-panel').hidden = menu
+  $('go-label').textContent = menu ? 'Correr' : paused ? 'Continuar' : 'De novo'
+  if (menu) return
+
+  const remaining = Math.ceil(finish - distance)
+  $('state-title').textContent = paused ? 'Pausa' : won ? 'Chegada!' : 'Fim de jogo'
+  $('district').textContent = districtAt(distance).name
+  $('remaining').textContent = won ? lengthKm : remaining.toLocaleString('pt-BR') + ' m até o farol'
+  $('course').style.setProperty('--position', 100 * distance / finish + '%')
+  $('course').setAttribute('aria-valuenow', floor(distance))
+  for (const { metres, stop } of routeStops) stop.classList.toggle('passed', distance >= metres)
+
+  $('state-pts').textContent = score().toLocaleString('pt-BR')
+  $('state-best').textContent = 'Recorde ' + best.toLocaleString('pt-BR')
+  $('state-best').hidden = !best || (!paused && isNewBest)
+  $('new-best').hidden = paused || !isNewBest
+  $('rank-badge').hidden = $('stats-strip').hidden = paused
+  $('hud-left').hidden = !paused
+  if (paused) {
+    const lives = $('lives-bar')
+    lives.setAttribute('aria-label', (3 - hits) + ' de 3 vidas')
+    for (let i = 0; i < lives.children.length; i++) lives.children[i].classList.toggle('lost', i >= 3 - hits)
+    return
+  }
+
+  const rkVal = score() + gems * 40 + maxChain * 35 + nearMisses * 90
+  const rank = rkVal >= 6500 ? 'S+' : rkVal >= 4000 ? 'S' : rkVal >= 2200 ? 'A' : rkVal >= 1000 ? 'B' : 'C'
+  $('rank-val').textContent = rank
+  $('st-dist').textContent = distance >= 1000 ? (distance / 1000).toFixed(2).replace('.', ',') + ' km' : floor(distance) + ' m'
+  $('st-gems').textContent = String(gems)
+  $('st-chain').textContent = String(maxChain)
+  $('st-near').textContent = String(nearMisses)
 }
 
 function syncPalette(dt = 0) {
@@ -1588,13 +1487,23 @@ function syncPalette(dt = 0) {
   }
   scene.background.copy(palCol.skyTop)
   scene.fog.color.copy(palCol.fog)
-  orbCoreMat.color.copy(palCol.gold).multiplyScalar(1.14); orbHaloMat.color.copy(palCol.neon)
-  causticMat.color.copy(palCol.cyan).multiplyScalar(.88); tetherMat.color.copy(palCol.gold).multiplyScalar(.88)
-  tarotRingGoldMat.color.copy(palCol.gold).multiplyScalar(.92); tarotRingCyanMat.color.copy(palCol.cyan).multiplyScalar(.88)
-  constLineMat.color.copy(palCol.gold); constStarMat.color.copy(palCol.gold).multiplyScalar(1.05); pipCyanMat.color.copy(palCol.cyan).multiplyScalar(1.02)
+  constLineMat.color.copy(palCol.gold)
+  constStarMat.color.copy(palCol.gold).multiplyScalar(1.05)
+  outerRingMat.color.copy(palCol.gold)
+  orbitRingMat.color.copy(palCol.cyan)
+  pipMat.color.copy(palCol.cyan)
   moonRayMat.color.copy(palCol.gold)
-  birdBodyMat.color.copy(palCol.road).lerp(palCol.skyTop, .45)
-  birdEdgeMat.color.copy(palCol.gold).lerp(new THREE.Color(1, 1, 1), .30).multiplyScalar(1.02)
+  birdEdgeMat.color.copy(palCol.gold)
+  waveMat.color.copy(palCol.neon)
+  orbCoreMat.color.copy(palCol.gold).multiplyScalar(1.25)
+  guideMat.color.copy(palCol.cyan)
+  const colors = crystalEdgesGeo.attributes.color
+  for (let i = 0; i < colors.count; i++) {
+    const y = crystalEdgesGeo.attributes.position.getY(i)
+    const color = y > 0 ? palCol.cyan : y < 0 ? palCol.neon : palCol.gold
+    colors.setXYZ(i,color.r,color.g,color.b)
+  }
+  colors.needsUpdate = true
   const rootS = document.documentElement.style
   rootS.setProperty('--neon', rgbCSS(pal.neon))
   rootS.setProperty('--cyan', rgbCSS(pal.cyan))
@@ -1625,10 +1534,9 @@ function go() {
   if (fresh) {
     clearDynamic3D()
     time = distance = run = lane = pos = jump = slide = hits = chain = gems = points = grace = flash = phase = prevPhase = nextItem = 0
-    shake = absorb = scorePop = fxSeq = hitstop = hitGlitch = hitTilt = drag = vignette = hudShake = overTime = splashCd = 0
+    shake = absorb = fxSeq = hitstop = hitTilt = drag = vignette = overTime = splashCd = 0
     bank = land = stumble = jumpBuf = overdrive = portalPulse = lastPortal = camRoll = horizonWave = nearCd = nearMisses = maxChain = 0
-    prevBeatVal = beatWaveCd = hbCd = slowmo = camYOff = lookYOff = 0
-    beatWaves = []
+    hbCd = slowmo = camYOff = lookYOff = 0
     lastCutTime = -9; fastFall = isNewBest = false; stumbleDir = jumpSide = slideSide = 1
     camBlend = 0; audio.currentTime = 0; syncPalette(0); loadCourse()
   }
@@ -1640,12 +1548,9 @@ function go() {
 function stepFx3D(dt) {
   shake = max(0, shake - dt)
   absorb = max(0, absorb - dt * 3.5)
-  scorePop = max(0, scorePop - dt * 4.5)
-  hitGlitch = max(0, hitGlitch - dt * 2.4)
   hitTilt *= max(0, 1 - dt * 11)
   if (mode !== 'play') camRoll *= max(0, 1 - dt * 6)
   vignette = max(0, vignette - dt * 2.1)
-  hudShake = max(0, hudShake - dt * 3.6)
   drag = max(0, drag - dt * 2.0)
 
   for (let i = shards3D.length - 1; i >= 0; i--) {
@@ -1656,8 +1561,7 @@ function stepFx3D(dt) {
     s.vy -= s.g * dt
     s.mesh.rotation.x += s.rx * dt; s.mesh.rotation.y += s.ry * dt; s.mesh.rotation.z += s.rz * dt
     const a = clamp(s.life / s.maxLife)
-    if (s.isSpark) s.mesh.material.opacity = a
-    else { s.mesh.children[0].material.opacity = a * .65; s.mesh.children[1].material.opacity = a }
+    s.mesh.material.opacity = a
   }
   for (let i = debris3D.length - 1; i >= 0; i--) {
     const d = debris3D[i]
@@ -1667,7 +1571,7 @@ function stepFx3D(dt) {
     d.vy -= d.gAcc * dt
     d.mesh.rotation.x += d.rx * dt; d.mesh.rotation.y += d.ry * dt; d.mesh.rotation.z += d.rz * dt
     const a = clamp(d.life / d.maxLife)
-    d.b.material.opacity = a; d.e.material.opacity = a
+    d.mesh.material.opacity = a
   }
   for (let i = wires3D.length - 1; i >= 0; i--) {
     const w0 = wires3D[i]
@@ -1705,21 +1609,14 @@ function stepFx3D(dt) {
     o.tail.geometry.setDrawRange(0, o.pts.length)
     if (o.t >= 1) {
       releaseEffect(o); orbs3D.splice(i, 1)
-      absorb = 1; scorePop = 1
+      absorb = 1
       sfxAbsorb(o.combo)
     }
-  }
-  for (let i = pops.length - 1; i >= 0; i--) {
-    const p = pops[i]
-    p.t += dt / p.dur
-    if (p.t >= 1) { p.el.remove(); pops.splice(i, 1); continue }
-    p.pos.y += dt * 1.6
   }
 }
 
 function step(dt) {
   anim += dt
-  pulse = max(pulse - dt * 6, audio.paused ? 0 : (beatData[floor(audio.currentTime / .03)] || 0) / 10)
   syncPalette(dt)
   horizonWave = max(0, horizonWave - dt * .95)
 
@@ -1764,23 +1661,6 @@ function step(dt) {
   const curPortal = districts.findLastIndex(d => distance >= d.start + 10) + 1
   if (curPortal > lastPortal) { lastPortal = curPortal; portalPulse = 1; sfxPortal() }
   portalPulse = max(0, portalPulse - dt * 3.4)
-
-  // Kick-drum 3D Energy Beat Shockwaves racing forward down the curved/hilly highway!
-  const rawBeat = audio.paused ? 0 : (beatData[floor(audio.currentTime / .03)] || 0)
-  beatWaveCd -= simDt
-  const kickHit = (!audio.paused && rawBeat >= 8 && prevBeatVal < 8 && beatWaveCd <= 0) || (beatWaveCd <= (audio.paused ? -.40 : -.85))
-  prevBeatVal = rawBeat
-  if (kickHit) {
-    beatWaveCd = .26
-    if (beatWaves.length >= MAX_WAVES) beatWaves.shift()
-    beatWaves.push({ z: 0, amp: 1, hue: (curPortal + beatWaves.length) % 2 })
-  }
-  for (let i = beatWaves.length - 1; i >= 0; i--) {
-    const bw = beatWaves[i]
-    bw.z += simDt * 98
-    bw.amp = max(0, 1 - bw.z / 135)
-    if (bw.z >= 135) beatWaves.splice(i, 1)
-  }
 
   // Diegetic Critical-Health subtle rhythmic heartbeat when on final life (zero HUD!)
   if (hits === 2) {
@@ -1839,7 +1719,7 @@ function step(dt) {
       for (let i = 0; i < cnt; i++) {
         fxSeq++
         const a = rand(fxSeq * 13) * tau, spdS = 1.8 + rand(fxSeq * 17) * (big ? 4.2 : 2.6)
-        spawn3DShard(pos * LANE_W + (rand(fxSeq * 19) - .5) * .5, .15, 0, cos(a) * spdS, 2.2 + rand(fxSeq * 23) * (big ? 3.5 : 2.2), 1.5 + rand(fxSeq * 29) * 3, .45 + rand(fxSeq * 31) * .4, true, i % 2 ? palCol.cyan.getHex() : 0xffffff, .30)
+        spawn3DShard(pos * LANE_W + (rand(fxSeq * 19) - .5) * .5, .15, 0, cos(a) * spdS, 2.2 + rand(fxSeq * 23) * (big ? 3.5 : 2.2), 1.5 + rand(fxSeq * 29) * 3, .45 + rand(fxSeq * 31) * .4, true, i % 2 ? palCol.cyan : 0xffffff, .30)
       }
     }
   }
@@ -1876,11 +1756,9 @@ function step(dt) {
       if (clearedJump || clearedSlide) {
         awardNearMiss()
       } else if (!grace) {
-        const prevChain = chain
         hits++; chain = 0; grace = 1.45; stumble = 1; stumbleDir = hits % 2 ? 1 : -1
-        updateLivesDOM()
         const fatal = hits === 3
-        crash3D(o, fatal, prevChain)
+        crash3D(o, fatal)
         items.splice(i, 1)
         if (fatal) { overTime = 0; change('over'); break }
         continue
@@ -1892,21 +1770,55 @@ function step(dt) {
 }
 
 // ==================== 3D SCENE UPDATE & RENDER ====================
+// Sample once per rendered frame, independently of slow motion, impact
+// freezes and simulation substeps. A seek or loop snaps back to the music.
+function syncRhythm() {
+  const preview = mode === 'menu'
+  const playing = mode === 'play' && !audio.paused
+  const active = pulseEnabled() && (playing || preview)
+  const clock = preview ? .30 + anim % 6.4 : audio.currentTime
+  const last = active ? kicks.findLastIndex(kick => kick.at <= clock) : -1
+  pulse = 0
+  let glow = 0
+  if (active) {
+    // Color rises into the kick. The light on the neon trails it slightly.
+    const next = kicks[last + 1]
+    const kick = next && next.at - clock < .055 ? next : kicks[last]
+    if (kick) {
+      const age = clock - kick.at
+      const strength = (.55 + (kick.level - 7) * .15) * (preview ? .32 : 1)
+      pulse = strength * smooth(clamp(1 + age / .055)) * smooth(clamp(1 - age / .29))
+      glow = strength * smooth(clamp((age + .035) / .064)) * smooth(clamp(1 - (age - .029) / .31))
+    }
+  }
+  uPulse.value = pulse
+  uBloomPulse.value = glow
+
+  // Use the same time reference for the three travelling road lines.
+  for (let i = 0; i < MAX_WAVES; i++) {
+    const kick = kicks[last - i]
+    const z = playing && kick ? (clock - kick.at) * 98 : Infinity
+    if (z < 135) uBeatWaves.value[i].set(z, 1 - z / 135, (last - i) % 2)
+    else uBeatWaves.value[i].set(-999, 0, 0)
+  }
+  if (preview) {
+    $('overlay').style.setProperty('--beat-color', (1 + pulse * 1.8).toFixed(3))
+    $('overlay').style.setProperty('--beat-glow', (glow * 13).toFixed(2) + 'px')
+  }
+}
+
 function sync3DWorld() {
-  uTime.value = anim; uDist.value = distance; uPulse.value = pulse
+  syncRhythm()
+  uTime.value = anim; uDist.value = distance
   const [bend, hill] = roadAt(distance)
   uBend.value = bend; uHill.value = hill; uOverdrive.value = overdrive
   city.update(distance)
   syncPuddleUniforms()
-  for (let i = 0; i < MAX_WAVES; i++) {
-    const bw = beatWaves[i]
-    if (bw) uBeatWaves.value[i].set(bw.z, bw.amp, bw.hue)
-    else uBeatWaves.value[i].set(-999, 0, 0)
-  }
 
   // Animate 3D Moon, Tarot Orbital Rings, Celestial Rays, Origami Birds Flock, Meteors & Horizon Wave
-  moonGroup.position.set(curveX(110) * .8, 32 + pulse * .6 + curveY(115) * .35, -235)
-  moonMesh.scale.setScalar(1 + pulse * .035)
+  moonGroup.position.set(curveX(110) * .8, 44 + pulse * .6 + curveY(115) * .35, -235)
+  moonMesh.scale.setScalar(1 + pulse * .022)
+  moonMesh.rotation.y = anim*.085
   moonRays.rotation.z = -anim * .055
   moonRays.scale.setScalar(1 + pulse * .05)
   moonRayMat.opacity = .04 + pulse * .025
@@ -1920,7 +1832,7 @@ function sync3DWorld() {
   if (horizonWave > 0) {
     waveTorus.visible = true
     waveTorus.scale.setScalar(1 + (1 - horizonWave) * 3.4)
-    waveMat.opacity = horizonWave * .85
+    waveMat.opacity = horizonWave * .46
   } else {
     waveTorus.visible = false
   }
@@ -1956,11 +1868,10 @@ function sync3DWorld() {
     emberDummy.scale.setScalar(max(.001, es))
     emberDummy.updateMatrix()
     emberMesh.setMatrixAt(i, emberDummy.matrix)
-    emberColTmp.copy(i % 3 === 0 ? palCol.gold : i % 2 === 0 ? palCol.cyan : palCol.neon).multiplyScalar(.92)
-    emberMesh.setColorAt(i, emberColTmp)
+    emberMesh.setColorAt(i, i % 3 === 0 ? palCol.gold : i % 2 === 0 ? palCol.cyan : palCol.neon)
   }
   emberMesh.instanceMatrix.needsUpdate = true
-  if (emberMesh.instanceColor) emberMesh.instanceColor.needsUpdate = true
+  emberMesh.instanceColor.needsUpdate = true
 
   // Update 78 3D Speed Streaks + Peripheral High-Speed / Overdrive 3D Warp Tunnel!
   const paceNorm = mode === 'play' ? clamp((speed() - 27.5) / 25) : 0
@@ -1991,7 +1902,7 @@ function sync3DWorld() {
     }
   }
   streakGeo.attributes.position.needsUpdate = true
-  if (overdrive > .18) streakMat.color.setHSL(((anim * .52) % 1), .82, .62)
+  if (overdrive > .18) streakMat.color.setHSL((anim * .52) % 1, .82, .62)
   else streakMat.color.copy(palCol.cyan)
   streakMat.opacity = mode === 'play' ? min(.19, .028 + speedAmp * .07) : 0
 
@@ -2001,12 +1912,12 @@ function sync3DWorld() {
     const cy = curveY(max(0, o.z))
     o.mesh.position.set(cx, cy, -o.z)
     if (o.kind === 'gem') {
-      const { prism, orb, halo } = o.mesh.userData
+      const { prism, orb } = o.mesh.userData
       prism.position.y = (o.air ? 2.65 : 1.32) + sin(anim * 4.3 + o.spin) * .12
       prism.rotation.y = anim * 2.55 + o.spin
       prism.rotation.z = sin(anim * 1.8 + o.spin) * .08
       const ps = 1 + pulse * .14
-      orb.scale.setScalar(ps); halo.scale.setScalar(ps * 1.15)
+      orb.scale.setScalar(ps)
     }
   }
 
@@ -2037,16 +1948,12 @@ function sync3DWorld() {
 
   const paceF = mode === 'play' ? clamp((speed() - 27.5) / 25) : 0
   const baseFov = aspect < .82 ? 68 : 60
-  const targetFov = baseFov + (mode === 'play' ? paceF * 5.5 + pulse * 1.2 + overdrive * 3.2 + shake * 4.2 : 0)
+  const targetFov = baseFov + (mode === 'play' ? paceF * 5.5 + pulse * .55 + overdrive * 3.2 + shake * 4.2 : 0)
   if (abs(camera.fov - targetFov) > .05) { camera.fov = targetFov; camera.updateProjectionMatrix() }
 }
 
 function syncHUD() {
   // Pure HUD-less gameplay: keep only organic lens effects (vignette/flash/portal glow) and menu/pause/over screens
-  $('combo-wrap').style.display = 'none'
-  $('act-banner').style.opacity = '0'
-  $('corners').style.opacity = '0'
-
   const vig = $('vignette')
   if (vignette > .01) {
     vig.style.opacity = (vignette * .32).toFixed(3)
@@ -2096,13 +2003,26 @@ function move(key) {
 }
 function pause() { if (mode === 'play') change('pause'); else if (mode === 'pause') go() }
 function resize() {
-  w = innerWidth; h = innerHeight; small = w < h * .93
+  w = innerWidth; h = innerHeight
   camera.aspect = w / max(1, h); camera.updateProjectionMatrix()
   renderer.setPixelRatio(min(2, devicePixelRatio || 1))
   renderer.setSize(w, h, false)
   resizePostTargets()
-  $('controls-hint').textContent = small ? 'DESLIZE PARA MOVER, PULAR OU ABAIXAR' : '← → MOVER   ↑ PULAR   ↓ DESLIZAR'
 }
+
+const pulseButton = $('pulse-toggle')
+function syncPulseButton() {
+  const enabled = pulseEnabled()
+  pulseButton.ariaPressed = String(enabled)
+  pulseButton.title = enabled ? 'Desativar pulso visual (B)' : 'Ativar pulso visual (B)'
+}
+pulseButton.onclick = () => {
+  pulsePreference = pulseEnabled() ? 'off' : 'on'
+  try { localStorage.setItem('pulsoVisual', pulsePreference) } catch {}
+  syncPulseButton()
+}
+reducedMotion.addEventListener('change', syncPulseButton)
+syncPulseButton()
 
 $('go').onclick = go
 $('pause').onclick = pause
@@ -2110,12 +2030,23 @@ $('sound').onclick = () => {
   muted = audio.muted = !muted; ensureAudio()
   $('sound').classList.toggle('muted', muted)
   $('sound').ariaPressed = String(!muted)
-  canvas.focus()
+  $('sound').title = muted ? 'Ativar som (M)' : 'Desativar som (M)'
 }
-$('full').onclick = () => {
-  if (document.fullscreenElement) document.exitFullscreen()
-  else document.documentElement.requestFullscreen?.()
-  canvas.focus()
+const fullscreenButton = $('full')
+fullscreenButton.hidden = !document.fullscreenEnabled
+document.addEventListener('fullscreenchange', () => {
+  const active = !!document.fullscreenElement
+  fullscreenButton.ariaPressed = String(active)
+  fullscreenButton.title = active ? 'Sair da tela cheia (F)' : 'Tela cheia (F)'
+})
+fullscreenButton.onclick = async () => {
+  if (!document.fullscreenEnabled) return
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    fullscreenButton.title = 'Tela cheia indisponível'
+  }
 }
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return
@@ -2123,6 +2054,7 @@ addEventListener('keydown', e => {
   if ((key === ' ' || key === 'enter') && e.target.tagName === 'BUTTON') return
   if (e.repeat) return
   ensureAudio()
+  if (key === 'b') pulseButton.click()
   if (key === 'm') $('sound').click()
   if (key === 'f') $('full').click()
   if (key === 'p' || key === 'escape') pause()
@@ -2145,6 +2077,7 @@ window.render_game_to_text = () => JSON.stringify({
   district: districtAt(distance).name, phase, time, grace,
   axes: 'l = -1 left, 0 middle, 1 right. z = metres ahead. span = all lanes.',
   gems, chain, maxChain, nearMisses, overdrive, muted,
+  rhythm: { enabled: pulseEnabled(), color: uPulse.value, glow: uBloomPulse.value },
   player: { lane, pos, jump, slide },
   fx: { shards: shards3D.length, debris: debris3D.length, wires: wires3D.length, orbs: orbs3D.length, rings: rings3D.length, ripples: ripples.length },
   items: items.map(o => ({ l: o.l, kind: o.kind, z: o.z, air: o.air, model: o.model, span: o.spansRoad }))
@@ -2156,6 +2089,7 @@ window.advanceTime = ms => {
 }
 
 resize(); syncUIState(); buildRunner3D()
+$('go').disabled = false
 let last = performance.now()
 function frame(now) { window.advanceTime(min(80, now - last)); last = now; requestAnimationFrame(frame) }
 requestAnimationFrame(frame)
