@@ -1,7 +1,7 @@
 // Screen-space line coverage for the curved world. Derivatives keep strokes
 // steady as the runner moves, even when the geometry tilts away from the camera.
 export const wire = `
-  uniform float uDpr, uLineGain;
+  uniform float uDpr;
   uniform vec3 uFog, uRoad, uSkyMid, uCyan, uNeon, uGold;
 
   float stroke(float value, float width) {

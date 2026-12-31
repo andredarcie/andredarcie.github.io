@@ -100,7 +100,7 @@ function wireMaterial(uniforms, obstacle = false) {
           float fade = 1. - smoothstep(36.,122.,metres);
         #else
           float width = .95 + .23 * detail;
-          float value = .55 + .48 * weight;
+          float value = .55 + .48 * weight + .08 * uPulse * detail;
           float fade = exp(-.006*metres);
         #endif
         float coverage = 1. - smoothstep(width*uDpr-.58,width*uDpr+.58,px);
@@ -112,11 +112,6 @@ function wireMaterial(uniforms, obstacle = false) {
         }
         if (metres > 190.) discard;
         vec3 base = uRoad*.64 + pigment*(.03 + .07*weight);
-        #ifdef OBSTACLE
-          value *= mix(1.,uLineGain,.42);
-        #else
-          value *= uLineGain;
-        #endif
         vec3 lines = mix(base,pigment*value,coverage*fade);
         gl_FragColor = vec4(haze(lines,metres),1.);
       }`
@@ -159,7 +154,7 @@ function water(uniforms) {
         if(world.y>2520. && world.y<3000. && world.x>12.) {
           lines += mix(uCyan,vec3(1.),.58)*foam*(1.-smoothstep(0.,6.,surf));
         }
-        lines *= (1.-smoothstep(12.,105.,distanceToEye))*uLineGain;
+        lines *= (1.-smoothstep(12.,105.,distanceToEye))*(1.+.09*uPulse);
         gl_FragColor = vec4(haze(sea*.70 + lines,distanceToEye),1.);
       }`
   })
@@ -551,7 +546,7 @@ function lighthouse(b) {
 }
 
 // The lighthouse projects a rotating fan of fine rays.
-function beacon(uLineGain) {
+function beacon() {
   const points = []
   for (let i = 0; i < 8; i++) {
     const a = (i * PI) / 4
@@ -560,7 +555,6 @@ function beacon(uLineGain) {
   const shape = new THREE.BufferGeometry()
   shape.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
   const material = new THREE.ShaderMaterial({
-    uniforms: { uLineGain },
     transparent: true,
     depthWrite: false,
     vertexShader: `
@@ -571,8 +565,7 @@ function beacon(uLineGain) {
       }`,
     fragmentShader: `
       varying float fade;
-      uniform float uLineGain;
-      void main(){ gl_FragColor = vec4(vec3(1.,.88,.55)*uLineGain,.66*fade*fade); }`
+      void main(){ gl_FragColor = vec4(1.,.88,.55,.66*fade*fade); }`
   })
   return new THREE.LineSegments(shape, material)
 }
@@ -825,7 +818,7 @@ function buildBlock(origin, material, sea) {
 export function createCity(scene, uniforms) {
   const material = wireMaterial(uniforms),
     sea = water(uniforms)
-  const light = beacon(uniforms.uLineGain)
+  const light = beacon()
   scene.add(light)
   const active = new Map()
   function update(distance) {
