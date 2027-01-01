@@ -1,0 +1,99 @@
+{
+  "titulo": "Uma vaga. Duas confirmações?",
+  "tema": "Introdução à arquitetura",
+  "serie": "Design de sistemas",
+  "numero": "02",
+  "voz": {
+    "motor": "omnivoice",
+    "perfil": "Minha voz",
+    "speed": 1.5
+  },
+  "musica": "audio/musica.wav",
+  "musicaVolume": 0.125,
+  "falas": [
+    {
+      "id": "gancho",
+      "texto": "Só sobrou uma vaga no curso. Como é que duas pessoas receberam a confirmação?",
+      "cortes": [
+        6,
+        11
+      ],
+      "pausa": 0.34,
+      "seed": 62
+    },
+    {
+      "id": "telas",
+      "texto": "A Ana abriu a página. O Bruno também. Os dois viram a última vaga e clicaram ao mesmo tempo.",
+      "cortes": [
+        5,
+        8,
+        14
+      ],
+      "pausa": 0.3,
+      "seed": 62
+    },
+    {
+      "id": "pedido",
+      "texto": "Agora imagina que você pediu pra inteligência artificial criar um botão de matrícula. Ela fez. E o botão funciona.",
+      "cortes": [
+        3,
+        8,
+        13,
+        15
+      ],
+      "pausa": 0.32,
+      "seed": 62
+    },
+    {
+      "id": "pergunta",
+      "texto": "Mas ainda falta uma pergunta. O que nunca pode acontecer nesse sistema?",
+      "cortes": [
+        5
+      ],
+      "pausa": 0.56,
+      "seed": 46
+    },
+    {
+      "id": "regra",
+      "texto": "Se a turma tem dez vagas, a escola pode confirmar, no máximo, dez matrículas. Mesmo que todo mundo clique junto.",
+      "cortes": [
+        6,
+        10,
+        14
+      ],
+      "pausa": 0.42,
+      "seed": 62
+    },
+    {
+      "id": "teste",
+      "texto": "Se a Ana conseguiu a última vaga, o Bruno recebe um aviso de turma lotada. Ele pode entrar na lista de espera.",
+      "cortes": [
+        7,
+        15
+      ],
+      "pausa": 0.36,
+      "seed": 46
+    },
+    {
+      "id": "pratica",
+      "texto": "Agora pense no seu projeto. Antes de escrever o código, responda. O que nunca pode acontecer?",
+      "cortes": [
+        5,
+        11
+      ],
+      "pausa": 0.5,
+      "seed": 62
+    },
+    {
+      "id": "proximo",
+      "texto": "Isso já é pensar em arquitetura. No próximo vídeo, como garantir essa regra quando os dois clicam juntos?",
+      "cortes": [
+        6,
+        9,
+        13
+      ],
+      "pausa": 0.8,
+      "seed": 62
+    }
+  ]
+}

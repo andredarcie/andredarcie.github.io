@@ -1,0 +1,5 @@
+episodios/*/audio/
+episodios/*/saida/
+episodios/*/revisao-audio.*
+episodios/*/previas/
+.transcricoes/

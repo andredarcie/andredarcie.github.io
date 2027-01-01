@@ -1,0 +1,82 @@
+{
+  "titulo": "Um clique, dois pedidos?",
+  "tema": "Idempotência",
+  "serie": "Design de sistemas",
+  "numero": "01",
+  "voz": { "motor": "omnivoice", "perfil": "Minha voz", "speed": 1.5 },
+  "musica": "audio/musica.wav",
+  "musicaVolume": 0.15,
+  "falas": [
+    {
+      "id": "clique",
+      "cortes": [6],
+      "texto": "Você clicou uma vez em comprar. Como é que apareceram dois pedidos?",
+      "pausa": 0.30
+    },
+    {
+      "id": "reenvio",
+      "cortes": [3,8],
+      "texto": "A resposta demora. O aplicativo repete a requisição, que chega em outra instância do serviço.",
+      "seed": 62,
+      "pausa": 0.19
+    },
+    {
+      "id": "consulta",
+      "cortes": [7],
+      "texto": "As duas instâncias fazem a mesma consulta. Esse pedido já existe no banco?",
+      "seed": 62,
+      "pausa": 0.16
+    },
+    {
+      "id": "corrida",
+      "cortes": [5,9,15],
+      "texto": "Só que as duas consultam antes da primeira gravação. As duas recebem a mesma resposta. Ainda não.",
+      "pausa": 0.19
+    },
+    {
+      "id": "duplicado",
+      "cortes": [6],
+      "texto": "Aí cada uma cria um pedido. A consulta não reserva nada.",
+      "seed": 62,
+      "pausa": 0.32
+    },
+    {
+      "id": "chave",
+      "cortes": [2,9,14],
+      "texto": "Como resolver? O aplicativo gera uma chave por compra e manda a mesma chave em todas as tentativas.",
+      "pausa": 0.20
+    },
+    {
+      "id": "indice",
+      "cortes": [7,11],
+      "texto": "No banco, você cria um índice único que combina o cliente e a chave da compra.",
+      "pausa": 0.18
+    },
+    {
+      "id": "espera",
+      "cortes": [6,10,15],
+      "texto": "Agora o banco verifica a chave na hora de inserir. Se as duas tentam juntas, uma espera.",
+      "pausa": 0.24
+    },
+    {
+      "id": "conflito",
+      "cortes": [4,9],
+      "texto": "Se a primeira confirma, a segunda encontra um conflito e não cria outro pedido.",
+      "pausa": 0.16
+    },
+    {
+      "id": "retorno",
+      "cortes": [5,11],
+      "texto": "Se os dados são iguais, o serviço devolve o pedido original. Se mudaram, ele rejeita a tentativa.",
+      "pausa": 0.28
+    },
+    {
+      "id": "fim",
+      "ajustes": [{ "centro": 1.833, "raio": 0.049, "db": -3.5 }],
+      "cortes": [5,8],
+      "texto": "O nome disso é idempotência. Repetir a operação sem repetir o efeito.",
+      "seed": 46,
+      "pausa": 0.83
+    }
+  ]
+}

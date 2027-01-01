@@ -1,0 +1,20 @@
+{
+  "name": "estudio-andre-darcie",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "voz": "node ferramentas/voz.mjs",
+    "montar": "node ferramentas/montar.mjs",
+    "filmar": "node ferramentas/filmar.mjs",
+    "revisar": "node ferramentas/revisar-entrega.mjs",
+    "novo": "node ferramentas/novo.mjs"
+  },
+  "dependencies": {
+    "@expo-google-fonts/geist": "0.4.2",
+    "@expo-google-fonts/ibm-plex-mono": "0.4.2",
+    "@napi-rs/canvas": "1.2.1"
+  }
+}

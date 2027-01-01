@@ -1,0 +1,262 @@
+{
+  "titulo": "Um clique, dois pedidos?",
+  "tema": "Idempotência",
+  "serie": "Design de sistemas",
+  "numero": "01",
+  "voz": {
+    "motor": "omnivoice",
+    "perfil": "Minha voz",
+    "speed": 1.5
+  },
+  "musica": "audio/musica.wav",
+  "musicaVolume": 0.1,
+  "falas": [
+    {
+      "id": "clique",
+      "cortes": [
+        6
+      ],
+      "texto": "Você clicou uma vez em comprar. Como é que apareceram dois pedidos?",
+      "pausa": 0.42
+    },
+    {
+      "id": "objetivo",
+      "texto": "Imagina que você está comprando um livro. A loja precisa distinguir duas situações. Você quer outro exemplar ou só está tentando concluir a mesma compra?",
+      "seed": 62,
+      "pausa": 0.42,
+      "cortes": [
+        7,
+        13,
+        17
+      ]
+    },
+    {
+      "id": "reenvio",
+      "cortes": [
+        3,
+        8
+      ],
+      "texto": "A resposta demora. O aplicativo repete a requisição, que chega em outra instância do serviço.",
+      "seed": 62,
+      "pausa": 0.42
+    },
+    {
+      "id": "incerteza",
+      "texto": "Quando a resposta não chega, o aplicativo só sabe que ficou sem resposta. O servidor pode até ter gravado o pedido antes de a conexão cair.",
+      "seed": 62,
+      "pausa": 0.42,
+      "cortes": [
+        5,
+        13,
+        21
+      ]
+    },
+    {
+      "id": "memoria",
+      "texto": "E se eu colocar uma trava no código? Uma trava na memória da primeira instância não impede a segunda de trabalhar. Cada uma tem a sua própria memória.",
+      "seed": 62,
+      "pausa": 0.42,
+      "cortes": [
+        8,
+        15,
+        21
+      ]
+    },
+    {
+      "id": "consulta",
+      "cortes": [
+        7
+      ],
+      "texto": "As duas instâncias fazem a mesma consulta. Esse pedido já existe no banco?",
+      "seed": 62,
+      "pausa": 0.42
+    },
+    {
+      "id": "corrida",
+      "cortes": [
+        5,
+        9,
+        15
+      ],
+      "texto": "Só que as duas consultam antes da primeira gravação. As duas recebem a mesma resposta. Ainda não.",
+      "pausa": 0.42
+    },
+    {
+      "id": "passos",
+      "texto": "Olha a ordem dos eventos. A primeira consulta e não acha nada. Antes que ela consiga gravar, a segunda também consulta. Até aqui, as duas leituras estão corretas.",
+      "seed": 62,
+      "pausa": 0.42,
+      "cortes": [
+        5,
+        12,
+        17,
+        21
+      ]
+    },
+    {
+      "id": "duplicado",
+      "cortes": [
+        6
+      ],
+      "texto": "Aí cada uma cria um pedido. A consulta não reserva nada.",
+      "seed": 62,
+      "pausa": 0.42
+    },
+    {
+      "id": "janela",
+      "texto": "Isso é uma condição de corrida. O resultado depende da ordem em que as operações acontecem. Diminuir o intervalo entre consultar e gravar ainda deixa essa possibilidade aberta.",
+      "seed": 62,
+      "pausa": 0.42,
+      "cortes": [
+        6,
+        11,
+        16,
+        23
+      ]
+    },
+    {
+      "id": "chave",
+      "cortes": [
+        2,
+        9,
+        14
+      ],
+      "texto": "Como resolver? O aplicativo gera uma chave por compra e manda a mesma chave em todas as tentativas.",
+      "pausa": 0.42
+    },
+    {
+      "id": "exemplar",
+      "texto": "Se você decidir comprar outro exemplar do mesmo livro, o aplicativo gera uma chave nova. O produto é igual, mas agora você quer fazer outra compra.",
+      "seed": 62,
+      "pausa": 0.42,
+      "cortes": [
+        9,
+        15,
+        19
+      ]
+    },
+    {
+      "id": "indice",
+      "cortes": [
+        7,
+        11
+      ],
+      "texto": "No banco, você cria um índice único que combina o cliente e a chave da compra.",
+      "pausa": 0.42
+    },
+    {
+      "id": "par",
+      "texto": "Nesse exemplo, todas as instâncias gravam na mesma tabela. O cliente e a chave são obrigatórios. Juntos, eles identificam uma compra. Outro cliente pode usar a mesma chave.",
+      "seed": 62,
+      "pausa": 0.42,
+      "cortes": [
+        5,
+        9,
+        16,
+        21
+      ]
+    },
+    {
+      "id": "espera",
+      "cortes": [
+        6,
+        10,
+        15
+      ],
+      "texto": "Agora o banco verifica a chave na hora de inserir. Se as duas tentam juntas, uma espera.",
+      "pausa": 0.24
+    },
+    {
+      "id": "conflito",
+      "cortes": [
+        4,
+        9
+      ],
+      "texto": "Se a primeira confirma, a segunda encontra um conflito e não cria outro pedido.",
+      "pausa": 0.42
+    },
+    {
+      "id": "desfazer",
+      "texto": "E se a primeira transação falhar e for desfeita? O banco verifica de novo. Como a chave ficou livre, a segunda tentativa pode criar o pedido.",
+      "seed": 62,
+      "pausa": 0.42,
+      "cortes": [
+        9,
+        14,
+        19
+      ]
+    },
+    {
+      "id": "sql",
+      "texto": "Vamos voltar ao caso em que a primeira confirmou. Com essa cláusula, se a chave já existe, o banco ignora a nova inserção.",
+      "seed": 62,
+      "pausa": 0.42,
+      "cortes": [
+        9,
+        12,
+        17
+      ]
+    },
+    {
+      "id": "buscar",
+      "texto": "Se a inserção não devolveu nenhuma linha, o serviço faz uma nova consulta pelo cliente e pela chave. Agora ele quer descobrir qual pedido foi criado.",
+      "seed": 62,
+      "pausa": 0.42,
+      "cortes": [
+        7,
+        13,
+        18,
+        22
+      ]
+    },
+    {
+      "id": "retorno",
+      "cortes": [
+        5,
+        11
+      ],
+      "texto": "Se os dados são iguais, o serviço devolve o pedido original. Se mudaram, ele rejeita a tentativa.",
+      "pausa": 0.42
+    },
+    {
+      "id": "limite",
+      "texto": "E a cobrança no cartão? O índice protege a tabela de pedidos. Se o serviço chamar duas vezes uma empresa de pagamentos, ela ainda pode cobrar duas vezes.",
+      "seed": 62,
+      "pausa": 0.42,
+      "cortes": [
+        5,
+        12,
+        18,
+        22
+      ]
+    },
+    {
+      "id": "pagamento",
+      "texto": "Se o provedor aceita uma chave por cobrança, o serviço manda a mesma chave em todas as tentativas de pagamento. Assim o provedor reconhece a repetição.",
+      "seed": 62,
+      "pausa": 0.42,
+      "cortes": [
+        8,
+        14,
+        20
+      ]
+    },
+    {
+      "id": "fim",
+      "ajustes": [
+        {
+          "centro": 1.833,
+          "raio": 0.049,
+          "db": -3.5
+        }
+      ],
+      "cortes": [
+        5,
+        8
+      ],
+      "texto": "O nome disso é idempotência. Repetir a operação sem repetir o efeito.",
+      "seed": 46,
+      "pausa": 0.83
+    }
+  ]
+}

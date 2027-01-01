@@ -1,0 +1,106 @@
+{
+  "titulo": "O que muda de júnior para pleno?",
+  "tema": "De júnior para pleno",
+  "serie": "Carreira dev",
+  "numero": "03",
+  "voz": {
+    "motor": "omnivoice",
+    "perfil": "Minha voz",
+    "speed": 1.5
+  },
+  "musica": "audio/musica.wav",
+  "musicaVolume": 0.13,
+  "falas": [
+    {
+      "id": "inicio",
+      "texto": "O que muda de júnior para pleno? Pra mim, dá pra perceber numa tarefa bem simples.",
+      "seed": 62,
+      "cortes": [
+        7,
+        12
+      ],
+      "pausa": 0.28
+    },
+    {
+      "id": "tarefa",
+      "texto": "Você trabalha numa loja virtual. A tarefa é liberar frete grátis nas compras a partir de duzentos reais.",
+      "seed": 46,
+      "cortes": [
+        5,
+        11
+      ],
+      "pausa": 0.28
+    },
+    {
+      "id": "cupom",
+      "texto": "Um cliente compra R$ 210 em produtos. Depois do desconto, ele paga R$ 180. O frete continua grátis?",
+      "seed": 46,
+      "cortes": [
+        7,
+        10,
+        14
+      ],
+      "pausa": 0.58,
+      "fonetica": "Um cliente compra duzentos e dez reais em produtos. Depois do desconto, ele paga cento e oitenta. O frete continua grátis?"
+    },
+    {
+      "id": "proposta",
+      "texto": "É aqui que eu vejo a diferença. Você percebe a dúvida e leva uma proposta pra equipe.",
+      "seed": 62,
+      "cortes": [
+        7,
+        11
+      ],
+      "pausa": 0.3
+    },
+    {
+      "id": "mensagem",
+      "texto": "Eu usaria o valor depois do desconto. Assim a loja só paga o frete quando o cliente gasta pelo menos duzentos reais. Faz sentido?",
+      "seed": 62,
+      "cortes": [
+        7,
+        14,
+        18,
+        22
+      ],
+      "pausa": 0.42
+    },
+    {
+      "id": "entrega",
+      "texto": "Com a regra combinada, você escreve os testes, pede uma revisão e avisa o time antes que alguém precise perguntar.",
+      "seed": 62,
+      "cortes": [
+        4,
+        8,
+        11,
+        15
+      ],
+      "pausa": 0.32
+    },
+    {
+      "id": "ajuda",
+      "texto": "E quando alguém novo chega na equipe, você consegue explicar por que a regra existe. Isso também é autonomia.",
+      "seed": 46,
+      "cortes": [
+        7,
+        10,
+        15
+      ],
+      "pausa": 0.36
+    },
+    {
+      "id": "fim",
+      "texto": "Na próxima tarefa, qual pergunta você faria antes de começar? Se quiser o artigo completo, comenta pleno que eu te mando o link.",
+      "seed": 62,
+      "cortes": [
+        3,
+        7,
+        10,
+        15,
+        17
+      ],
+      "pausa": 0.85,
+      "legenda": "Na próxima tarefa, qual pergunta você faria antes de começar? Se quiser o artigo completo, comenta PLENO que eu te mando o link."
+    }
+  ]
+}
