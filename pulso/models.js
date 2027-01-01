@@ -252,6 +252,8 @@ export function vehicle(b, model, x, z) {
       }
       box(s * (w / 2 + 0.06), 0.36, dz, 0.04, 0.14, 0.14, 0xb4accc)
     }
+    box(s*w*.34,.74,d+.06,.56,.21,.12,white)
+    box(s*w*.34,.75,d+.14,.41,.08,.048,gold)
     box(s * w * 0.358, 0.75, -0.042, 0.49, 0.23, 0.096, 0xff2345)
     box(s * w * 0.358, 0.77, -0.096, 0.37, 0.078, 0.012, 0xffdfaa)
     if (bus || van) box(s * w * 0.453, 1.21, -0.04, 0.085, 0.86, 0.08, 0xff3669)
@@ -343,6 +345,12 @@ export function obstacleGeometry(model) {
       b.box(0, 3.45, 0, 8.5, 0.08, 0.6, gold)
       for (const x of [-2.6, 0, 2.6])
         for (const s of [-1, 1]) b.beam([x + s * 0.58, 3.03, -0.28], [x, 2.5, -0.28], 0.13, mint)
+    }
+  }
+  if(['works','logs','pipes'].includes(model)){
+    for(const x of [-2.6,0,2.6]){
+      b.box(x,.81,-.76,1.31,.89,.1,ink)
+      for(const s of [-1,1])b.beam([x+s*.45,.56,-.84],[x,1.04,-.84],.125,gold)
     }
   }
   const geometry = b.geometry()

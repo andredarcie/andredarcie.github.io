@@ -397,3 +397,50 @@ kbd svg { width: 70%; height: 70%; stroke-width: 2 }
   button, .forward { transition: none }
   .eq i { height: 13px !important }
 }
+
+/* Route selection and post-run actions */
+#route-picker,#options{display:flex;align-items:center;justify-content:center}
+#route-picker{width:100%;margin:.45em auto 0;gap:.3em}
+#route-picker #route-name{margin:0;width:auto;flex:1;letter-spacing:.14em}
+#route-picker button{
+  width:42px;height:38px;flex-shrink:0;
+  display:grid;place-items:center;
+  filter:drop-shadow(0 2px 2px var(--ink));
+}
+#route-picker button:hover{color:var(--gold);transform:scale(1.1)}
+#route-picker button svg{width:18px;height:18px;stroke-width:2.6}
+#route-mode{letter-spacing:.22em;font-size:clamp(10px,1.44dvh,14px);color:var(--ice)}
+#menu-head{
+  background:radial-gradient(ellipse at 50% 52%,#090520cf,transparent 74%);
+  background-size:125% 135%;
+  background-position:center;
+  text-shadow:0 1px 4px #08041b,0 0 12px #08041b}
+#options{gap:1.4em;font-size:clamp(11px,1.62dvh,15px)}
+#options button{letter-spacing:.1em;min-height:34px;padding:6px;color:var(--cyan)}
+#options button:hover{color:var(--white)}
+#options button+button{color:var(--gold)}
+#advice{max-width:92vw;text-align:center;text-transform:none;margin:0;font-size:clamp(12px,1.86dvh,17px);color:var(--ice)}
+#overlay.dim{gap:clamp(8px,2.55dvh,32px)}
+#overlay.dim #state-panel{gap:clamp(8px,2.2dvh,24px)}
+#overlay.dim #state-title{font-size:min(14vw,9dvh,96px)}
+@media(max-width:650px){
+ #route-picker{width:94vw;position:relative;left:50%;transform:translateX(-50%)}
+ #route-picker #route-name{font-size:clamp(10px,3.05vw,14px);letter-spacing:.08em}
+ #route-picker button{width:35px}
+ #route-mode{font-size:10px}
+}
+@media(max-height:500px){
+ #route-picker{margin:0}
+ #route-picker button{height:28px}
+ #route-mode{display:none}
+ #route-picker{width:min(90vw,380px);position:relative;left:50%;transform:translateX(-50%)}
+ #overlay.dim{gap:1.4dvh}
+ #options button{min-height:24px}
+ #overlay.dim #state-panel{gap:1.8dvh}
+ #overlay.dim #stats-strip{padding:1dvh 0}
+ #overlay.dim #state-title{font-size:8dvh}
+}
+
+@media(pointer:coarse) and (max-height:460px){
+  #controls-hint .touch-hint{display:flex;position:static;transform:none;letter-spacing:.08em}
+}

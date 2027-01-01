@@ -3,10 +3,13 @@
 // (sem núcleo colorido, sem pontos de articulação, sem tênis coloridos, sem anéis/hexágonos no chão, sem aura,
 // sem fitas/rastros, sem satélites orbitais, sem escudo holográfico, sem scan de spawn e sem tint/glitch colorido).
 import * as THREE from 'three'
+import { createImpact, impactSound } from './impact.js'
+import { createAir, approach } from './soundscape.js'
 import { wire } from './wire.js'
 import { createCity } from './city.js'
 import { obstacleGeometry } from './models.js'
-import { districtAt, districts, finish, roadAt, route } from './route.js'
+import { split, merge, forkShape, forkHeight, roofs, alleys, drops, dropAt, districtAt, districts, finish, roadAt, route, heightAt, cornerAt, cornerX, cornerShader, gaps, rainAt } from './route.js'
+import { createStreetLife, hazardGeometry } from './street-life.js'
 
 const canvas = document.getElementById('game')
 const $ = id => document.getElementById(id)
@@ -84,19 +87,40 @@ let hitstop = 0, hitTilt = 0, drag = 0, vignette = 0, overTime = 0
 let bank = 0, land = 0, stumble = 0, stumbleDir = 1, jumpSide = 1, slideSide = 1
 let jumpBuf = 0, fastFall = false, overdrive = 0, portalPulse = 0, lastPortal = 0, camRoll = 0, horizonWave = 0
 let lastCutTime = -9, nearCd = 0, nearMisses = 0, maxChain = 0, isNewBest = false
-let camBlend = 0, hbCd = 0, slowmo = 0
-let camYOff = 0, lookYOff = 0
+let cameraLane = 0, camBlend = 0, hbCd = 0, slowmo = 0
+let camYOff = 0, lookYOff = 0, branch = 0, falling = 0
+const roofHeight = (d,path=branch) => heightAt(d)+(path===-1?forkHeight(d):0)
 let items = [], shards3D = [], debris3D = [], wires3D = [], orbs3D = [], rings3D = [], ripples = []
 
 const speed = () => min(52.5, 27.5 + time * .4)
-const score = () => floor(distance) + points
-const curveX = z => uBend.value * clamp(z / 110) ** 2
-const curveY = z => uHill.value * clamp(z / 115) ** 2
+// Start training just before an encounter, at the pace of a full run.
+const starts = [
+  [0,'Baía do Sol'], [102,'Beco dos Arcos'], [221,'Telhados'], [445,'Rodovia'],
+  [699,'Bifurcação'], [979,'Parque dos Lagos'], [1270,'Ponte da Lagoa'],
+  [1694,'Centro'], [2154,'Porto Velho'], [2493,'Praia do Sol'], [2584,'Meteoro'],
+  [3070,'Morro das Antenas'], [3442,'Mercado'], [3801,'Píer do Farol']
+]
+let selected=0, origin=0, lastHit=''
+const score = () => floor(distance-origin) + points
+const advice = {
+  turn:'Entre na faixa indicada pelas setas da curva.',
+  meteor:'Atravesse a cratera pelo poste na faixa esquerda.',
+  bridge:'Alinhe-se com a prancha antes da borda.',
+  gap:'Salte nas setas douradas antes do vão.',
+  jump:'Pule a barreira com ↑ ou espaço.',
+  slide:'Passe por baixo usando ↓ ou deslize para baixo.',
+  door:'A porta abre para o centro. Use a faixa oposta.',
+  missile:'Saia da faixa marcada pelo triângulo vermelho.',
+  wall:'Siga os cristais para desviar dos veículos.'
+}
+const paceAt = d => d < 2500 ? (Math.sqrt(27.5**2+.8*d)-27.5)/.4 : 62.5+(d-2500)/52.5
+const curveX = z => uBend.value * clamp(z / 110) ** 2 + cornerX(z,uCorner.value.x,uCorner.value.y)
+const curveY = z => uHill.value * clamp(z / 115) ** 2 + roofHeight(distance+z)-uHeight.value
 
 // ==================== WEB AUDIO API SYNTHESIZER (F# MINOR) ====================
 const chimeScale = [739.99, 880, 987.77, 1108.73, 1318.51, 1479.98, 1760, 1975.53, 2217.46]
 const mixLevel = .72
-let actx, sfxBus, noiseBuf, master
+let actx, sfxBus, noiseBuf, master, airMix
 function ensureAudio() {
   try {
     if (!actx) {
@@ -110,6 +134,7 @@ function ensureAudio() {
       master.connect(actx.destination)
       sfxBus = actx.createGain(); sfxBus.gain.value = .82
       sfxBus.connect(comp); comp.connect(master)
+      airMix = createAir(actx,sfxBus)
       const len = floor(actx.sampleRate * .36)
       noiseBuf = actx.createBuffer(1, len, actx.sampleRate)
       const ch = noiseBuf.getChannelData(0)
@@ -343,8 +368,13 @@ const sfxHeartbeat = () => withAudio((ctx, now) => {
 })
 
 // ==================== THREE.JS 100% 3D SCENE & HDR BLOOM PIPELINE ====================
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
-renderer.setPixelRatio(min(2, devicePixelRatio || 1))
+// MSAA is already applied on the scene target. Cap backing pixels on high-DPI displays.
+let quality = 1, sampledFrames = 0, sampledMs = 0, sustainedFast = 0
+function renderRatio(){
+  return min(2,devicePixelRatio||1,Math.sqrt(2550000/max(1,w*h)))*quality
+}
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
+renderer.setPixelRatio(renderRatio())
 renderer.setSize(w, h, false)
 renderer.toneMapping = THREE.NoToneMapping
 
@@ -354,7 +384,7 @@ const rtOpts = (samples = 0, depth = false) => ({
   type: rtType, samples, depthBuffer: depth, stencilBuffer: false,
   minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter
 })
-let pr = min(2, devicePixelRatio || 1)
+let pr = renderRatio()
 let sceneRT = new THREE.WebGLRenderTarget(max(2, floor(w * pr)), max(2, floor(h * pr)), rtOpts(isGL2 ? 4 : 0, true))
 let bloomA = new THREE.WebGLRenderTarget(max(2, floor(w * pr * .5)), max(2, floor(h * pr * .5)), rtOpts(0, false))
 let bloomB = new THREE.WebGLRenderTarget(max(2, floor(w * pr * .5)), max(2, floor(h * pr * .5)), rtOpts(0, false))
@@ -367,6 +397,8 @@ const postQuadGeo = new THREE.PlaneGeometry(2, 2)
 const postVert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
 
 const uPulse = { value: 0 }
+const uHorizon = { value: new THREE.Vector2(.5,0) }
+const uAct = { value: 0 }
 const uBloomPulse = { value: 0 }
 const bloomExtractMat = new THREE.ShaderMaterial({
   depthTest: false, depthWrite: false,
@@ -407,17 +439,32 @@ const compositeMat = new THREE.ShaderMaterial({
   depthTest: false, depthWrite: false,
   uniforms: {
     tScene: { value: null }, tBloom: { value: null }, tBloomW: { value: null },
-    uVig: { value: .26 }, uTime: { value: 0 }, uPulse
+    uVig: { value: .32 }, uTime: { value: 0 }, uPulse, uHorizon
   },
   vertexShader: postVert,
   fragmentShader: `
     varying vec2 vUv;
     uniform sampler2D tScene, tBloom, tBloomW;
     uniform float uVig, uTime, uPulse;
+    uniform vec2 uHorizon;
     void main(){
       vec2 dc = vUv - 0.5;
       float r2 = dot(dc, dc);
-      vec3 base = texture2D(tScene, vUv).rgb;
+      // Asphalt stores wetness in alpha. Mirror the skyline about the
+      // projected horizon, breaking the reflection into wind-streaked bands.
+      vec4 surface = texture2D(tScene, vUv);
+      vec3 base = surface.rgb;
+      float wet = 1. - surface.a;
+      if (wet > .01) {
+        float horizon = uHorizon.x + dc.x*uHorizon.y;
+        float wave = sin(vUv.y*391.+uTime*.8)*.003 + sin(vUv.y*1351.+dc.x*22.)*.002;
+        vec2 uv = vec2(vUv.x+wave,2.*horizon-vUv.y+wave*2.);
+        vec3 echo = texture2D(tScene,uv).rgb*.46;
+        echo += texture2D(tScene,uv+vec2(.001,.009)).rgb*.29;
+        echo += texture2D(tScene,uv-vec2(.001,.009)).rgb*.25;
+        float visibility = smoothstep(.015,.14,horizon-vUv.y)*(1.-smoothstep(.84,1.,uv.y));
+        base += max(echo-.055,vec3(0.))*wet*visibility;
+      }
       vec3 b1 = texture2D(tBloom, vUv).rgb;
       vec3 b2 = texture2D(tBloomW, vUv).rgb;
       // Boost color around the current luminance without replacing the
@@ -445,8 +492,8 @@ const postQuad = new THREE.Mesh(postQuadGeo, bloomExtractMat)
 postScene.add(postQuad)
 
 function resizePostTargets() {
-  pr = min(2, devicePixelRatio || 1)
-  uDpr.value = pr
+  pr = renderRatio()
+  uDpr.value = max(.9,pr)
   const bw = max(2, floor(w * pr)), bh = max(2, floor(h * pr))
   sceneRT.setSize(bw, bh)
   bloomA.setSize(max(2, bw >> 1), max(2, bh >> 1))
@@ -471,18 +518,19 @@ function renderPost() {
   blurMat.uniforms.tSrc.value = bloomB.texture
   blurMat.uniforms.uDir.value.set(0, 1.2 / bloomA.height)
   renderer.setRenderTarget(bloomA); renderer.render(postScene, postCam)
-  // 4. Wide dreamy neon bloom pyramid (quarter-res H -> V)
+  if(quality>.8){
   blurMat.uniforms.tSrc.value = bloomA.texture
   blurMat.uniforms.uDir.value.set(1.8 / bloomW1.width, 0)
   renderer.setRenderTarget(bloomW2); renderer.render(postScene, postCam)
   blurMat.uniforms.tSrc.value = bloomW2.texture
   blurMat.uniforms.uDir.value.set(0, 1.8 / bloomW1.height)
   renderer.setRenderTarget(bloomW1); renderer.render(postScene, postCam)
-  // 5. Composite at the original line positions to preserve sharp strokes.
+  }
+  // Composite at the original line positions to preserve sharp strokes.
   postQuad.material = compositeMat
   compositeMat.uniforms.tScene.value = sceneRT.texture
   compositeMat.uniforms.tBloom.value = bloomA.texture
-  compositeMat.uniforms.tBloomW.value = bloomW1.texture
+  compositeMat.uniforms.tBloomW.value = quality>.8 ? bloomW1.texture : bloomA.texture
   compositeMat.uniforms.uTime.value = anim
   renderer.setRenderTarget(null)
   renderer.render(postScene, postCam)
@@ -501,6 +549,12 @@ const uDpr = { value: pr }
 const uDist = { value: 0 }
 const uBend = { value: 0 }
 const uHill = { value: 0 }
+const uCorner = { value: new THREE.Vector2() }
+const uShift = { value: 0 }
+const uHeight = { value: 0 }
+const uRain = { value: 0 }
+const uLights={value:[new THREE.Vector3(),new THREE.Vector3()]}
+const uVoids = { value: Array.from({length:4},()=>new THREE.Vector3()) }
 const uOverdrive = { value: 0 }
 const uSkyTop = { value: palCol.skyTop }
 const uSkyMid = { value: palCol.skyMid }
@@ -523,7 +577,7 @@ const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide,
   depthWrite: false,
   fog: false,
-  uniforms: { uTime, uPulse, uSkyTop, uSkyMid, uFog, uNeon, uCyan, uGold },
+  uniforms: { uTime, uPulse, uRain, uSkyTop, uSkyMid, uFog, uNeon, uCyan, uGold },
   vertexShader: `
     varying vec3 vDir;
     void main(){
@@ -533,7 +587,7 @@ const skyMat = new THREE.ShaderMaterial({
   `,
   fragmentShader: `
     varying vec3 vDir;
-    uniform float uTime, uPulse;
+    uniform float uTime, uPulse, uRain;
     uniform vec3 uSkyTop, uSkyMid, uFog, uNeon, uCyan, uGold;
 
     float h21(vec2 p){
@@ -597,7 +651,7 @@ const skyMat = new THREE.ShaderMaterial({
       // Calm horizon atmospheric glow behind the moon
       float moonDir = max(0.0, dot(normalize(vec3(d.x, max(0.0, d.y - 0.12), d.z)), vec3(0.0, 0.0, -1.0)));
       col += uFog * pow(moonDir, 9.0) * (0.18 + uPulse * 0.06) * smoothstep(-0.08, 0.22, y);
-      gl_FragColor = vec4(col, 1.0);
+      gl_FragColor = vec4(mix(col, col*vec3(.39,.61,.78),uRain), 1.0);
     }
   `
 })
@@ -644,7 +698,7 @@ scene.add(moonGroup)
 
 // Rotating graticule with a rim measured against the view direction.
 const moonMat = new THREE.ShaderMaterial({
-  uniforms: { ...wireUniforms, uPulse },
+  uniforms: { ...wireUniforms, uPulse, uAct },
   vertexShader: `
     varying vec3 globe;
     varying vec3 eyeNormal;
@@ -657,7 +711,7 @@ const moonMat = new THREE.ShaderMaterial({
       gl_Position = projectionMatrix * view;
     }`,
   fragmentShader: wire + `
-    uniform float uPulse;
+    uniform float uPulse, uAct;
     varying vec3 globe;
     varying vec3 eyeNormal;
     varying vec3 eye;
@@ -674,7 +728,18 @@ const moonMat = new THREE.ShaderMaterial({
       bands = mix(bands,vec3(1.,.98,.93),smoothstep(.38,.96,n.y));
       float ink = max(rim,light*(.94+.06*uPulse));
       vec3 twilight = uSkyMid*.42 + bands*.23 + uNeon*.08;
-      gl_FragColor = vec4(mix(twilight,bands,ink),1.);
+      // The wire globe passes through an eclipse, then resolves into sunrise.
+      vec3 normal = normalize(eyeNormal);
+      float eclipse = smoothstep(0.,1.,uAct);
+      float sunrise = smoothstep(1.,2.,uAct);
+      float limb = 1.-smoothstep(.12,.51,angle);
+      vec3 night = uRoad*.67 + uSkyMid*angle*.13 + limb*mix(uNeon,uGold,.23);
+      night += uGold*rim + uNeon*light*.14;
+      float stripe = smoothstep(-.56,-.47,sin(normal.y*39.)+.48+normal.y);
+      vec3 day = mix(uNeon,uGold,smoothstep(-.88,.87,normal.y));
+      day = mix(uSkyMid*.45 + uNeon*.06,day*.92,stripe);
+      vec3 globeColor = mix(mix(twilight,bands,ink),night,eclipse);
+      gl_FragColor = vec4(mix(globeColor,day+uGold*rim*.18,sunrise),1.);
     }`
 })
 const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(42, 64, 42),moonMat)
@@ -761,7 +826,9 @@ for (let i = 0; i < 12; i++) {
 }
 
 // Fixed street blocks and shared obstacle materials.
-const city = createCity(scene, { ...wireUniforms, uTime, uDist, uBend, uHill, uPulse })
+const city = createCity(scene, { ...wireUniforms, uTime, uDist, uBend, uHill, uPulse, uCorner, uHeight, uShift })
+const impact=createImpact(scene)
+const streetLife = createStreetLife(scene,city.obstacleMaterial)
 const boxUnit = new THREE.BoxGeometry(1, 1, 1)
 const boxEdgesGeo = new THREE.EdgesGeometry(boxUnit)
 
@@ -770,15 +837,16 @@ const roadGeo = new THREE.PlaneGeometry(9.2, 200, 26, 160)
 roadGeo.rotateX(-Math.PI / 2)
 roadGeo.translate(0, 0, -92)
 
+const segmentMask = spans => spans.map(([a,b]) => `(step(${a}.,wz)-step(${b}.,wz))`).join('+')
 const roadMat = new THREE.ShaderMaterial({
   fog: false,
   extensions: { derivatives: true },
   uniforms: {
-    uTime, uDist, uPulse, uBend, uHill, uOverdrive,
+    uTime, uDist, uPulse, uBend, uHill, uOverdrive, uCorner, uHeight, uVoids, uRain, uLights,
     ...wireUniforms,
     uPuddles, uPuddleSeeds, uRipples, uBeatWaves
   },
-  vertexShader: `
+  vertexShader: cornerShader + `
     uniform float uBend, uHill;
     varying float vLaneX;
     varying float vAhead;
@@ -789,7 +857,7 @@ const roadMat = new THREE.ShaderMaterial({
       vAhead = -p.z;
       float f = clamp(max(0.0, vAhead) / 110.0, 0.0, 1.0);
       float fy = clamp(max(0.0, vAhead) / 115.0, 0.0, 1.0);
-      p.x += uBend * f * f;
+      p.x += uBend * f * f + cornerX(vAhead);
       p.y += uHill * fy * fy;
       vec4 wp = modelMatrix * vec4(p, 1.0);
       vWorldPos = wp.xyz;
@@ -800,7 +868,8 @@ const roadMat = new THREE.ShaderMaterial({
     varying float vLaneX;
     varying float vAhead;
     varying vec3 vWorldPos;
-    uniform float uTime, uDist, uPulse, uOverdrive;
+    uniform float uTime, uDist, uPulse, uOverdrive, uRain;
+    uniform vec3 uVoids[4], uLights[2];
 
     uniform vec4 uPuddles[${MAX_PUDDLES}];
     uniform vec4 uPuddleSeeds[${MAX_PUDDLES}];
@@ -834,10 +903,23 @@ const roadMat = new THREE.ShaderMaterial({
     void main(){
       float ax = abs(vLaneX);
       float wz = vAhead + uDist;
-      if(wz > ${finish}.0) discard;
+      if(wz > ${finish}.0 || (wz>=${split}. && wz<${merge}.)) discard;
+      ${drops.map(([a,b])=>`if(wz>${a}. && wz<${b}.) discard;`).join('\n')}
+      float roof = ${segmentMask(roofs)};
+      float alley = ${segmentMask(alleys)};
       float depth = max(0.,vAhead);
       float visibility = exp(-depth*.015);
-      float pier = step(3000.,wz);
+      float pier = step(3800.,wz);
+      for(int i=0;i<4;i++){
+        vec3 hole=uVoids[i];
+        if(abs(wz-hole.x)<hole.y && abs(vLaneX-hole.z)>.94) discard;
+      }
+      if(abs(wz-2766.)<29. && uDist>2658.){
+        float rim=abs(wz-2766.)-26.*smoothstep(2658.,2689.,uDist);
+        rim+=.28*sin(vLaneX*5.)+.12*sin(vLaneX*14.);
+        if(rim<0.)discard;
+        if(rim<.32){gl_FragColor=vec4(1.,.29,.04,1.);return;}
+      }
       float curb = stroke(ax-4.11,1.85)*(.76 + uPulse*.17);
       curb += stroke(ax-4.36,1.)*.25;
       float dash = stroke(ax-1.3,1.55)*step(.44,fract(wz*.25));
@@ -849,6 +931,10 @@ const roadMat = new THREE.ShaderMaterial({
       vec3 bar = mod(floor(wz/12.),2.) < .5 ? uCyan : uNeon;
       vec3 ink = rail*curb + lane*(dash*mix(.81,.18,pier) + guides);
       ink += mix(bar*crossbars,uGold*boards,pier);
+      vec3 seams = rail*curb + lane*.29*repeatStroke(vLaneX*.43,1.) + uGold*.22*repeatStroke(wz*.29,1.);
+      ink = mix(ink,seams,roof);
+      float paving = repeatStroke(wz*.85,1.) + repeatStroke(vLaneX*.65+.5*mod(floor(wz*.85),2.),1.);
+      ink = mix(ink,rail*curb+uGold*paving*.11,alley);
       // The beat moves the transverse lines without filling the asphalt.
       for(int i=0; i<${MAX_WAVES}; i++){
         vec3 bw = uBeatWaves[i];
@@ -901,13 +987,62 @@ const roadMat = new THREE.ShaderMaterial({
         float ring = rp.w*(1.18 - pow(1.-rp.z,2.));
         ink += step(.001,rp.w)*(uCyan*stroke(radius-ring,1.35)+vec3(.44)*stroke(radius-ring*.66,1.))*(1.-rp.z)*.72;
       }
-      vec3 asphalt = uRoad*.88 + uSkyMid*inPuddle*.22;
-      gl_FragColor = vec4(haze(asphalt + ink*visibility,depth),1.);
+      vec3 asphalt = uRoad*.88 + uSkyMid*(inPuddle*.22+uRain*.09);
+      if(uRain>.01) ink += uRain*.15*repeatStroke(wz*1.4+sin(vLaneX*11.),.7)*lane;
+      // Headlight pools and broken tail-light reflections on wet asphalt.
+      for(int i=0;i<2;i++){
+        vec3 lamp=uLights[i];
+        float behind=lamp.y-vAhead;
+        float lateral=abs(vLaneX-lamp.x)-.72;
+        float fade=1.-smoothstep(0.,12.,behind);
+        float halo=exp(-abs(lateral)*4./(1.+max(0.,behind)*.065)) * fade;
+        if(behind>=0. && behind<12.) asphalt+=halo*mix(uNeon,uGold,lamp.z)*(.24+uRain*.18);
+      }
+      float streak = .5+.5*sin(19.*vLaneX + sin(wz*1.4)*.82);
+      if(uDist>2658. && uDist<2710.){
+        float glow=(1.-smoothstep(2658.,2710.,uDist))*smoothstep(9.,60.,vAhead);
+        asphalt+=vec3(.83,.16,.017)*glow*(.36+streak*.5)*exp(-abs(vLaneX)*.53);
+      }
+      float film = .10+.09*streak+.14*uRain+.26*inPuddle;
+      film *= (1.-roof*.85)*(1.-pier*.75)*(1.-smoothstep(26.,72.,depth));
+      gl_FragColor = vec4(haze(asphalt + ink*visibility,depth),1.-film);
     }
   `
 })
 const roadMesh = new THREE.Mesh(roadGeo, roadMat)
 scene.add(roadMesh)
+roadMesh.frustumCulled=false
+// Sample once per cross-section. Ramp heights also drive the runner, props and impacts.
+const roadVertices=roadGeo.attributes.position
+roadVertices.setUsage(THREE.DynamicDrawUsage)
+function updateSurface() {
+  uHeight.value=roofHeight(distance)
+  uShift.value=8*branch*forkShape(distance)
+  uCorner.value.set(...cornerAt(distance))
+  uRain.value=rainAt(distance)
+  const columns=roadGeo.parameters.widthSegments+1
+  for(let i=0;i<roadVertices.count;i+=columns){
+    const y=heightAt(distance-roadVertices.getZ(i))-uHeight.value
+    for(let j=0;j<columns;j++) roadVertices.setY(i+j,y)
+  }
+  roadVertices.needsUpdate=true
+  let light=0
+  for(const o of items){
+    if(o.kind!=='wall'||o.z<0||o.z>64||o.path)continue
+    uLights.value[light++].set(o.l*LANE_W,o.z,o.moving?1:0)
+    if(light===2)break
+  }
+  while(light<2)uLights.value[light++].set(0,-100,0)
+  let slot=0
+  for(const g of gaps){
+    if(g.at<distance-26||g.at>distance+210)continue
+    if(g.at===2766)continue
+    const collapse = [1398, 3560, 3860].includes(g.at)
+    const open = collapse ? smooth(clamp((distance + 75 - g.at) / 38)) : 1
+    uVoids.value[slot++].set(g.at,open*g.width/2,g.bridge==null?50:g.bridge*LANE_W)
+  }
+  while(slot<uVoids.value.length)uVoids.value[slot++].set(-1,0,0)
+}
 
 // 80 Floating 3D Starlight Embers (delicate low-glare atmospheric dust)
 const EMBER_COUNT = 80
@@ -980,7 +1115,9 @@ function buildRunner3D() {
   const pace = mode === 'menu' ? .42 : clamp((speed() - 27.5) / 25)
   const jp = jump > 0 ? 1 - jump : 0
   const air = jump > 0 ? 4 * jp * (1 - jp) : 0
-  const jw = jump > 0 ? smooth(min(1, jp * 6)) * smooth(min(1, (1 - jp) * 5)) : 0
+  const drop=dropAt(distance)
+  const flight=drop?sin(Math.PI*(distance-drop[0])/(drop[1]-drop[0])):0
+  const jw = max(flight, jump > 0 ? smooth(min(1, jp * 6)) * smooth(min(1, (1 - jp) * 5)) : 0)
   const sp = slide > 0 ? 1 - slide / .82 : 0
   const duck = slide > 0 ? smooth(min(1, sp / .15) * min(1, (1 - sp) / .24)) : 0
   const lDip = land > 0 ? sin(land * Math.PI) : 0
@@ -1191,7 +1328,7 @@ function buildRunner3D() {
   rodWhiteMesh.count = wRod; rodWhiteMesh.instanceMatrix.needsUpdate = true
 
   // GAME RULE: Runner is strictly crisp pure white lines and nothing else (only subtle opacity blink during grace)
-  rodWhiteMat.color.setRGB(.94, .94, .96)
+  rodWhiteMat.color.setRGB(1, 1, 1)
   const blink = grace > 0 && floor(grace * 12) % 2 === 1
   rodWhiteMat.transparent = blink; rodWhiteMat.opacity = blink ? .38 : 1
 
@@ -1211,6 +1348,27 @@ causticGeo.rotateX(-Math.PI / 2)
 crystalEdgesGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(crystalEdgesGeo.attributes.position.count * 3), 3))
 const crystalEdgeMat = new THREE.LineBasicMaterial({ color: new THREE.Color(1.25,1.25,1.25), vertexColors: true, fog: true })
 const orbCoreMat = new THREE.LineBasicMaterial({ fog: true })
+const gemGlass = new THREE.ShaderMaterial({
+  uniforms: { uGold, uCyan, uNeon },
+  transparent:true, depthWrite:false, side:THREE.DoubleSide,
+  vertexShader:`
+    varying vec3 p;
+    void main(){
+      vec4 eye = modelViewMatrix*vec4(position,1.);
+      p=eye.xyz;
+      gl_Position=projectionMatrix*eye;
+    }`,
+  fragmentShader:`
+    uniform vec3 uGold,uCyan,uNeon;
+    varying vec3 p;
+    void main(){
+      vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+      float edge=1.-abs(dot(n,normalize(p)));
+      float facet=pow(max(0.,dot(n,normalize(vec3(-.6,.64,.58)))),8.);
+      vec3 tint=mix(uNeon,uCyan,smoothstep(-.45,.6,n.y));
+      gl_FragColor=vec4(mix(tint,uGold,facet),.095+.3*edge+.3*facet);
+    }`
+})
 const guideMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .42, depthWrite: false })
 
 function makeCrystalMesh(air) {
@@ -1219,7 +1377,7 @@ function makeCrystalMesh(air) {
   prism.position.y = air ? 2.65 : 1.32
   const edges = new THREE.LineSegments(crystalEdgesGeo, crystalEdgeMat)
   const orb = new THREE.LineSegments(orbGeo, orbCoreMat)
-  prism.add(orb, edges)
+  prism.add(new THREE.Mesh(crystalGeo,gemGlass),orb, edges)
   const caustic = new THREE.Mesh(causticGeo, guideMat)
   caustic.position.y = .03
   root.add(caustic, prism)
@@ -1235,7 +1393,7 @@ function makeCrystalMesh(air) {
 
 const obstacles = new Map()
 function makeObstacleMesh(model) {
-  if (!obstacles.has(model)) obstacles.set(model, obstacleGeometry(model))
+  if (!obstacles.has(model)) obstacles.set(model, ['target','door'].includes(model) ? hazardGeometry(model) : obstacleGeometry(model))
   const mesh = new THREE.Mesh(obstacles.get(model), city.obstacleMaterial)
   mesh.frustumCulled = false
   scene.add(mesh)
@@ -1387,7 +1545,7 @@ function crash3D(o, fatal) {
 
 // ==================== PUDDLE LAYOUT (SHARED BETWEEN GLSL SHADER & 3D PHYSICS!) ====================
 function puddleAt(id) {
-  if (id < 0 || id * 16 > 2992 || id % 4 === 2) return null
+  if (id < 0 || dropAt(id*16) || id * 16 > 3792 || gaps.some(g=>abs(g.at-id*16)<g.width/2+10) || id % 4 === 2) return null
   const rx = id === 0 ? 1.65 : 1.25 + rand(id * 19 + 3) * .92
   const rz = id === 0 ? 3.8 : 3.0 + rand(id * 19 + 4) * 2.4
   const maxX = max(.2, 3.85 - rx)
@@ -1428,9 +1586,12 @@ function syncPuddleUniforms() {
 function loadCourse() {
   while (nextItem < route.length && route[nextItem].at <= distance + 160) {
     const entry = route[nextItem++]
-    const { lane: l, kind, model, air, at, spansRoad } = entry
-    const mesh = model ? makeObstacleMesh(model) : makeCrystalMesh(air)
-    items.push({ l, kind, model, air, at, spansRoad, z: at - distance, mesh, spin: at*.09 + l*.7 })
+    const { lane: l, kind, model, air, at } = entry
+    const mesh = model ? makeObstacleMesh(model) : kind==='gem' ? makeCrystalMesh(air) : new THREE.Group()
+    // Traffic travels towards its encounter point instead of waiting there.
+    const relativeSpeed=entry.moving ? 1.32 : 1
+    if(entry.moving) mesh.rotation.y=Math.PI
+    items.push({ ...entry, l, relativeSpeed, z: (at-distance)*relativeSpeed, mesh, spin: at*.09 + l*.7 })
   }
 }
 
@@ -1491,22 +1652,33 @@ function syncUIState() {
   $('overlay').classList.toggle('dim', !menu)
   $('menu-head').hidden = $('controls-hint').hidden = !menu
   $('state-panel').hidden = menu
-  $('go-label').textContent = menu ? 'Correr' : paused ? 'Continuar' : 'De novo'
-  if (menu) return
+  $('go-label').textContent = menu ? (selected?'Treinar':'Correr') : paused ? 'Continuar' : 'De novo'
+  $('options').hidden = menu
+  $('practice').hidden = mode!=='over' || distance<starts[1][0]
+  $('advice').hidden = mode!=='over' || !lastHit
+  $('advice').textContent = advice[lastHit] || ''
+  if (menu) {
+    $('route-label').textContent = starts[selected][1]
+    $('route-length').textContent = selected ? (finish-starts[selected][0]).toLocaleString('pt-BR')+' m' : lengthKm
+    $('route-mode').textContent = selected ? 'Treino  /  '+String(selected).padStart(2,'0')+' de '+(starts.length-1) : best?'Recorde  '+best.toLocaleString('pt-BR')+' pts':'Corrida completa'
+    return
+  }
 
   const remaining = Math.ceil(finish - distance)
   $('state-title').textContent = paused ? 'Pausa' : won ? 'Chegada!' : 'Fim de jogo'
-  $('district').textContent = districtAt(distance).name
-  $('remaining').textContent = won ? lengthKm : remaining.toLocaleString('pt-BR') + ' m até o farol'
+  $('district').textContent = branch ? (branch<0?'Viaduto da Serra':'Estrada Baixa') : districtAt(distance).name
+  $('remaining').textContent = won ? (origin?'Treino concluído':lengthKm) : remaining.toLocaleString('pt-BR') + ' m até o farol'
   $('course').style.setProperty('--position', 100 * distance / finish + '%')
   $('course').setAttribute('aria-valuenow', floor(distance))
   for (const { metres, stop } of routeStops) stop.classList.toggle('passed', distance >= metres)
 
   $('state-pts').textContent = score().toLocaleString('pt-BR')
   $('state-best').textContent = 'Recorde ' + best.toLocaleString('pt-BR')
-  $('state-best').hidden = !best || (!paused && isNewBest)
+  if (origin) $('state-best').textContent='Treino · '+starts[selected][1]
+  $('state-best').hidden = !origin && (!best || (!paused && isNewBest))
   $('new-best').hidden = paused || !isNewBest
-  $('rank-badge').hidden = $('stats-strip').hidden = paused
+  $('rank-badge').hidden = paused || !!origin
+  $('stats-strip').hidden = paused
   $('hud-left').hidden = !paused
   if (paused) {
     const lives = $('lives-bar')
@@ -1518,14 +1690,16 @@ function syncUIState() {
   const rkVal = score() + gems * 40 + maxChain * 35 + nearMisses * 90
   const rank = rkVal >= 6500 ? 'S+' : rkVal >= 4000 ? 'S' : rkVal >= 2200 ? 'A' : rkVal >= 1000 ? 'B' : 'C'
   $('rank-val').textContent = rank
-  $('st-dist').textContent = distance >= 1000 ? (distance / 1000).toFixed(2).replace('.', ',') + ' km' : floor(distance) + ' m'
+  const travelled = distance-origin
+  $('st-dist').textContent = travelled >= 1000 ? (travelled / 1000).toFixed(2).replace('.', ',') + ' km' : floor(travelled) + ' m'
   $('st-gems').textContent = String(gems)
   $('st-chain').textContent = String(maxChain)
   $('st-near').textContent = String(nearMisses)
 }
 
+let lastPaletteTime = 0
 function syncPalette(dt = 0) {
-  const tgt = acts[phase], rate = dt > 0 ? min(1, dt * 1.6) : 1
+  const tgt = acts[phase], rate = dt > 0 ? 1-Math.exp(-dt*1.9) : 1
   for (const k of palKeys) {
     const cur = pal[k], dst = tgt[k]
     for (let i = 0; i < 3; i++) cur[i] += (dst[i] - cur[i]) * rate
@@ -1558,14 +1732,20 @@ function syncPalette(dt = 0) {
 syncPalette(0)
 
 function change(m) {
+  touch=null
   mode = m
   if (m === 'play') startMusic()
-  else stopMusic()
+  else {
+    stopMusic()
+    airMix?.(false,0,0,false)
+  }
   if (m === 'over' || m === 'finish') {
     const sc = score()
-    isNewBest = sc > best && sc > 0
-    best = max(best, sc)
-    try { localStorage.pulsoRecord = best } catch {}
+    isNewBest = !origin && sc > best && sc > 0
+    if (isNewBest) {
+      best=sc
+      try { localStorage.pulsoRecord = best } catch {}
+    }
     runnerGroup.visible = m === 'finish'
   } else {
     runnerGroup.visible = true
@@ -1573,18 +1753,47 @@ function change(m) {
   syncUIState()
 }
 
+function prepareRun() {
+  clearDynamic3D()
+  time = distance = run = lane = pos = jump = slide = hits = chain = gems = points = grace = flash = phase = prevPhase = nextItem = 0
+  shake = absorb = fxSeq = hitstop = hitTilt = drag = vignette = overTime = splashCd = 0
+  bank = land = stumble = jumpBuf = overdrive = portalPulse = lastPortal = camRoll = horizonWave = nearCd = nearMisses = maxChain = 0
+  hbCd = slowmo = camYOff = lookYOff = 0
+  lastCutTime = -9; fastFall = isNewBest = false; stumbleDir = jumpSide = slideSide = 1
+  shake = cameraLane = branch = falling = 0
+  lastHit=''
+  origin=distance=starts[selected][0]
+  time=paceAt(origin)
+  phase=prevPhase=districtAt(distance).phase
+  nextItem=route.findIndex(item=>item.at>=origin)
+  lastPortal=districts.filter(d=>d.start+10<=origin).length
+  camBlend=0
+  musicOffset=0
+  syncPalette(0)
+}
+
+function selectRoute(index) {
+  selected=(index+starts.length)%starts.length
+  prepareRun()
+  change('menu')
+  canvas.focus()
+}
+$('prev-route').onclick=()=>selectRoute(selected-1)
+$('next-route').onclick=()=>selectRoute(selected+1)
+$('back-menu').onclick=()=>selectRoute(selected)
+$('practice').onclick=()=>{
+  selected=starts.findLastIndex(([at])=>at<=distance)
+  go()
+}
+
 function go() {
   if (mode === 'play') return
   ensureAudio()
   const fresh = mode !== 'pause'
   if (fresh) {
-    clearDynamic3D()
-    time = distance = run = lane = pos = jump = slide = hits = chain = gems = points = grace = flash = phase = prevPhase = nextItem = 0
-    shake = absorb = fxSeq = hitstop = hitTilt = drag = vignette = overTime = splashCd = 0
-    bank = land = stumble = jumpBuf = overdrive = portalPulse = lastPortal = camRoll = horizonWave = nearCd = nearMisses = maxChain = 0
-    hbCd = slowmo = camYOff = lookYOff = 0
-    lastCutTime = -9; fastFall = isNewBest = false; stumbleDir = jumpSide = slideSide = 1
-    camBlend = 0; musicOffset = 0; syncPalette(0); loadCourse()
+    prepareRun()
+    camBlend=selected ? .78 : 0
+    loadCourse()
   }
   change('play'); canvas.focus()
   if (fresh) triggerAct()
@@ -1662,14 +1871,13 @@ function stepFx3D(dt) {
 }
 
 function step(dt) {
+  if(mode==='pause')return
   anim += dt
-  syncPalette(dt)
   horizonWave = max(0, horizonWave - dt * .95)
 
   if (mode === 'menu') {
     camBlend = max(0, camBlend - dt * 2.5)
     run += dt * 11.25
-    buildRunner3D()
     return
   }
   if (mode === 'over' || mode === 'finish') {
@@ -1693,7 +1901,18 @@ function step(dt) {
   time += simDt
   const spd = speed() * (1 - drag * .28), delta = simDt * spd
   run += simDt * (12.2 + (max(27.5, spd) - 27.5) * .22) * (1 - drag * .2)
+  const previousDistance=distance
   distance = min(finish, distance + delta)
+  if(previousDistance<2587 && distance>=2587)withAudio(ctx=>impactSound(ctx,sfxBus,noiseBuf,'fall'))
+  if(previousDistance<2658 && distance>=2658){
+    shake=.52
+    withAudio(ctx=>impactSound(ctx,sfxBus,noiseBuf,'boom'))
+  }
+  if(previousDistance<2714 && distance>=2714){shake=.18;sfxSlam()}
+  if(previousDistance<split && distance>=split) branch=lane<0?-1:1
+  if(previousDistance<merge && distance>=merge) branch=0
+  if(dropAt(previousDistance) && !dropAt(distance)){land=1;shake=.12;sfxSlam()}
+  falling=max(0,falling-simDt)
   if (distance >= finish) {
     overTime = 0
     sfxChapter()
@@ -1718,11 +1937,13 @@ function step(dt) {
 
   const prevPos = pos, prevJ = jump
   pos += Math.sign(lane - pos) * min(abs(lane - pos), simDt * 8.75)
+  cameraLane += (pos-cameraLane)*(1-Math.exp(-simDt*16))
   const latVel = simDt > 0 ? (pos - prevPos) / (simDt * 8.75) : 0
   const targetBank = max(-1, min(1, latVel + (lane - pos) * .65))
   bank += (targetBank - bank) * min(1, dt * 14)
 
-  const targetCamRoll = -cos(distance * .012) * .016 + bank * .020
+  const [toCorner,dir]=cornerAt(distance)
+  const targetCamRoll = -cos(distance * .012) * .016 + bank * .020 - dir*.09*clamp(1-abs(toCorner)/30)
   camRoll += (targetCamRoll - camRoll) * min(1, dt * 6.5)
 
   jump = max(0, jump - simDt / (fastFall ? .24 : .86))
@@ -1770,17 +1991,38 @@ function step(dt) {
     }
   }
 
-  buildRunner3D()
-
   for (let i = items.length - 1; i >= 0; i--) {
     const o = items[i]
-    o.z = o.at - distance
-    if (o.z > 0) continue
+    o.z = (o.at-distance)*o.relativeSpeed
     const dx = abs(pos - o.l)
+    if (!o.sounded && (!o.path || o.path===branch)) {
+      const danger=o.kind==='missile'
+      if ((danger && o.z<spd*.94) || (o.moving && o.z<spd*.26)){
+        o.sounded=true
+        withAudio(ctx=>approach(ctx,sfxBus,o.l-pos,danger))
+      }
+    }
+    if(o.path && o.path!==branch && o.z<=0){scene.remove(o.mesh);items.splice(i,1);continue}
+    if(o.width){
+      if(o.z>o.width/2)continue
+      // Test footing over the entire opening, including early landings.
+      // A small grace interval at either lip makes the visual jump match the feet.
+      const lip = o.kind==='gap' && abs(o.z)>o.width/2-min(1.65,spd*.05)
+      const supported=lip || jump>0 || (o.kind==='bridge' && dx*LANE_W<=.94)
+      if(supported && o.z>-o.width/2)continue
+      if(o.z<=-o.width/2){awardNearMiss();items.splice(i,1);continue}
+    }else if(o.z>0)continue
     if (o.kind === 'wall' && dx > .5) {
       if (!o.passed && dx < 1.32 && time - lastCutTime < .38) awardNearMiss()
       o.passed = true
       if (o.z > -o.mesh.geometry.boundingBox.max.z) continue
+    }
+    if(o.kind==='missile'){
+      for(let i=0;i<12;i++){
+        const angle=tau*i/12
+        spawn3DShard(o.l*LANE_W,.27,0,cos(angle)*5,3+rand(i)*6,sin(angle)*4,.95,true,i%2?0xff6552:0xffcd70,.38)
+      }
+      sfxSlam()
     }
     scene.remove(o.mesh)
     if (!o.spansRoad && dx > .5) { items.splice(i, 1); continue }
@@ -1797,11 +2039,14 @@ function step(dt) {
       }
       shatter3D(o, gain, chain)
     } else {
-      const clearedJump = o.kind === 'jump' && jump > .09 && jump < .94
+      const clearedJump = o.kind === 'jump' && jump > .06 && jump < .96
       const clearedSlide = o.kind === 'slide' && slide > .04
-      if (clearedJump || clearedSlide) {
+      const turned = o.kind==='turn' && dx<.5
+      if (clearedJump || clearedSlide || turned) {
         awardNearMiss()
       } else if (!grace) {
+        lastHit=o.at===2766?'meteor':o.kind
+        if(o.width) falling=.53
         hits++; chain = 0; grace = 1.45; stumble = 1; stumbleDir = hits % 2 ? 1 : -1
         const fatal = hits === 3
         crash3D(o, fatal)
@@ -1858,11 +2103,23 @@ function sync3DWorld() {
   uTime.value = anim; uDist.value = distance
   const [bend, hill] = roadAt(distance)
   uBend.value = bend; uHill.value = hill; uOverdrive.value = overdrive
+  updateSurface()
   city.update(distance)
+  streetLife(distance,time,curveX,curveY)
+  impact(distance)
+  if(mode==='play')airMix?.(true,clamp((speed()-27.5)/25),uRain.value,distance>680&&distance<780)
+  runnerGroup.position.y=falling ? -3.1*sin(Math.PI*falling/.53) : 0
   syncPuddleUniforms()
 
   // Animate 3D Moon, Tarot Orbital Rings, Celestial Rays, Origami Birds Flock, Meteors & Horizon Wave
-  moonGroup.position.set(curveX(110) * .8, 44 + pulse * .6 + curveY(115) * .35, -235)
+  const skyPhase = smooth(clamp((distance-875)/110)) + smooth(clamp((distance-2120)/145))
+  uAct.value = skyPhase
+  const sun = max(0,skyPhase-1)
+  const shift = 56*sin(distance*.0046) + 12*sin(distance*.011)
+  moonGroup.position.set(shift + curveX(80)*.52, 48 + 11*sin(distance*.007)-sun*12 + curveY(95)*.18,-235)
+  moonGroup.scale.setScalar(.86 + .24*sun)
+  pipGroup.visible = spireMesh.visible = spireStar.visible = skyPhase<1.6
+  orbitRingMat.opacity = .29 - sun*.2
   moonMesh.scale.setScalar(1 + pulse * .022)
   moonMesh.rotation.y = anim*.085
   moonRays.rotation.z = -anim * .055
@@ -1954,9 +2211,20 @@ function sync3DWorld() {
 
   // Update 3D Collectible Glass Crystals & Obstacles following 3D Curves & Hills
   for (const o of items) {
-    const cx = curveX(max(0, o.z)) + o.l * LANE_W
-    const cy = curveY(max(0, o.z))
+    const cx = curveX(o.z) + o.l * LANE_W
+    const cy = curveY(o.z)
     o.mesh.position.set(cx, cy, -o.z)
+    if(o.moving) o.mesh.position.z-=o.mesh.geometry.boundingBox.max.z
+    if(o.path){
+      const f=forkShape(distance+o.z)
+      o.mesh.position.x+=o.path*8*f-uShift.value
+      o.mesh.position.y+=roofHeight(distance+o.z,o.path)-roofHeight(distance+o.z)
+    }
+    if(o.kind==='door'){
+      o.mesh.position.x+=o.side*1.57
+      o.mesh.rotation.y=o.side*1.48*smooth(clamp((78-o.z)/32))
+    }
+    if(o.kind==='missile')o.mesh.scale.setScalar(.93+.12*sin(time*12))
     if (o.kind === 'gem') {
       const { prism, orb } = o.mesh.userData
       prism.position.y = (o.air ? 2.65 : 1.32) + sin(anim * 4.3 + o.spin) * .12
@@ -1970,31 +2238,34 @@ function sync3DWorld() {
   // Dynamic 3D Camera (Close Heroic Orbit <-> Close Chase Cam + Vertical Jump/Slide + Hills + Speed FOV + Curve Roll)
   const aspect = w / max(1, h)
   const mobileZ = aspect < .82 ? 2.1 : 0
-  const mAng = .38 + sin(anim * .55) * .20
-  const mPosX = sin(mAng) * (4.48 + mobileZ * .38), mPosY = 1.80, mPosZ = cos(mAng) * (4.48 + mobileZ * .38)
-  const cPosX = pos * 1.65, cPosY = 3.07 + camYOff, cPosZ = 5.78 + mobileZ - overdrive * .26 + (slowmo > 0 ? -.22 * (slowmo / .24) : 0)
+  const mAng = selected ? .22 : .38 + sin(anim * .26) * .13
+  const previewRadius = (selected?5.35:4.85)+mobileZ*.48
+  const mPosX = sin(mAng)*previewRadius, mPosY = selected?2.32:1.82, mPosZ = cos(mAng)*previewRadius
+  const cPosX = cameraLane * 1.55, cPosY = 3.38 + camYOff + min(.83,max(0,curveY(-6))*.36), cPosZ = 6.24 + mobileZ - overdrive * .26 + (slowmo > 0 ? -.22 * (slowmo / .24) : 0)
 
   const cb = smooth(camBlend)
   let cx = lerp(mPosX, cPosX, cb), cy = lerp(mPosY, cPosY, cb), cz = lerp(mPosZ, cPosZ, cb)
-  if (shake > 0) {
+  if (shake > 0 && !reducedMotion.matches) {
     const amp = shake * .34
     cx += sin(anim * 125 + fxSeq * 2.1) * amp
     cy += cos(anim * 148 + fxSeq * 3.7) * amp
   }
   const arrival = mode === 'finish' ? smooth(clamp(overTime / 1.65)) : 0
   camera.position.set(cx + arrival*3, cy + arrival*1.95, cz + arrival*4)
-  const lookX = lerp(0, pos * 1.15 + curveX(30) * .32, cb)
-  const lookY = lerp(1.42, 1.62 + lookYOff + curveY(34) * .30, cb)
+  const lookX = lerp(0, cameraLane * 1.04 + curveX(30) * .28, cb)
+  const lookY = lerp(1.42, 1.62 + lookYOff + max(-4,min(2.15,curveY(21)*.48)) - max(0,curveY(-6))*.61, cb)
   const lookZ = lerp(-2.2, -22, cb)
   camera.lookAt(lookX, lookY + arrival*2, lookZ + arrival*15)
   runnerGroup.visible = mode !== 'over'
 
-  const totalRoll = hitTilt + camRoll
+  const totalRoll = reducedMotion.matches ? 0 : hitTilt + camRoll*.7
   if (abs(totalRoll) > .0005) camera.rotation.z += totalRoll
+  const pitch = (cy + arrival*1.95 - lookY - arrival*2) / Math.max(1,cz - lookZ - arrival*11)
+  uHorizon.value.set(.5 + .5*pitch/Math.tan(camera.fov*Math.PI/360), -totalRoll*aspect)
 
   const paceF = mode === 'play' ? clamp((speed() - 27.5) / 25) : 0
-  const baseFov = aspect < .82 ? 68 : 60
-  const targetFov = baseFov + (mode === 'play' ? paceF * 5.5 + pulse * .55 + overdrive * 3.2 + shake * 4.2 : 0)
+  const baseFov = aspect < .82 ? 69 : 62
+  const targetFov = baseFov + (mode === 'play' && !reducedMotion.matches ? paceF * 5.5 + pulse * .55 + overdrive * 3.2 + shake * 4.2 : 0)
   if (abs(camera.fov - targetFov) > .05) { camera.fov = targetFov; camera.updateProjectionMatrix() }
 }
 
@@ -2028,6 +2299,9 @@ function syncHUD() {
 }
 
 function draw() {
+  if(anim!==lastPaletteTime)syncPalette(min(.08,max(0,anim-lastPaletteTime)))
+  lastPaletteTime=anim
+  if (mode!=='over') buildRunner3D()
   sync3DWorld()
   renderPost()
   syncHUD()
@@ -2040,9 +2314,11 @@ function move(key) {
     const dir = key === 'right' ? 1 : -1, next = max(-1, min(1, lane + dir))
     if (next !== lane) { lane = next; lastCutTime = time; sfxMove(dir) }
   }
-  if (key === 'up') { if (jump === 0) doJump(); else jumpBuf = .14 }
+  if (dropAt(distance) && (key==='up'||key==='down')) return
+  if (key === 'up') { if (jump === 0) doJump(); else jumpBuf = .18 }
   if (key === 'down') {
     if (slide <= 0) slideSide = lane !== 0 ? Math.sign(lane) : -slideSide
+    jumpBuf = 0
     if (jump > 0) { fastFall = true; jump = min(jump, .16) }
     slide = .82; sfxSlide()
   }
@@ -2051,7 +2327,7 @@ function pause() { if (mode === 'play') change('pause'); else if (mode === 'paus
 function resize() {
   w = innerWidth; h = innerHeight
   camera.aspect = w / max(1, h); camera.updateProjectionMatrix()
-  renderer.setPixelRatio(min(2, devicePixelRatio || 1))
+  renderer.setPixelRatio(renderRatio())
   renderer.setSize(w, h, false)
   resizePostTargets()
 }
@@ -2102,6 +2378,10 @@ addEventListener('keydown', e => {
   const key = e.key.toLowerCase()
   if ((key === ' ' || key === 'enter') && e.target.tagName === 'BUTTON') return
   if (e.repeat) return
+  if(mode==='menu' && (key==='arrowleft'||key==='arrowright')){
+    selectRoute(selected+(key==='arrowleft'?-1:1))
+    return
+  }
   ensureAudio()
   if (key === 'b') pulseButton.click()
   if (key === 'm') $('sound').click()
@@ -2110,27 +2390,51 @@ addEventListener('keydown', e => {
   if (mode !== 'play' && (key === ' ' || key === 'enter')) go()
   else move(({ a: 'left', d: 'right', w: 'up', s: 'down', ' ': 'up' })[key] || key.replace('arrow', ''))
 })
+// Commit on crossing the gesture threshold, not on finger release.
 let touch
-canvas.onpointerdown = e => { ensureAudio(); touch = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId) }
-canvas.onpointerup = e => {
-  if (!touch) return
-  const x = e.clientX - touch[0], y = e.clientY - touch[1]; touch = null
-  move(max(abs(x), abs(y)) < 16 ? 'up' : abs(x) > abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'))
+canvas.onpointerdown = e => {
+  if(mode!=='play') return
+  if(touch && e.pointerId!==touch.id){
+    touch=null
+    pause()
+    return
+  }
+  ensureAudio()
+  touch={id:e.pointerId,x:e.clientX,y:e.clientY,used:false}
+  canvas.setPointerCapture(e.pointerId)
+}
+function swipe(e){
+  if(!touch || touch.id!==e.pointerId || touch.used)return
+  const x=e.clientX-touch.x, y=e.clientY-touch.y
+  if(max(abs(x),abs(y))<min(26,max(14,w*.036)))return
+  touch.used=true
+  move(abs(x)>abs(y) ? (x>0?'right':'left') : (y>0?'down':'up'))
+}
+canvas.onpointermove=swipe
+canvas.onpointerup=e=>{
+  if(!touch || touch.id!==e.pointerId)return
+  swipe(e)
+  if(!touch.used)move('up')
+  touch=null
+}
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(touch?.id===e.pointerId)touch=null
 }
 addEventListener('resize', resize)
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause() })
 
 window.render_game_to_text = () => JSON.stringify({
-  engine: 'three-webgl-3d', mode, score: score(), best, lives: 3 - hits,
+  engine: 'three-webgl-3d', mode, origin,
+  meteor: distance<2584||distance>2792?null:distance<2658?'fall':distance<2672?'impact':distance<2714?'toppling':'bridge', lastHit, score: score(), best, lives: 3 - hits,
   speed: mode === 'play' ? speed() : 0, distance, finish, remaining: finish - distance,
-  district: districtAt(distance).name, phase, time, grace,
+  district: districtAt(distance).name, branch, falling, elevation:roofHeight(distance), rain:rainAt(distance), phase, time, grace,
   axes: 'l = -1 left, 0 middle, 1 right. z = metres ahead. span = all lanes.',
   gems, chain, maxChain, nearMisses, overdrive, muted,
   music: { position: musicTime(), duration: musicBuffer?.duration, rate: musicSource?.playbackRate.value, state: actx?.state },
   rhythm: { enabled: pulseEnabled(), color: uPulse.value, glow: uBloomPulse.value },
   player: { lane, pos, jump, slide },
   fx: { shards: shards3D.length, debris: debris3D.length, wires: wires3D.length, orbs: orbs3D.length, rings: rings3D.length, ripples: ripples.length },
-  items: items.map(o => ({ l: o.l, kind: o.kind, z: o.z, air: o.air, model: o.model, span: o.spansRoad }))
+  items: items.map(o => ({ l: o.l, kind: o.kind, z: o.z, air: o.air, model: o.model, span: o.spansRoad, width:o.width, moving:o.moving, path:o.path }))
 })
 window.advanceTime = ms => {
   const prev = fastSim; if (ms > 120) fastSim = true
@@ -2138,8 +2442,29 @@ window.advanceTime = ms => {
   fastSim = prev; draw()
 }
 
-resize(); syncUIState(); buildRunner3D()
+resize()
+if(location.hash==='#meteoro')selectRoute(starts.findIndex(([at])=>at===2584))
+syncUIState(); buildRunner3D()
 $('go').disabled = false
 let last = performance.now()
-function frame(now) { window.advanceTime(min(80, now - last)); last = now; requestAnimationFrame(frame) }
+function frame(now) {
+  const dt=now-last
+  last=now
+  if(!document.hidden && mode!=='pause' && dt>0 && dt<220){
+    sampledMs+=dt
+    if(++sampledFrames>=75){
+      const mean=sampledMs/sampledFrames
+      sustainedFast=mean<18.4 ? sustainedFast+1 : 0
+      const level=mean>25 ? max(.67,quality-.165) : sustainedFast>=4 ? min(1,quality+.165) : quality
+      if(abs(level-quality)>.01){
+        quality=level
+        sustainedFast=0
+        resize()
+      }
+      sampledFrames=sampledMs=0
+    }
+  }
+  window.advanceTime(max(0,min(80,dt)))
+  requestAnimationFrame(frame)
+}
 requestAnimationFrame(frame)

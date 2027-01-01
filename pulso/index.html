@@ -7,7 +7,7 @@
 <title>PULSO — André Darcie</title>
 <link rel="preload" href="anton.woff2" as="font" crossorigin>
 <link rel="preload" href="pulso.mp3" as="fetch" crossorigin>
-<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="ui.css?v=2">
 <script type="importmap">
 {"imports":{"three":"./lib/three.module.min.js"}}
 </script>
@@ -108,7 +108,12 @@
         </g>
       </svg>
     </h1>
-    <div id="route-name">Baía do Sol <svg aria-hidden="true"><use href="#crystal"/></svg> <span id="route-length">3,2 km</span></div>
+    <div id="route-picker">
+      <button id="prev-route" aria-label="Percurso anterior"><svg viewBox="0 0 24 24"><path d="M15 4 7 12 15 20"/></svg></button>
+      <div id="route-name" aria-live="polite"><span id="route-label">Baía do Sol</span> <svg aria-hidden="true"><use href="#crystal"/></svg> <span id="route-length">4 km</span></div>
+      <button id="next-route" aria-label="Próximo percurso"><svg viewBox="0 0 24 24"><path d="M9 4 17 12 9 20"/></svg></button>
+    </div>
+    <div id="route-mode"></div>
   </header>
 
   <section id="state-panel" aria-live="polite" aria-labelledby="state-title" hidden>
@@ -158,6 +163,7 @@
     </div>
   </section>
 
+  <p id="advice" hidden></p>
   <div id="actions">
     <svg class="wave" aria-hidden="true"><use href="#pulse-line"/></svg>
     <button id="go" aria-keyshortcuts="Enter Space" disabled>
@@ -172,8 +178,12 @@
     </button>
     <svg class="wave" aria-hidden="true"><use href="#pulse-line"/></svg>
   </div>
+  <div id="options" hidden>
+    <button id="back-menu">Percursos</button>
+    <button id="practice" hidden>Treinar trecho</button>
+  </div>
   <div id="controls-hint">
-    <span class="touch-hint">Deslize o dedo</span>
+    <span class="touch-hint">Deslize · Dois dedos pausam</span>
     <span><kbd aria-label="Seta para a esquerda" class="left"><svg aria-hidden="true"><use href="#key-arrow"/></svg></kbd><kbd aria-label="Seta para a direita"><svg aria-hidden="true"><use href="#key-arrow"/></svg></kbd> Mover</span>
     <span><kbd aria-label="Seta para cima" class="up"><svg aria-hidden="true"><use href="#key-arrow"/></svg></kbd> Pular</span>
     <span><kbd aria-label="Seta para baixo" class="down"><svg aria-hidden="true"><use href="#key-arrow"/></svg></kbd> Deslizar</span>
@@ -182,6 +192,6 @@
 </div>
 
 <script src="beat.js"></script>
-<script type="module" src="game.js?v=web-audio-1"></script>
+<script type="module" src="game.js?v=baia-hd"></script>
 </body>
 </html>

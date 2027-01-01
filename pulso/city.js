@@ -1,7 +1,8 @@
 import { wire } from './wire.js'
 import * as THREE from 'three'
 import { Block, vehicle, ink, steel, glass, mint, pink, gold, white, teal, orange } from './models.js'
-import { finish, districts } from './route.js'
+import { finish, districts, cornerShader } from './route.js'
+import { forkBlock, irregularBlock, roadWarnings } from './blocks.js'
 
 const { sin, cos, PI } = Math
 const rand = (n) => {
@@ -22,14 +23,14 @@ const wheel = { x: -23, z: 2750, radius: 14.2, y: 16.41 }
 
 // The same road deformation is applied to the kerb, buildings and water.
 // All the city geometry uses fixed map positions. Only the camera origin moves.
-const bend = `
-  uniform float uBend, uHill, uDist;
+const bend = cornerShader + `
+  uniform float uBend, uHill, uDist, uShift;
   varying float ahead;
   vec3 onRoad(vec3 p){
     ahead = p.z - uDist;
     float f = clamp(ahead / 110.,0.,1.);
     float g = clamp(ahead / 115.,0.,1.);
-    return vec3(p.x + uBend*f*f,p.y + uHill*g*g,-ahead);
+    return vec3(p.x - uShift + uBend*f*f + cornerX(ahead),p.y + uHill*g*g - uHeight,-ahead);
   }
 `
 const streetMotion = `
@@ -61,12 +62,14 @@ function wireMaterial(uniforms, obstacle = false) {
       (obstacle ? '' : streetMotion) +
       `
       attribute vec4 contour;
+      varying vec3 localPoint;
       varying vec3 pigment;
       varying vec3 edges;
       varying float pen;
       void main() {
         // Lift dark paints for narrow strokes without changing their hue.
         pigment = color / max(.04,max(color.r,max(color.g,color.b)));
+        localPoint=position;
         edges = contour.xyz;
         pen = contour.w;
         #ifdef OBSTACLE
@@ -81,6 +84,7 @@ function wireMaterial(uniforms, obstacle = false) {
       wire +
       `
       varying float ahead;
+      varying vec3 localPoint;
       varying vec3 pigment;
       varying vec3 edges;
       varying float pen;
@@ -96,11 +100,11 @@ function wireMaterial(uniforms, obstacle = false) {
         #ifdef OBSTACLE
           // Readable silhouettes a full second ahead at peak speed.
           float width = .92 + .34 * detail;
-          float value = .80 + .35 * weight;
+          float value = .92 + .42 * weight;
           float fade = 1. - smoothstep(36.,122.,metres);
         #else
           float width = .95 + .23 * detail;
-          float value = .55 + .48 * weight + .08 * uPulse * detail;
+          float value = .37 + .54 * weight + .035 * uPulse * detail;
           float fade = exp(-.006*metres);
         #endif
         float coverage = 1. - smoothstep(width*uDpr-.58,width*uDpr+.58,px);
@@ -112,6 +116,19 @@ function wireMaterial(uniforms, obstacle = false) {
         }
         if (metres > 190.) discard;
         vec3 base = uRoad*.64 + pigment*(.03 + .07*weight);
+        vec3 n=normalize(cross(dFdx(localPoint),dFdy(localPoint)));
+        #ifdef OBSTACLE
+          base += pigment*(.10 + .17*detail)*(.72+.28*n.y);
+        #else
+          // Fade the bottom of each facade into the street. Pick up the
+          // opposite bank of neon light along the roofline.
+          float height=smoothstep(.2,13.,localPoint.y);
+          vec3 bounce=mix(uCyan,uNeon,.5+.5*n.x);
+          base += bounce*(.03+.105*height)*(.5+.5*abs(n.x));
+          base += uSkyMid*.16*max(0.,n.y);
+          base *= .76+.24*smoothstep(0.,2.,localPoint.y);
+          if(pen<254.5) value*=1.-.34*smoothstep(12.,61.,metres);
+        #endif
         vec3 lines = mix(base,pigment*value,coverage*fade);
         gl_FragColor = vec4(haze(lines,metres),1.);
       }`
@@ -137,6 +154,7 @@ function water(uniforms) {
       varying float ahead;
       uniform float uTime, uPulse;
       void main() {
+        if(abs(world.y-2766.)<27. && abs(world.x)<4.7) discard;
         float distanceToEye = length(vec2(world.x,ahead));
         float wave = sin(world.x*.59+world.y*.11+uTime*1.24)
                    + .44*sin(world.x*1.44-world.y*.32-uTime*1.57);
@@ -775,14 +793,20 @@ function buildBlock(origin, material, sea) {
       b.box(0, -0.61, finish + 6, 11.6, 1.19, 12, pavement)
       break
     }
-    if (junctions.has(z)) intersection(b, z, z > 2180)
+    roadWarnings(b,z)
+    const custom = forkBlock(b,z) || irregularBlock(b,z)
+    if (!custom && junctions.has(z)) intersection(b, z, z > 2180)
     for (const s of both) {
       const seed = z * s + 43
+      if (custom) {
+        if (z%40===10) tower(b,s,z,s*34,15+rand(seed)*22,11,17,seed)
+        continue
+      }
       if (z < 400) village(b, s, z, seed)
       else if (z < 920) highway(b, s, z, seed)
       else if (z < 1280) park(b, s, z, seed)
-      else if (z < 1640 || z >= 3000) {
-        const pier = z >= 3000
+      else if (z < 1640 || z >= 3800) {
+        const pier = z >= 3800
         b.box(5.03 * s, -0.39, z, 1.02, 0.87, 20, pier ? 0x9d5a5a : steel)
         railing(b, s, z, pier ? gold : mint)
         if (z % 40 === 10) lamp(b, s, z + 2, pier ? 4.16 : 7.78)
@@ -790,6 +814,7 @@ function buildBlock(origin, material, sea) {
         if (z % 80 === 50) sailboat(b, s * (17 + rand(seed) * 29), z, 1.81)
       } else if (z < 2180) downtown(b, s, z, seed)
       else if (z < 2520) port(b, s, z, seed)
+      else if(z>=3000) downtown(b,s,z,seed)
       else beach(b, s, z, seed)
 
       if (z < 1340 && z % 40 === 10) {
